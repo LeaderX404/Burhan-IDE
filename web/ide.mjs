@@ -5,6 +5,14 @@ const program = get("program");
 const input = get("input");
 const mode = get("mode");
 const examples = get("examples");
+const workbench = get("program-workbench");
+document.querySelector(".editor-jump").addEventListener("click", event => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  workbench.open = true;
+  workbench.querySelector("summary").focus({ preventScroll: true });
+  workbench.scrollIntoView({ block: "start" });
+});
 const output = get("output");
 const run = get("run");
 const cancel = get("cancel");
@@ -59,6 +67,7 @@ try {
 try {
   const incoming = shareDecode(location.hash);
   if (incoming) {
+    workbench.open = true;
     program.value = incoming.source;
     mode.value = incoming.mode;
     input.value = "";
@@ -256,6 +265,7 @@ program.addEventListener("keydown", event => {
     field.readOnly = Boolean(pending);
     for (const item of choices.children) item.disabled = Boolean(pending);
     label.textContent = waiting ? "اكتب ردّك" : "اكتب أمرًا بالعربية";
+    field.placeholder = waiting ? "اكتب نعم أو اختر من الردود" : "مثال: احسب \u20663 + 5\u2069";
     send.textContent = waiting ? "أرسل الرد" : "شغّل";
   }
   function showPane(value) {
@@ -292,7 +302,19 @@ program.addEventListener("keydown", event => {
     if (!text) return;
     const line = document.createElement("p");
     line.dataset.speaker = speaker;
-    line.textContent = text;
+    // Keep calculations left-to-right in the transcript, not in the source.
+    // Use text nodes throughout so echoed user input never becomes markup.
+    const math = /[0-9٠-٩۰-۹](?:[0-9٠-٩۰-۹.٫()]*[ \t]*[+×÷*/%−-][ \t]*[+−-]?\(*[0-9٠-٩۰-۹])+[0-9٠-٩۰-۹.٫)]*/gu;
+    let offset = 0;
+    for (const match of text.matchAll(math)) {
+      line.append(document.createTextNode(text.slice(offset, match.index)));
+      const formula = document.createElement("bdi");
+      formula.dir = "ltr";
+      formula.textContent = match[0];
+      line.append(formula);
+      offset = match.index + match[0].length;
+    }
+    if (offset < text.length) line.append(document.createTextNode(text.slice(offset)));
     history.append(line);
     // Keep the visible transcript bounded; this does not modify engine state.
     if (history.children.length > 100) history.firstElementChild.remove();

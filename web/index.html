@@ -3,33 +3,39 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b1324">
-  <title>برهان | محرّر عربي</title>
+  <meta name="theme-color" content="#f3f2ec">
+  <title>برهان | بيئة العمل</title>
   <meta name="description" content="اكتب برهان وشغّله محليًا داخل متصفحك.">
   <link rel="stylesheet" href="./ide.css">
   <link rel="preload" href="./compiler.wasm" as="fetch" type="application/wasm" crossorigin>
 </head>
 <body>
   <main class="workspace">
-    <header>
-      <div class="brand">Burhan IDE</div>
-      <h1>محرّر برهان</h1>
-      <p>اكتب برنامجًا بالعربية وشغّله على جهازك، دون رفع الشيفرة.</p>
-    </header>
-    <section class="notebook" aria-labelledby="notebook-title">
-      <h2 id="notebook-title">دفتر برهان</h2>
-      <p>اكتب أمرًا بالعربية. إذا احتاج برهان إلى توضيح فسيسألك قبل التنفيذ.</p>
-      <div class="notebook-actions">
-        <button id="dialog-open" type="button" aria-controls="notebook-dialog" aria-expanded="true" hidden>افتح الدفتر</button>
-        <button type="button" data-example="احسب 3 + 5">احسب 3 + 5</button>
-        <button type="button" data-example="ليكن الاسم أحمد">ليكن الاسم أحمد</button>
-        <button type="button" data-example="ما هو الاسم؟">ما هو الاسم؟</button>
-        <button type="button" data-example="كرر 3 مرات: اطبع مرحبا">كرر 3 مرات: اطبع مرحبا</button>
-        <button type="button" data-example="كل إنسان فان. سقراط إنسان.">كل إنسان فان. سقراط إنسان.</button>
+    <header class="masthead">
+      <div class="identity">
+        <svg class="wordmark" width="42" height="42" viewBox="0 0 42 42" aria-hidden="true">
+          <rect width="42" height="42" rx="9" fill="currentColor"/>
+          <path d="M10 15.2c0 5.2 2.7 8.4 8 8.4h6c5.3 0 8-3.2 8-8.4" fill="none" stroke="#e6f1dc" stroke-width="2.8" stroke-linecap="round"/>
+          <circle cx="21" cy="29.6" r="1.7" fill="#e6f1dc"/>
+        </svg>
+        <div><strong>برهان</strong><span class="latin" lang="en" dir="ltr">BURHAN IDE</span></div>
       </div>
+      <a class="editor-jump" href="#program-workbench">محرّر الشيفرة <span aria-hidden="true">↙</span></a>
+      <span class="local-state"><i aria-hidden="true"></i> تنفيذ محلي</span>
+    </header>
+
+    <div class="intro">
+      <p class="eyebrow"><span aria-hidden="true"></span> بيئة العمل العربية</p>
+      <h1 id="notebook-title">دفتر برهان</h1>
+      <p class="intro-copy">اكتب طلبك بالعربية. راجع ما فهمه برهان قبل التنفيذ.</p>
+    </div>
+
+    <div class="workspace-grid">
+    <section class="notebook" aria-labelledby="notebook-title">
+      <button id="dialog-open" type="button" aria-controls="notebook-dialog" aria-expanded="true" hidden>افتح الدفتر</button>
       <section id="notebook-dialog" role="dialog" aria-labelledby="dialog-title">
         <div class="notebook-heading">
-          <h3 id="dialog-title">جلسة برهان</h3>
+          <h2 id="dialog-title"><span class="session-mark" aria-hidden="true"></span> جلسة برهان</h2>
           <button id="dialog-close" type="button">أغلق الجلسة</button>
         </div>
         <div class="notebook-actions" role="tablist" aria-label="عرض الجلسة">
@@ -37,12 +43,18 @@
           <button id="tab-explicit" type="button" role="tab" aria-controls="dialog-explicit-panel" aria-selected="false" tabindex="-1">الصيغة الصريحة</button>
         </div>
         <div id="dialog-notebook-panel" role="tabpanel" aria-labelledby="tab-notebook">
-          <div id="dialog-history" role="log" aria-label="سجل الحوار" aria-live="polite"></div>
+          <div class="transcript">
+            <div id="dialog-history" role="log" aria-label="سجل الحوار" aria-live="polite"></div>
+            <p class="transcript-empty"><strong>النتيجة هنا</strong><span>يطلب برهان موافقتك قبل أن ينفّذ.</span></p>
+          </div>
           <div id="dialog-options" class="notebook-actions" aria-label="خيارات الرد"></div>
           <form id="dialog-form">
             <label for="dialog-text" id="dialog-label">اكتب أمرًا بالعربية</label>
-            <textarea id="dialog-text" rows="2" maxlength="4096" spellcheck="false"></textarea>
-            <button id="dialog-send" type="submit">شغّل</button>
+            <textarea id="dialog-text" rows="2" maxlength="4096" spellcheck="false" placeholder="مثال: احسب &#x2066;3 + 5&#x2069;"></textarea>
+            <div class="composer-actions">
+              <span class="composer-note">الأوامر تبقى على جهازك</span>
+              <button id="dialog-send" type="submit">شغّل</button>
+            </div>
           </form>
           <p id="dialog-status" role="status"></p>
         </div>
@@ -52,8 +64,23 @@
         </div>
       </section>
     </section>
-    <details class="program-editor">
-      <summary>محرّر شيفرة برهان (وضع منفصل)</summary>
+
+    <aside class="samples-panel" aria-labelledby="samples-title">
+      <h2 id="samples-title">أمثلة للبدء</h2>
+      <p>اختر مثالًا لإدراجه في الدفتر.</p>
+      <ol class="sample-list">
+        <li><button type="button" data-example="احسب 3 + 5"><span aria-hidden="true">01</span><bdi>احسب <bdi dir="ltr">3 + 5</bdi></bdi></button></li>
+        <li><button type="button" data-example="ليكن الاسم أحمد"><span aria-hidden="true">02</span><bdi>ليكن الاسم أحمد</bdi></button></li>
+        <li><button type="button" data-example="ما هو الاسم؟"><span aria-hidden="true">03</span><bdi>ما هو الاسم؟</bdi></button></li>
+        <li><button type="button" data-example="كرر 3 مرات: اطبع مرحبا"><span aria-hidden="true">04</span><bdi>كرر 3 مرات: اطبع مرحبا</bdi></button></li>
+        <li><button type="button" data-example="كل إنسان فان. سقراط إنسان."><span aria-hidden="true">05</span><bdi>كل إنسان فان. سقراط إنسان.</bdi></button></li>
+      </ol>
+      <div class="sample-note"><strong>من اللغة إلى الشيفرة</strong><p>بعد الموافقة، تجد التعليمة التي استخدمها برهان في تبويب «الصيغة الصريحة».</p></div>
+    </aside>
+    </div>
+
+    <details id="program-workbench" class="program-editor">
+      <summary><span>محرّر شيفرة برهان</span><small>كتابة صريحة · تصدير WebAssembly</small><span class="workbench-toggle" aria-hidden="true"></span></summary>
     <div class="desk">
       <section class="panel" aria-labelledby="editor-title">
         <h2 id="editor-title">الشيفرة</h2>
@@ -106,6 +133,7 @@
     </div>
     </details>
     <footer>
+      <span class="footer-brand">برهان <span lang="en" dir="ltr">/ IDE</span></span>
       <span id="offline" role="status">يجري تجهيز الملفات للعمل بلا إنترنت…</span>
     </footer>
   </main>
