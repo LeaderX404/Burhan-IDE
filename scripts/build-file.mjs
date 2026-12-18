@@ -23,7 +23,7 @@ for (const [name, path] of mirrors) {
   }
 }
 const load = names => Promise.all(names.map(async name => [name, await text(name + ".burhan")]));
-const data = Object.fromEntries((await load(libraries)).map(([name, value]) => [name + ".burhan", value]));
+const data = Object.fromEntries((await load([...libraries, "na7w"])).map(([name, value]) => [name + ".burhan", value]));
 const embeddedExamples = Object.fromEntries(await load(examples));
 const wasm = (await readFile(url("compiler.wasm"))).toString("base64");
 const json = value => JSON.stringify(value).replaceAll("<", "\\u003c").replaceAll("\u2028", "\\u2028").replaceAll("\u2029", "\\u2029");
@@ -81,8 +81,8 @@ ide = replace(ide, 'import { lex, maxSourceBytes, shareDecode, shareEncode } fro
 ide = replaceBlock(ide, "    const response = await fetch(new URL(", "    const text = await response.text();",
   "    const text = embeddedExamples[sample];");
 ide = replace(ide, 'const compilerURL = new URL("./compiler.wasm", import.meta.url).href;\n', "");
-ide = replace(ide, 'worker = new Worker(new URL("./runner.mjs", import.meta.url), { type: "module" });',
-  "worker = new Worker(workerURL);");
+ide = replace(ide, 'const makeWorker = () => new Worker(new URL("./runner.mjs", import.meta.url), { type: "module" });',
+  "const makeWorker = () => new Worker(workerURL);");
 const offline = anchor(ide, "\nasync function installOffline()");
 if (!ide.trimEnd().endsWith("installOffline();")) throw new Error("Unexpected offline adapter.");
 ide = ide.slice(0, offline) + '\noffline.textContent = "نسخة محلية مستقلة: لا تحتاج إلى الإنترنت.";\n';

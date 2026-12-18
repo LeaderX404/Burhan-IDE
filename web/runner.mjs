@@ -3,6 +3,7 @@ import { packTransport } from "./transport.mjs";
 import { runModule } from "./runtime.mjs";
 
 let compiler;
+let dialogModule;
 const modules = new Map();
 async function loadLibrary(name) {
   if (!modules.has(name)) {
@@ -21,6 +22,20 @@ self.onmessage = async ({ data }) => {
       if (!response.ok) throw new Error("تعذّر تحميل compiler.wasm.");
       compiler = await WebAssembly.compile(await response.arrayBuffer());
       self.postMessage({ kind: "ready" });
+    } else if (data.type === "dialog") {
+      if (!["command", "reply", "reset"].includes(data.action) ||
+          typeof data.state !== "string" || /[\r\n]/u.test(data.state) || data.state.length > 65536 ||
+          typeof data.text !== "string" || data.text.length > 4096) {
+        throw new Error("طلب الحوار غير صالح.");
+      }
+      if (!dialogModule) {
+        const source = await loadLibrary("na7w.burhan");
+        const linked = await linkProgram(source, loadLibrary);
+        dialogModule = await WebAssembly.compile(packTransport(await runModule(compiler, linked.source)));
+      }
+      const input = ["@burhan-dialog-v1", data.action, data.state, data.text].join("\n");
+      const result = JSON.parse(await runModule(dialogModule, input));
+      self.postMessage({ kind: "dialog", result });
     } else if (data.type === "run") {
       const linked = await linkProgram(data.source, loadLibrary);
       addedLines = linked.addedLines;

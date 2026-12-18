@@ -66,3 +66,20 @@ button:disabled { opacity: .66; cursor: wait; }
   .panel { padding: 12px; }
   #program { height: 12rem; }
 }
+
+/* White page for dialogue; the source editor remains a separate workbench. */
+.notebook { color-scheme: light; background: #fffdf8; color: #202e3e; padding: clamp(18px, 4vw, 34px); border-radius: 12px; border-inline-start: 6px solid #5e929b; margin-block-end: 20px; }
+.notebook p { line-height: 1.6; }
+.notebook-actions, .notebook-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.notebook-heading { justify-content: space-between; }
+.notebook button { background: #e1efeb; color: #14393c; border-color: #a0c3b9; text-align: start; }
+.notebook button[aria-selected="true"], #dialog-open, #dialog-send { background: #175861; color: #fff; }
+.notebook :focus-visible { outline-color: #166d80; }
+#notebook-dialog { border-block-start: 1px solid #c5d6d4; margin-block-start: 20px; padding-block-start: 12px; }
+#dialog-history { max-height: 34vh; overflow-y: auto; margin-block: 12px; }
+#dialog-history p { margin: 6px 0; padding: 8px 12px; background: #eef3f0; border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+#dialog-history p[data-speaker="user"] { background: #e0edf4; }
+#dialog-text { display: block; padding: 9px; border-radius: 8px; background: #fff; border: 1px solid #7b969a; margin-block-end: 8px; }
+#dialog-label { color: #2e4853; }
+#dialog-explicit { min-height: 6rem; white-space: pre-wrap; overflow-wrap: anywhere; padding: 12px; background: #eef3f0; }
+.program-editor > summary { margin-block: 12px; }

@@ -117,6 +117,7 @@ get("share").addEventListener("click", async () => {
 });
 
 const compilerURL = new URL("./compiler.wasm", import.meta.url).href;
+const makeWorker = () => new Worker(new URL("./runner.mjs", import.meta.url), { type: "module" });
 let worker;
 let ready = false;
 let pending;
@@ -157,7 +158,7 @@ function startRun() {
 }
 function startWorker() {
   try {
-    worker = new Worker(new URL("./runner.mjs", import.meta.url), { type: "module" });
+    worker = makeWorker();
     worker.onerror = event => { event.preventDefault(); stop("تعذّر تشغيل مترجم برهان في هذا المتصفح."); };
     worker.onmessage = ({ data }) => {
       clearTimeout(timer);
@@ -212,6 +213,176 @@ program.addEventListener("keydown", event => {
     if (!run.disabled) run.click();
   }
 });
+
+// The notebook relays opaque state to the Burhan program. It never evaluates
+// proposed code, alters the session state, or forwards it to the source editor.
+(() => {
+  const pane = get("notebook-dialog");
+  const open = get("dialog-open");
+  const close = get("dialog-close");
+  const field = get("dialog-text");
+  const label = get("dialog-label");
+  const history = get("dialog-history");
+  const choices = get("dialog-options");
+  const notice = get("dialog-status");
+  const send = get("dialog-send");
+  const explicit = get("dialog-explicit");
+  const tabs = [get("tab-notebook"), get("tab-explicit")];
+  const panels = [get("dialog-notebook-panel"), get("dialog-explicit-panel")];
+  const emptyPreview = "لا توجد صيغة صريحة بعد.";
+  let session = "", waiting = false, worker, ready = false, pending, timer;
+
+  function selectTab(i, focus = false) {
+    tabs.forEach((tab, n) => {
+      tab.setAttribute("aria-selected", String(n === i));
+      tab.tabIndex = n === i ? 0 : -1;
+      panels[n].hidden = n !== i;
+    });
+    if (focus) tabs[i].focus();
+  }
+
+  tabs.forEach((tab, i) => {
+    tab.addEventListener("click", () => selectTab(i));
+    tab.addEventListener("keydown", event => {
+      if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
+        event.preventDefault();
+        selectTab(event.key === "Home" ? 0 : event.key === "End" ? 1 : 1 - i, true);
+      }
+    });
+  });
+
+  function refresh() {
+    send.disabled = Boolean(pending);
+    field.readOnly = Boolean(pending);
+    for (const item of choices.children) item.disabled = Boolean(pending);
+    label.textContent = waiting ? "اكتب ردّك" : "اكتب أمرًا بالعربية";
+    send.textContent = waiting ? "أرسل الرد" : "شغّل";
+  }
+  function showPane(value) {
+    pane.hidden = false;
+    open.hidden = true;
+    open.setAttribute("aria-expanded", "true");
+    selectTab(0);
+    if (value !== undefined && !pending) field.value = value;
+    field.focus();
+  }
+  function endWorker() {
+    clearTimeout(timer);
+    worker?.terminate();
+    worker = null;
+    ready = false;
+    pending = null;
+  }
+  function reset() {
+    endWorker();
+    session = "";
+    waiting = false;
+    field.value = "";
+    explicit.textContent = emptyPreview;
+    notice.textContent = "";
+    history.replaceChildren();
+    choices.replaceChildren();
+    refresh();
+    pane.hidden = true;
+    open.hidden = false;
+    open.setAttribute("aria-expanded", "false");
+    open.focus();
+  }
+  function add(speaker, text) {
+    if (!text) return;
+    const line = document.createElement("p");
+    line.dataset.speaker = speaker;
+    line.textContent = text;
+    history.append(line);
+    // Keep the visible transcript bounded; this does not modify engine state.
+    if (history.children.length > 100) history.firstElementChild.remove();
+    history.scrollTop = history.scrollHeight;
+  }
+  function failed(message) {
+    endWorker();
+    notice.textContent = message;
+    refresh();
+  }
+  function receive(result) {
+    const { kind, state, question, output, explicit: preview, options } = result ?? {};
+    if (!["confirm", "repair", "done", "error", "idle"].includes(kind) ||
+        typeof state !== "string" || /[\r\n]/u.test(state) || state.length > 65536 ||
+        [question, output, preview].some(text => typeof text !== "string") ||
+        !Array.isArray(options) || options.length > 12 ||
+        options.some(x => !x || typeof x.id !== "string" || !x.id || typeof x.label !== "string")) {
+      failed("وصل رد غير صالح من برهان. أعد المحاولة أو أغلق الجلسة.");
+      return;
+    }
+    clearTimeout(timer);
+    pending = null;
+    session = state;
+    waiting = kind === "confirm" || kind === "repair";
+    notice.textContent = "";
+    explicit.textContent = kind === "done" && preview ? preview : emptyPreview;
+    choices.replaceChildren();
+    if (waiting) {
+      add("engine", question);
+      for (const { id, label: caption } of options) {
+        const option = document.createElement("button");
+        option.type = "button";
+        option.textContent = caption;
+        option.addEventListener("click", () => request(id, caption));
+        choices.append(option);
+      }
+    } else if (kind === "done") {
+      add("engine", output);
+    } else if (kind === "error") {
+      add("engine", question || "تعذّر إكمال الطلب.");
+    } else if (question) add("engine", question);
+    refresh();
+  }
+  function request(value, shown = value) {
+    if (pending || !value.trim()) return;
+    pending = { type: "dialog", action: waiting ? "reply" : "command", state: session, text: value };
+    add("user", shown);
+    field.value = "";
+    notice.textContent = "جارٍ قراءة طلبك…";
+    explicit.textContent = emptyPreview;
+    refresh();
+    try {
+      if (!worker) {
+        const started = worker = makeWorker();
+        started.onerror = event => {
+          event.preventDefault();
+          if (worker === started) failed("تعذّر تشغيل جلسة برهان.");
+        };
+        started.onmessage = ({ data }) => {
+          if (worker !== started || !pending) return;
+          if (data.kind === "ready") {
+            ready = true;
+            started.postMessage(pending);
+          } else if (data.kind === "dialog") receive(data.result);
+          else failed(typeof data.text === "string" ? data.text : "تعذّر تشغيل جلسة برهان.");
+        };
+        started.postMessage({ type: "init" });
+      } else if (ready) worker.postMessage(pending);
+      timer = setTimeout(() => failed("توقّفت الجلسة لأنها استغرقت وقتًا طويلًا."), 20000);
+    } catch {
+      failed("تعذّر تشغيل جلسة برهان.");
+    }
+  }
+
+  open.addEventListener("click", () => showPane());
+  close.addEventListener("click", reset);
+  pane.addEventListener("keydown", event => {
+    if (event.key === "Escape") { event.preventDefault(); reset(); }
+  });
+  for (const example of document.querySelectorAll("[data-example]")) {
+    example.addEventListener("click", () => {
+      if (!waiting && !pending) showPane(example.dataset.example);
+      else showPane();
+    });
+  }
+  get("dialog-form").addEventListener("submit", event => {
+    event.preventDefault();
+    request(field.value);
+  });
+})();
 
 async function installOffline() {
   if (!("serviceWorker" in navigator)) {

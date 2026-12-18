@@ -16,6 +16,44 @@
       <h1>محرّر برهان</h1>
       <p>اكتب برنامجًا بالعربية وشغّله على جهازك، دون رفع الشيفرة.</p>
     </header>
+    <section class="notebook" aria-labelledby="notebook-title">
+      <h2 id="notebook-title">دفتر برهان</h2>
+      <p>اكتب أمرًا بالعربية. إذا احتاج برهان إلى توضيح فسيسألك قبل التنفيذ.</p>
+      <div class="notebook-actions">
+        <button id="dialog-open" type="button" aria-controls="notebook-dialog" aria-expanded="true" hidden>افتح الدفتر</button>
+        <button type="button" data-example="احسب 3 + 5">احسب 3 + 5</button>
+        <button type="button" data-example="ليكن الاسم أحمد">ليكن الاسم أحمد</button>
+        <button type="button" data-example="ما هو الاسم؟">ما هو الاسم؟</button>
+        <button type="button" data-example="كرر 3 مرات: اطبع مرحبا">كرر 3 مرات: اطبع مرحبا</button>
+        <button type="button" data-example="كل إنسان فان. سقراط إنسان.">كل إنسان فان. سقراط إنسان.</button>
+      </div>
+      <section id="notebook-dialog" role="dialog" aria-labelledby="dialog-title">
+        <div class="notebook-heading">
+          <h3 id="dialog-title">جلسة برهان</h3>
+          <button id="dialog-close" type="button">أغلق الجلسة</button>
+        </div>
+        <div class="notebook-actions" role="tablist" aria-label="عرض الجلسة">
+          <button id="tab-notebook" type="button" role="tab" aria-controls="dialog-notebook-panel" aria-selected="true">الدفتر</button>
+          <button id="tab-explicit" type="button" role="tab" aria-controls="dialog-explicit-panel" aria-selected="false" tabindex="-1">الصيغة الصريحة</button>
+        </div>
+        <div id="dialog-notebook-panel" role="tabpanel" aria-labelledby="tab-notebook">
+          <div id="dialog-history" role="log" aria-label="سجل الحوار" aria-live="polite"></div>
+          <div id="dialog-options" class="notebook-actions" aria-label="خيارات الرد"></div>
+          <form id="dialog-form">
+            <label for="dialog-text" id="dialog-label">اكتب أمرًا بالعربية</label>
+            <textarea id="dialog-text" rows="2" maxlength="4096" spellcheck="false"></textarea>
+            <button id="dialog-send" type="submit">شغّل</button>
+          </form>
+          <p id="dialog-status" role="status"></p>
+        </div>
+        <div id="dialog-explicit-panel" role="tabpanel" aria-labelledby="tab-explicit" hidden>
+          <p>هذه معاينة للصيغة التي يفهمها برهان، وليست أمرًا للتنفيذ.</p>
+          <pre id="dialog-explicit" dir="auto" tabindex="0">لا توجد صيغة صريحة بعد.</pre>
+        </div>
+      </section>
+    </section>
+    <details class="program-editor">
+      <summary>محرّر شيفرة برهان (وضع منفصل)</summary>
     <div class="desk">
       <section class="panel" aria-labelledby="editor-title">
         <h2 id="editor-title">الشيفرة</h2>
@@ -40,9 +78,9 @@
         <label for="program">نص البرنامج</label>
         <div id="surface" class="surface">
           <pre id="highlight" class="code" aria-hidden="true" dir="rtl" hidden><code id="tokens"></code></pre>
-          <textarea id="program" class="code" dir="rtl" spellcheck="false" autocorrect="off" autocapitalize="off" wrap="off" aria-describedby="program-help">اطبع_سطر "أهلًا بك في برهان!"</textarea>
+          <textarea id="program" class="code" dir="rtl" spellcheck="false" autocorrect="off" autocapitalize="off" wrap="off" aria-describedby="program-help"></textarea>
         </div>
-        <p id="program-help" class="tip">غيّر النص بين علامتَي الاقتباس واضغط «شغّل».</p>
+        <p id="program-help" class="tip">اكتب شيفرة برهان واضغط «شغّل». هذا المحرر منفصل عن الدفتر.</p>
         <details id="input-details">
           <summary>مدخلات البرنامج (اختيارية)</summary>
           <label for="input">كل مدخل في سطر</label>
@@ -66,6 +104,7 @@
         <p class="tip" id="engine-status" role="status">جاهز لتجربة برنامجك.</p>
       </section>
     </div>
+    </details>
     <footer>
       <span id="offline" role="status">يجري تجهيز الملفات للعمل بلا إنترنت…</span>
     </footer>

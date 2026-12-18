@@ -1,6 +1,6 @@
 // Explicit offline snapshots of Burhan-IDE's static build, never runtime data.
 const scope = new URL(self.registration.scope);
-const prefix = "burhan-ide:v2:" + scope.href + ":";
+const prefix = "burhan-ide:v3:" + scope.href + ":";
 const metadataCache = prefix + "meta";
 const pointerKey = new URL("./__burhan_ide_snapshot__", scope).href;
 const shellKey = new URL("./index.html", scope).href;
