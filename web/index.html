@@ -3,39 +3,92 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f3f2ec">
-  <title>برهان | بيئة العمل</title>
+  <meta name="theme-color" content="#181818">
+  <title>Burhan IDE | برهان</title>
   <meta name="description" content="اكتب برهان وشغّله محليًا داخل متصفحك.">
   <link rel="stylesheet" href="./ide.css">
   <link rel="preload" href="./compiler.wasm" as="fetch" type="application/wasm" crossorigin>
 </head>
 <body>
-  <main class="workspace">
-    <header class="masthead">
-      <div class="identity">
-        <svg class="wordmark" width="42" height="42" viewBox="0 0 42 42" aria-hidden="true">
-          <rect width="42" height="42" rx="9" fill="currentColor"/>
-          <path d="M10 15.2c0 5.2 2.7 8.4 8 8.4h6c5.3 0 8-3.2 8-8.4" fill="none" stroke="#e6f1dc" stroke-width="2.8" stroke-linecap="round"/>
-          <circle cx="21" cy="29.6" r="1.7" fill="#e6f1dc"/>
-        </svg>
-        <div><strong>برهان</strong><span class="latin" lang="en" dir="ltr">BURHAN IDE</span></div>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-files" viewBox="0 0 24 24"><path d="M8 6V3h8l4 4v11h-4M16 3v5h4M4 7h8l4 4v10H4zM12 7v5h4"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 3h15v17H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2M4 18a2 2 0 0 1 2-2h14M9 7h7m-7 4h5"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-open" viewBox="0 0 24 24"><path d="M3 19V5h7l2 3h9v11H3zm0 0 3-7h15"/></symbol>
+    <symbol id="i-panel" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 14h18"/></symbol>
+  </svg>
+  <main class="workspace" dir="ltr">
+    <header class="titlebar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">ب</span><strong>Burhan IDE</strong></div>
+      <div class="titlepath"><bdi id="title-file">main.burhan</bdi><span> — Burhan IDE</span></div>
+      <div class="toolbar" dir="rtl">
+        <button id="run" class="run" type="button" title="شغّل (Ctrl+Enter)" aria-keyshortcuts="Control+Enter Meta+Enter"><svg><use href="#i-play"/></svg>شغّل</button>
+        <button id="cancel" type="button" hidden>أوقف</button>
       </div>
-      <a class="editor-jump" href="#program-workbench">محرّر الشيفرة <span aria-hidden="true">↙</span></a>
-      <span class="local-state"><i aria-hidden="true"></i> تنفيذ محلي</span>
     </header>
-
-    <div class="intro">
-      <p class="eyebrow"><span aria-hidden="true"></span> بيئة العمل العربية</p>
-      <h1 id="notebook-title">دفتر برهان</h1>
-      <p class="intro-copy">اكتب طلبك بالعربية. راجع ما فهمه برهان قبل التنفيذ.</p>
-    </div>
-
-    <div class="workspace-grid">
-    <section class="notebook" aria-labelledby="notebook-title">
+    <div class="layout" id="layout">
+      <nav class="activity" aria-label="أدوات مساحة العمل">
+        <button id="explorer-toggle" type="button" aria-label="مستكشف الملفات" title="مستكشف الملفات" aria-controls="explorer" aria-expanded="true"><svg><use href="#i-files"/></svg></button>
+        <button id="notebook-toggle" type="button" aria-label="دفتر برهان" title="دفتر برهان" aria-controls="notebook-panel" aria-expanded="false"><svg><use href="#i-book"/></svg></button>
+        <button id="output-toggle" type="button" aria-label="لوحة التشغيل" title="لوحة التشغيل" aria-controls="console" aria-expanded="true"><svg><use href="#i-panel"/></svg></button>
+      </nav>
+      <aside id="explorer" class="explorer" aria-labelledby="explorer-title">
+        <div class="side-title"><h2 id="explorer-title" dir="rtl">مستكشف الملفات</h2><div class="side-actions"><button id="open-file" class="icon-button" type="button" title="افتح ملفًا من جهازك" aria-label="افتح ملفًا من جهازك"><svg><use href="#i-open"/></svg></button><input id="import-file" type="file" accept=".burhan,.txt" hidden><button id="new-file" class="icon-button" type="button" title="ملف جديد" aria-label="ملف جديد"><svg><use href="#i-plus"/></svg></button></div></div>
+        <div class="tree-title"><span aria-hidden="true">⌄</span> BURHAN</div>
+        <div id="files" class="file-list"></div>
+        <details class="examples-tree" open>
+          <summary dir="rtl">أمثلة برهان</summary>
+          <div id="example-files" class="file-list"></div>
+          <select id="examples" hidden aria-hidden="true" tabindex="-1">
+            <option value=""></option><option value="qiyas">qiyas</option><option value="arud">arud</option><option value="muadalat">muadalat</option>
+            <option value="na7w">na7w</option>
+          </select>
+        </details>
+        <div class="explorer-foot"><span>WASM</span><span dir="rtl">مساحة عمل محلية</span></div>
+      </aside>
+      <section class="editor" id="program-workbench" aria-label="محرر شيفرة برهان">
+        <div id="tabs" class="file-tabs" aria-label="الملفات المفتوحة"></div>
+        <div class="breadcrumbs"><span>Burhan</span><span aria-hidden="true">›</span><span class="file-icon">ب</span><bdi id="breadcrumb-file">main.burhan</bdi></div>
+        <div id="surface" class="surface">
+          <div id="gutter" class="gutter" aria-hidden="true"><div id="line-numbers"></div></div>
+          <div class="buffer">
+            <pre id="highlight" class="code" aria-hidden="true" dir="rtl" hidden><code id="tokens"></code></pre>
+            <textarea id="program" aria-label="نص البرنامج" class="code" dir="rtl" spellcheck="false" autocorrect="off" autocapitalize="off" wrap="off"></textarea>
+          </div>
+        </div>
+        <section id="console" class="console" aria-label="لوحة التشغيل">
+          <div class="console-head">
+            <button id="show-output" type="button" aria-pressed="true">المخرجات</button>
+            <button id="show-input" type="button" aria-pressed="false">المدخلات</button>
+            <button id="show-options" type="button" aria-pressed="false">خيارات</button>
+            <button id="close-console" class="icon-button close-console" type="button" title="إخفاء اللوحة" aria-label="إخفاء لوحة التشغيل"><svg><use href="#i-close"/></svg></button>
+          </div>
+          <div id="output-pane" class="console-body">
+            <pre id="output" class="output" dir="auto" tabindex="0" aria-live="polite">لا توجد مخرجات. شغّل الملف لعرض النتيجة.</pre>
+            <a id="download-wasm" download="program.wasm" hidden>نزّل program.wasm</a>
+          </div>
+          <div id="input-pane" class="console-body" dir="rtl" hidden>
+            <label for="input">كل مدخل في سطر</label><textarea id="input" dir="auto" rows="3" spellcheck="false"></textarea>
+          </div>
+          <div id="options-pane" class="console-body options" dir="rtl" hidden>
+            <label>وضع التشغيل
+              <select id="mode"><option value="app">برنامج برهان</option><option value="asm">تصدير WASM</option></select>
+            </label>
+            <button id="share" type="button">رابط مشاركة</button>
+            <button id="save-source" type="button">نزّل ملف الشيفرة</button>
+            <form id="rename-file"><label for="file-name">اسم الملف</label><input id="file-name" dir="auto" required maxlength="120"><button type="submit">أعد التسمية</button></form>
+            <div id="shared" hidden><label for="share-link">رابط الشيفرة فقط</label><input id="share-link" dir="ltr" type="url" readonly></div>
+          </div>
+        </section>
+      </section>
+      <aside id="notebook-panel" class="notebook-panel" dir="rtl" aria-label="دفتر برهان" hidden>
+    <section class="notebook" aria-label="دفتر برهان">
       <button id="dialog-open" type="button" aria-controls="notebook-dialog" aria-expanded="true" hidden>افتح الدفتر</button>
-      <section id="notebook-dialog" role="dialog" aria-labelledby="dialog-title">
+      <section id="notebook-dialog" role="region" aria-labelledby="dialog-title">
         <div class="notebook-heading">
-          <h2 id="dialog-title"><span class="session-mark" aria-hidden="true"></span> جلسة برهان</h2>
+          <h2 id="dialog-title"><span class="session-mark" aria-hidden="true"></span> دفتر برهان</h2>
           <button id="dialog-close" type="button">أغلق الجلسة</button>
         </div>
         <div class="notebook-actions" role="tablist" aria-label="عرض الجلسة">
@@ -77,64 +130,11 @@
       </ol>
       <div class="sample-note"><strong>من اللغة إلى الشيفرة</strong><p>بعد الموافقة، تجد التعليمة التي استخدمها برهان في تبويب «الصيغة الصريحة».</p></div>
     </aside>
+      </aside>
     </div>
-
-    <details id="program-workbench" class="program-editor">
-      <summary><span>محرّر شيفرة برهان</span><small>كتابة صريحة · تصدير WebAssembly</small><span class="workbench-toggle" aria-hidden="true"></span></summary>
-    <div class="desk">
-      <section class="panel" aria-labelledby="editor-title">
-        <h2 id="editor-title">الشيفرة</h2>
-        <div class="controls">
-          <label>أمثلة جاهزة
-            <select id="examples">
-              <option value="">اختر مثالًا</option>
-              <option value="qiyas">القياس المنطقي</option>
-              <option value="arud">العَروض</option>
-              <option value="muadalat">حل معادلة</option>
-              <option value="daftar" disabled>دفتر الملاحظات (BFS غير متاح هنا)</option>
-              <option value="na7w">النحو العربي</option>
-            </select>
-          </label>
-          <label>وضع التشغيل
-            <select id="mode">
-              <option value="app">برنامج برهان</option>
-              <option value="asm">معاينة وتصدير WASM</option>
-            </select>
-          </label>
-        </div>
-        <label for="program">نص البرنامج</label>
-        <div id="surface" class="surface">
-          <pre id="highlight" class="code" aria-hidden="true" dir="rtl" hidden><code id="tokens"></code></pre>
-          <textarea id="program" class="code" dir="rtl" spellcheck="false" autocorrect="off" autocapitalize="off" wrap="off" aria-describedby="program-help"></textarea>
-        </div>
-        <p id="program-help" class="tip">اكتب شيفرة برهان واضغط «شغّل». هذا المحرر منفصل عن الدفتر.</p>
-        <details id="input-details">
-          <summary>مدخلات البرنامج (اختيارية)</summary>
-          <label for="input">كل مدخل في سطر</label>
-          <textarea id="input" dir="auto" rows="4" spellcheck="false"></textarea>
-        </details>
-        <div class="actions">
-          <button id="run" type="button">شغّل</button>
-          <button id="cancel" class="secondary" type="button" hidden>أوقف</button>
-          <button id="share" class="secondary" type="button">رابط مشاركة</button>
-        </div>
-        <div id="shared" hidden>
-          <label for="share-link">رابط الشيفرة فقط</label>
-          <input id="share-link" dir="ltr" type="url" readonly>
-        </div>
-        <p id="editor-status" class="tip" role="status"></p>
-      </section>
-      <section class="panel" aria-labelledby="output-title">
-        <h2 id="output-title">المخرجات</h2>
-        <pre id="output" class="output" dir="auto" tabindex="0" aria-live="polite">تظهر النتيجة هنا بعد التشغيل.</pre>
-        <a id="download-wasm" download="program.wasm" hidden>نزّل program.wasm</a>
-        <p class="tip" id="engine-status" role="status">جاهز لتجربة برنامجك.</p>
-      </section>
-    </div>
-    </details>
-    <footer>
-      <span class="footer-brand">برهان <span lang="en" dir="ltr">/ IDE</span></span>
-      <span id="offline" role="status">يجري تجهيز الملفات للعمل بلا إنترنت…</span>
+    <footer class="statusbar">
+      <div><span class="engine-dot" aria-hidden="true"></span><span id="engine-status" role="status" dir="rtl">جاهز</span><span id="editor-status" role="status" dir="rtl"></span></div>
+      <div><span id="position">Ln 1, Col 1</span><span>UTF-8</span><span>Burhan</span><span id="offline" role="status" dir="rtl">تهيئة العمل بلا إنترنت…</span></div>
     </footer>
   </main>
   <script type="module" src="./ide.mjs"></script>

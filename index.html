@@ -3,225 +3,239 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f3f2ec">
-  <title>برهان | بيئة العمل</title>
+  <meta name="theme-color" content="#181818">
+  <title>Burhan IDE | برهان</title>
   <meta name="description" content="اكتب برهان وشغّله محليًا داخل متصفحك.">
   <style>
 :root {
-  color-scheme: light;
-  font-family: "Noto Sans Arabic", Tahoma, "Segoe UI", system-ui, sans-serif;
-  color: #193027;
-  background: #f3f2ec;
-  --page: #f3f2ec;
-  --paper: #fffefa;
-  --ink: #193027;
-  --muted: #52645a;
-  --rule: #d5dbd1;
-  --olive: #e9eee4;
-  --accent: #205843;
-  --accent-deep: #173e30;
-  --mono: "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace;
+  color-scheme: dark;
+  --title: #181818; --side: #191919; --editor: #1f1f1f; --line: #2b2b2b;
+  --ink: #d4d4d4; --muted: #a2a2a2; --blue: #4daafc; --active: #2a2d2e;
+  --ui: "Segoe UI", Tahoma, system-ui, sans-serif;
+  --mono: Consolas, "Cascadia Mono", "DejaVu Sans Mono", monospace;
+  font: 13px/1.5 var(--ui); background: var(--editor); color: var(--ink);
 }
-* { box-sizing: border-box; }
-[hidden] { display: none !important; }
-body { margin: 0; min-width: 0; }
-a { color: var(--accent-deep); }
-button, input, textarea, select { font: inherit; color: inherit; }
-button, summary { cursor: pointer; }
-button {
-  min-height: 44px;
-  padding: 8px 16px;
-  border-radius: 6px;
-  border: 1px solid var(--rule);
-  background: var(--paper);
-  font-weight: 650;
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; }
+[hidden], .symbols { display: none !important; }
+h2, p, pre { margin: 0; }
+button, textarea, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; background: transparent; border: 0; padding: 4px 8px; border-radius: 4px; }
+button:hover, a:hover { background: #303030; }
+button:disabled { opacity: .52; cursor: default; }
+:focus-visible { outline: 1px solid var(--blue); outline-offset: -1px; }
+a { color: var(--blue); }
+textarea, input, select { background: #242424; border: 1px solid #414141; }
+textarea, input { width: 100%; border-radius: 3px; padding: 7px; }
+select { border-radius: 3px; padding: 3px; }
+svg:not(.symbols) { height: 17px; width: 17px; fill: none; stroke: currentColor; stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+.workspace { display: grid; grid-template-rows: 39px minmax(0, 1fr) 25px; min-height: 380px; height: 100vh; height: 100dvh; }
+.titlebar { display: grid; grid-template-columns: 1fr minmax(0, 2fr) 1fr; align-items: center; padding: 0 11px; gap: 12px; background: var(--title); border-bottom: 1px solid var(--line); }
+.brand, .toolbar { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.brand { color: #e1e1e1; }
+.brand-mark { display: grid; place-items: center; width: 21px; height: 21px; color: #80c3ff; border: 1px solid #385e7e; border-radius: 4px; font-size: 17px; line-height: 1; }
+.titlepath { color: var(--muted); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.toolbar button { display: inline-flex; gap: 6px; align-items: center; padding: 2px 9px; }
+.toolbar .run { color: #e0f2d6; background: #234023; }
+.toolbar .run:hover { background: #31532d; }
+.toolbar .run svg { color: #a6d894; height: 14px; }
+
+.layout { min-width: 0; min-height: 0; display: grid; grid-template-columns: 49px auto minmax(0, 1fr) auto; }
+.activity { display: flex; flex-direction: column; background: var(--title); border-right: 1px solid var(--line); }
+.activity button { display: grid; place-items: center; width: 100%; height: 48px; color: #929292; border-left: 2px solid transparent; border-radius: 0; }
+.activity button[aria-expanded=true] { color: #f1f1f1; border-left-color: var(--blue); }
+.activity button svg { width: 23px; height: 23px; }
+.activity #output-toggle { margin-top: auto; }
+.explorer { display: flex; flex-direction: column; width: 223px; min-height: 0; overflow: auto; background: var(--side); border-right: 1px solid var(--line); }
+.side-title { display: flex; min-height: 42px; align-items: center; justify-content: space-between; padding: 0 11px 0 15px; }
+.side-title h2 { font-size: 12px; font-weight: 500; }
+.icon-button { display: inline-grid; place-items: center; padding: 3px; }
+.tree-title, .examples-tree summary { padding: 4px 10px; font-size: 11px; font-weight: 650; background: #202020; border-block: 1px solid var(--line); }
+.tree-title span { padding-right: 3px; color: #bbb; }
+.examples-tree { margin-top: 10px; }
+.examples-tree summary { cursor: pointer; }
+.file-list { min-width: 0; }
+.file-list button { display: flex; width: 100%; align-items: center; gap: 8px; min-height: 28px; border-radius: 0; padding: 3px 12px 3px 22px; text-align: left; font-size: 12px; }
+.file-list button bdi, .file-tabs bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-list button[aria-current=true] { background: #25364a; color: #fff; box-shadow: inset 2px 0 var(--blue); }
+.file-icon { font-weight: 750; color: #83c3f9; flex: none; }
+.explorer-foot { display: flex; justify-content: space-between; padding: 14px 12px; margin-top: auto; color: var(--muted); font-size: 11px; }
+.explorer-foot span:first-child { color: #bcaae8; }
+
+.editor { min-width: 0; min-height: 0; display: grid; grid-template-rows: 36px 29px minmax(0, 1fr) auto; }
+.file-tabs { display: flex; align-items: stretch; background: var(--title); overflow: auto hidden; scrollbar-width: thin; }
+.file-tab { display: flex; border-right: 1px solid var(--line); min-width: 125px; max-width: 235px; flex-shrink: 0; color: var(--muted); border-top: 1px solid transparent; }
+.file-tab[data-active] { color: #fff; border-top-color: var(--blue); background: var(--editor); }
+.file-tab > button:first-child { display: flex; align-items: center; text-align: left; gap: 8px; flex: 1; min-width: 0; padding-left: 11px; }
+.file-tab .icon-button { margin: auto 4px; }
+.file-tab .icon-button svg { height: 13px; width: 13px; }
+.breadcrumbs { display: flex; gap: 8px; min-width: 0; align-items: center; padding-inline: 14px; color: var(--muted); font-size: 12px; }
+.breadcrumbs bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.surface { display: grid; grid-template-columns: minmax(44px, auto) minmax(0, 1fr); min-height: 0; background-color: var(--editor); --row: 25px; --pad: 7px; }
+.gutter { color: #969696; overflow: hidden; text-align: right; font: 12px/var(--row) var(--mono); border-right: 1px solid #272727; }
+#line-numbers { padding: var(--pad) 11px 0 8px; white-space: pre; }
+.buffer { min-width: 0; min-height: 0; position: relative; }
+.code { position: absolute; inset: 0; margin: 0; padding: var(--pad) 16px; border: 0; border-radius: 0; width: 100%; height: 100%; resize: none; overflow: auto; font: 15px/var(--row) var(--mono); letter-spacing: 0; white-space: pre; tab-size: 4; text-align: right; direction: rtl; unicode-bidi: plaintext; }
+#highlight { pointer-events: none; scrollbar-width: none; overflow: hidden; }
+#tokens { font: inherit; }
+#program { background: transparent; outline: 0; }
+.highlighted #program { color: transparent; -webkit-text-fill-color: transparent; caret-color: #fff; scrollbar-width: none; }
+#program::selection { background: #4d79ac5c; }
+.surface:focus-within { box-shadow: inset 0 0 0 1px #333; }
+.token-keyword { color: #cba6e5; }
+.token-string { color: #dba78c; }
+.token-number { color: #b5cea8; }
+.token-comment { color: #91aa83; }
+.token-operator { color: #c7d4e0; }
+
+.console { display: flex; flex-direction: column; min-height: 0; height: clamp(120px, 28vh, 290px); border-top: 1px solid #363636; }
+.console-head { display: flex; padding: 0 11px; gap: 7px; min-height: 36px; align-items: stretch; }
+.console-head button { border-radius: 0; color: var(--muted); border-bottom: 1px solid transparent; }
+.console-head button[aria-pressed=true] { color: #fff; border-bottom-color: var(--blue); }
+.console-head .close-console { margin-left: auto; }
+.console-body { flex: 1; min-height: 0; overflow: auto; padding: 9px 16px; }
+.console-body label { color: var(--muted); }
+.console-body textarea { display: block; margin-top: 5px; resize: vertical; }
+.output { font: 14px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.output[data-error] { color: #ffadad; }
+.options button { margin: 4px; background: #2d2d2d; }
+.statusbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--title); border-top: 1px solid var(--line); padding: 0 10px; font-size: 11px; color: #c3c3c3; overflow: hidden; }
+.statusbar div { display: flex; gap: 12px; align-items: center; min-width: 0; white-space: nowrap; }
+.statusbar #editor-status { overflow: hidden; text-overflow: ellipsis; }
+.statusbar #offline { color: #aaa; }
+.engine-dot { background: #89be7f; width: 6px; height: 6px; border-radius: 50%; flex: none; }
+
+.notebook-panel { width: min(340px, 33vw); padding: 12px; background: var(--side); border-left: 1px solid var(--line); overflow: auto; }
+.notebook-heading, .notebook-actions, .composer-actions { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 6px; }
+.notebook-heading h2, .samples-panel h2 { font-size: 14px; }
+.notebook-actions { justify-content: start; margin: 10px 0; }
+.notebook-actions button, .composer-actions button, #dialog-close, #dialog-open { border: 1px solid #454545; }
+.notebook-actions button[aria-selected=true] { color: var(--blue); border-color: #437d9d; }
+.notebook-panel label, .composer-note, .sample-note, .samples-panel > p, #dialog-status { color: var(--muted); font-size: 12px; }
+.notebook-panel textarea { display: block; margin: 5px 0; }
+.transcript, #dialog-explicit { margin: 8px 0; padding: 8px; background: var(--editor); border: 1px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; }
+#dialog-history { max-height: 36vh; overflow: auto; }
+#dialog-history p + p { margin-top: 6px; }
+#dialog-history [data-speaker=user] { color: #9dd0fd; }
+#dialog-history:not(:empty) + .transcript-empty { display: none; }
+.transcript-empty span { display: block; color: var(--muted); }
+.samples-panel { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
+.sample-list { display: grid; gap: 3px; padding: 0; list-style: none; }
+.sample-list button { text-align: start; }
+.sample-list button span { color: var(--blue); margin-inline-end: 6px; }
+
+@media (max-width: 720px) {
+  .workspace { grid-template-rows: 38px minmax(0, 1fr) 24px; }
+  .layout { grid-template-columns: 41px minmax(0, 1fr); position: relative; }
+  .activity button { height: 43px; }
+  .explorer, .notebook-panel { position: absolute; z-index: 2; top: 0; bottom: 0; width: min(320px, calc(100% - 41px)); box-shadow: 4px 0 15px #0009; }
+  .explorer { left: 41px; }
+  .notebook-panel { right: 0; }
+  .titlebar { gap: 6px; padding: 0 6px; }
+  .titlepath span, .statusbar #offline, .statusbar #editor-status { display: none; }
+  .gutter { font-size: 11px; }
+  .surface { grid-template-columns: 35px minmax(0, 1fr); }
+  .code { font-size: 16px; padding-inline: 9px; }
 }
-button:hover:not(:disabled) { background: var(--olive); }
-button:disabled { opacity: .62; cursor: not-allowed; }
-:focus-visible { outline: 2px solid #216c54; outline-offset: 3px; }
-#run, #dialog-send, #dialog-open, #pwa-install {
-  background: var(--accent); color: white; border-color: var(--accent);
+.activity { grid-column: 1; grid-row: 1; }
+.explorer { grid-column: 2; grid-row: 1; }
+.editor { grid-column: 3; grid-row: 1; }
+.notebook-panel { grid-column: 4; grid-row: 1; }
+@media (max-width: 720px) {
+  .editor { grid-column: 2; }
+  .explorer, .notebook-panel { grid-column: auto; grid-row: auto; }
+  .file-tab { min-width: 107px; max-width: 170px; }
+  .console-body { padding-inline: 10px; }
 }
-#run:hover:not(:disabled), #dialog-send:hover:not(:disabled), #dialog-open:hover:not(:disabled), #pwa-install:hover:not(:disabled) {
-  background: var(--accent-deep);
-}
-p, h1, h2 { margin: 0; }
-.workspace { width: min(1216px, calc(100% - 88px)); margin-inline: auto; }
-.masthead {
-  min-height: 86px; display: flex; gap: 24px; align-items: center;
-  border-bottom: 1px solid var(--rule);
-}
-.identity { display: flex; align-items: center; gap: 11px; color: var(--accent-deep); }
-.identity strong { display: block; font-size: 1.32rem; line-height: 1.12; }
-.wordmark { flex: none; }
-.latin {
-  display: block; margin-block-start: 5px; font: 650 .61rem/1.2 system-ui, sans-serif;
-  letter-spacing: .16em; color: var(--muted);
-}
-.editor-jump { margin-inline-start: auto; padding: 8px 0; min-height: 44px; display: inline-flex; gap: 8px; align-items: center; font-size: .88rem; font-weight: 650; text-decoration: none; }
-.editor-jump:hover { text-decoration: underline; text-underline-offset: .3em; }
-.editor-jump span { font: 1rem system-ui, sans-serif; }
-.local-state { flex: none; display: inline-flex; align-items: center; gap: 8px; font-size: .78rem; color: var(--muted); }
-.local-state i { width: 7px; height: 7px; border-radius: 50%; background: #347b53; }
-.intro { padding-block: 34px 24px; }
-.eyebrow { display: flex; align-items: center; gap: 9px; color: var(--accent); font-size: .79rem; font-weight: 650; }
-.eyebrow span { inline-size: 20px; block-size: 1px; background: #809d88; }
-h1 { font-family: "Noto Naskh Arabic", "Traditional Arabic", "Noto Sans Arabic", Tahoma, serif; font-size: clamp(2.6rem, 5vw, 4.45rem); font-weight: 700; line-height: 1.24; margin-block: 4px 0; }
-.intro-copy { color: var(--muted); font-size: 1.01rem; line-height: 1.75; }
-.workspace-grid { display: grid; grid-template-columns: minmax(0, 1fr) 292px; gap: 18px; align-items: start; }
-.notebook, .samples-panel, .program-editor { border: 1px solid var(--rule); border-radius: 12px; min-width: 0; }
-.notebook { background: var(--paper); min-height: 440px; padding: 19px 22px 18px; box-shadow: 0 6px 20px #32413608; }
-.notebook-heading { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
-.notebook-heading h2 { display: flex; align-items: center; gap: 8px; font-size: 1.03rem; font-weight: 750; }
-.session-mark { inline-size: 12px; block-size: 13px; border: 1.5px solid var(--accent); border-radius: 2px; box-shadow: inset -3px 0 var(--olive); }
-#dialog-close, #dialog-open { font-size: .8rem; }
-#dialog-close { color: var(--muted); border-color: transparent; }
-.notebook-actions, .controls, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-[role="tablist"] { border-block-end: 1px solid var(--rule); gap: 21px; margin-block: 4px 15px; }
-[role="tablist"] button { padding: 5px 2px 8px; border: 0; border-block-end: 2px solid transparent; border-radius: 0; color: var(--muted); background: none; font-size: .85rem; }
-[role="tablist"] button[aria-selected="true"] { border-color: var(--accent); color: var(--accent-deep); }
-.transcript {
-  min-height: 164px; background: #fafbf6; border: 1px solid #e3e8dd; border-radius: 8px;
-  padding: 12px; display: grid;
-}
-.transcript-empty { display: none; margin: auto; text-align: center; color: var(--muted); padding: 14px; }
-#dialog-history:empty + .transcript-empty { display: grid; gap: 4px; }
-#dialog-history:empty { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; }
-.transcript-empty strong { font-weight: 725; color: var(--ink); }
-.transcript-empty span { font-size: .8rem; }
-#dialog-history { max-height: 31vh; min-height: 0; overflow: auto; align-self: start; display: grid; gap: 7px; }
-#dialog-history p {
-  justify-self: start; inline-size: fit-content; max-inline-size: 94%; padding: 7px 11px;
-  border-radius: 6px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere;
-  background: #fffefa; border: 1px solid var(--rule);
-}
-#dialog-history p[data-speaker="user"] { justify-self: end; background: #e9eee4; }
-#dialog-options:not(:empty) { margin-block-start: 10px; }
-#dialog-options button { padding-inline: 10px; text-align: start; max-width: 100%; overflow-wrap: anywhere; font-size: .84rem; }
-#dialog-form { margin-block-start: 13px; }
-label { display: block; font-size: .85rem; font-weight: 650; margin-block-end: 5px; }
-select, input, textarea { width: 100%; min-width: 0; }
-select, input, #input, #dialog-text { border: 1px solid var(--rule); border-radius: 6px; background: #fff; padding: 9px 10px; }
-#dialog-text { display: block; min-height: 70px; resize: vertical; background: #fff; }
-#dialog-text::placeholder { color: #5c6e63; opacity: 1; }
-.composer-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-block-start: 9px; }
-.composer-note { font-size: .75rem; color: var(--muted); }
-#dialog-send { min-inline-size: 92px; }
-#dialog-status { font-size: .8rem; color: var(--muted); margin-block-start: 8px; }
-#dialog-status:empty { display: none; }
-#dialog-explicit-panel > p { color: var(--muted); font-size: .85rem; line-height: 1.7; }
-#dialog-explicit {
-  min-height: 170px; margin: 12px 0 0; padding: 14px; background: #f1f4ed;
-  border: 1px solid var(--rule); border-radius: 8px; font: 1rem/1.8 var(--mono);
-  white-space: pre-wrap; overflow-wrap: anywhere;
-}
-.samples-panel { background: #ecefe7; padding: 18px 17px; }
-.samples-panel h2 { font-size: 1.08rem; }
-.samples-panel > p, .sample-note p { color: var(--muted); font-size: .8rem; line-height: 1.7; margin-block-start: 4px; }
-.sample-list { padding: 0; margin-block: 13px 12px; list-style: none; }
-.sample-list li { border-block-start: 1px solid #d1d9cd; }
-.sample-list li:last-child { border-block-end: 1px solid #d1d9cd; }
-.sample-list button { width: 100%; display: flex; align-items: center; gap: 9px; text-align: start; background: transparent; border: 0; border-radius: 4px; padding: 6px 3px; font-size: .84rem; }
-.sample-list button:hover:not(:disabled) { background: #dce7d9; }
-.sample-list bdi { min-width: 0; overflow-wrap: anywhere; }
-.sample-list span { color: #486d5a; font: .71rem var(--mono); direction: ltr; flex: none; }
-.sample-note { padding-block-start: 3px; }
-.sample-note strong { font-size: .82rem; }
-.program-editor { background: var(--paper); margin-block-start: 14px; scroll-margin-block-start: 12px; }
-.program-editor > summary {
-  position: relative; display: flex; gap: 6px 12px; flex-wrap: wrap; align-items: baseline;
-  padding: 13px 18px; padding-inline-end: 47px; list-style: none; font-weight: 750;
-}
-.program-editor > summary::-webkit-details-marker { display: none; }
-.workbench-toggle {
-  position: absolute; inset-inline-end: 16px; inset-block-start: 11px;
-  color: var(--accent); font: 1.15rem/1.4 system-ui, sans-serif;
-}
-.workbench-toggle::before { content: "+"; }
-.program-editor[open] .workbench-toggle::before { content: "−"; }
-.program-editor > summary small { color: var(--muted); font-weight: 500; font-size: .76rem; }
-.program-editor[open] > summary { border-bottom: 1px solid var(--rule); }
-.desk { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); gap: 15px; padding: 16px; align-items: start; }
-.panel { min-width: 0; }
-.panel h2 { font-size: 1rem; margin-block-end: 10px; }
-.controls label { flex: 1 1 135px; }
-.controls select { display: block; margin-block-start: 3px; }
-#input-details { margin-block: 6px; }
-#input-details summary { min-height: 34px; color: var(--accent); font-size: .87rem; }
-.tip { color: var(--muted); font-size: .82rem; line-height: 1.55; margin-block: 8px; }
-.surface { position: relative; min-width: 0; background: #172a23; border: 1px solid #2c4439; border-radius: 8px; }
-.surface:focus-within { outline: 2px solid #216c54; outline-offset: 2px; }
-.code { margin: 0; padding: 12px; border: 0; font: 1rem/1.7 var(--mono); white-space: pre; overflow-wrap: normal; tab-size: 4; text-align: start; color: #e8ede6; }
-.code code { font: inherit; }
-#program { display: block; height: 16rem; min-height: 9rem; position: relative; resize: vertical; outline: none; border-radius: inherit; background: transparent; overflow: auto; }
-#highlight { position: absolute; pointer-events: none; inset: 0; overflow: hidden; }
-#surface.highlighted #program { color: transparent; caret-color: #fff; }
-#surface.highlighted #program::selection { background: #4c7667; color: #fff; }
-.token-keyword { color: #a8e6c2; font-weight: inherit; }
-.token-string { color: #ffd197; }
-.token-number { color: #d2c3f7; }
-.token-comment { color: #a9beb1; }
-.token-operator { color: #a7dbe0; }
-.output { margin: 0; min-height: 10rem; max-height: 24rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 8px; border: 1px solid var(--rule); background: #f6f8f1; padding: 12px; font: 1rem/1.7 var(--mono); }
-.output[data-error] { border-color: #995d55; color: #8a271e; }
-#download-wasm { display: inline-block; margin-block-start: 10px; }
-footer { display: flex; gap: 14px 20px; flex-wrap: wrap; align-items: center; color: var(--muted); font-size: .75rem; padding-block: 14px 22px; }
-.footer-brand { color: var(--accent-deep); font-weight: 700; }
-.footer-brand span { font: .67rem var(--mono); }
-#pwa-install { margin-inline-start: auto; font-size: .8rem; }
-@media (max-width: 900px) {
-  .workspace { width: calc(100% - 42px); }
-  .workspace-grid { grid-template-columns: minmax(0, 1fr) 238px; gap: 12px; }
-  .notebook { padding-inline: 16px; }
-}
-@media (max-width: 680px) {
-  .workspace { width: calc(100% - 26px); }
-  .masthead { min-height: 69px; gap: 11px; }
-  .wordmark { width: 34px; height: 34px; }
-  .identity { gap: 7px; }
-  .identity strong { font-size: 1.08rem; }
-  .latin { font-size: .55rem; }
-  .editor-jump { font-size: .77rem; gap: 4px; }
-  .local-state { display: none; }
-  .intro { padding-block: 20px 15px; }
-  .intro-copy { font-size: .9rem; }
-  .workspace-grid, .desk { grid-template-columns: minmax(0, 1fr); }
-  .notebook { padding: 11px; min-height: 0; }
-  .transcript { min-height: 116px; }
-  #dialog-history { max-height: 38vh; }
-  .samples-panel { padding: 12px; }
-  .desk { padding: 12px; }
-  #program { height: 12rem; }
-}
+.side-actions { display: inline-flex; align-items: center; gap: 5px; }
+.surface { grid-template-columns: minmax(0, 1fr) minmax(44px, auto); }
+.buffer { grid-row: 1; grid-column: 1; }
+.gutter { grid-row: 1; grid-column: 2; text-align: left; border-right: 0; border-left: 1px solid #313131; }
+.options form { display: inline-flex; align-items: center; gap: 6px; }
+.options form input { width: min(160px, 40vw); }
+@media (max-width: 720px) { .surface { grid-template-columns: minmax(0, 1fr) 35px; } }
   </style>
 </head>
 <body>
-  <main class="workspace">
-    <header class="masthead">
-      <div class="identity">
-        <svg class="wordmark" width="42" height="42" viewBox="0 0 42 42" aria-hidden="true">
-          <rect width="42" height="42" rx="9" fill="currentColor"/>
-          <path d="M10 15.2c0 5.2 2.7 8.4 8 8.4h6c5.3 0 8-3.2 8-8.4" fill="none" stroke="#e6f1dc" stroke-width="2.8" stroke-linecap="round"/>
-          <circle cx="21" cy="29.6" r="1.7" fill="#e6f1dc"/>
-        </svg>
-        <div><strong>برهان</strong><span class="latin" lang="en" dir="ltr">BURHAN IDE</span></div>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-files" viewBox="0 0 24 24"><path d="M8 6V3h8l4 4v11h-4M16 3v5h4M4 7h8l4 4v10H4zM12 7v5h4"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 3h15v17H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2M4 18a2 2 0 0 1 2-2h14M9 7h7m-7 4h5"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-open" viewBox="0 0 24 24"><path d="M3 19V5h7l2 3h9v11H3zm0 0 3-7h15"/></symbol>
+    <symbol id="i-panel" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 14h18"/></symbol>
+  </svg>
+  <main class="workspace" dir="ltr">
+    <header class="titlebar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">ب</span><strong>Burhan IDE</strong></div>
+      <div class="titlepath"><bdi id="title-file">main.burhan</bdi><span> — Burhan IDE</span></div>
+      <div class="toolbar" dir="rtl">
+        <button id="run" class="run" type="button" title="شغّل (Ctrl+Enter)" aria-keyshortcuts="Control+Enter Meta+Enter"><svg><use href="#i-play"/></svg>شغّل</button>
+        <button id="cancel" type="button" hidden>أوقف</button>
       </div>
-      <a class="editor-jump" href="#program-workbench">محرّر الشيفرة <span aria-hidden="true">↙</span></a>
-      <span class="local-state"><i aria-hidden="true"></i> تنفيذ محلي</span>
     </header>
-
-    <div class="intro">
-      <p class="eyebrow"><span aria-hidden="true"></span> بيئة العمل العربية</p>
-      <h1 id="notebook-title">دفتر برهان</h1>
-      <p class="intro-copy">اكتب طلبك بالعربية. راجع ما فهمه برهان قبل التنفيذ.</p>
-    </div>
-
-    <div class="workspace-grid">
-    <section class="notebook" aria-labelledby="notebook-title">
+    <div class="layout" id="layout">
+      <nav class="activity" aria-label="أدوات مساحة العمل">
+        <button id="explorer-toggle" type="button" aria-label="مستكشف الملفات" title="مستكشف الملفات" aria-controls="explorer" aria-expanded="true"><svg><use href="#i-files"/></svg></button>
+        <button id="notebook-toggle" type="button" aria-label="دفتر برهان" title="دفتر برهان" aria-controls="notebook-panel" aria-expanded="false"><svg><use href="#i-book"/></svg></button>
+        <button id="output-toggle" type="button" aria-label="لوحة التشغيل" title="لوحة التشغيل" aria-controls="console" aria-expanded="true"><svg><use href="#i-panel"/></svg></button>
+      </nav>
+      <aside id="explorer" class="explorer" aria-labelledby="explorer-title">
+        <div class="side-title"><h2 id="explorer-title" dir="rtl">مستكشف الملفات</h2><div class="side-actions"><button id="open-file" class="icon-button" type="button" title="افتح ملفًا من جهازك" aria-label="افتح ملفًا من جهازك"><svg><use href="#i-open"/></svg></button><input id="import-file" type="file" accept=".burhan,.txt" hidden><button id="new-file" class="icon-button" type="button" title="ملف جديد" aria-label="ملف جديد"><svg><use href="#i-plus"/></svg></button></div></div>
+        <div class="tree-title"><span aria-hidden="true">⌄</span> BURHAN</div>
+        <div id="files" class="file-list"></div>
+        <details class="examples-tree" open>
+          <summary dir="rtl">أمثلة برهان</summary>
+          <div id="example-files" class="file-list"></div>
+          <select id="examples" hidden aria-hidden="true" tabindex="-1">
+            <option value=""></option><option value="qiyas">qiyas</option><option value="arud">arud</option><option value="muadalat">muadalat</option>
+            <option value="na7w">na7w</option>
+          </select>
+        </details>
+        <div class="explorer-foot"><span>WASM</span><span dir="rtl">مساحة عمل محلية</span></div>
+      </aside>
+      <section class="editor" id="program-workbench" aria-label="محرر شيفرة برهان">
+        <div id="tabs" class="file-tabs" aria-label="الملفات المفتوحة"></div>
+        <div class="breadcrumbs"><span>Burhan</span><span aria-hidden="true">›</span><span class="file-icon">ب</span><bdi id="breadcrumb-file">main.burhan</bdi></div>
+        <div id="surface" class="surface">
+          <div id="gutter" class="gutter" aria-hidden="true"><div id="line-numbers"></div></div>
+          <div class="buffer">
+            <pre id="highlight" class="code" aria-hidden="true" dir="rtl" hidden><code id="tokens"></code></pre>
+            <textarea id="program" aria-label="نص البرنامج" class="code" dir="rtl" spellcheck="false" autocorrect="off" autocapitalize="off" wrap="off"></textarea>
+          </div>
+        </div>
+        <section id="console" class="console" aria-label="لوحة التشغيل">
+          <div class="console-head">
+            <button id="show-output" type="button" aria-pressed="true">المخرجات</button>
+            <button id="show-input" type="button" aria-pressed="false">المدخلات</button>
+            <button id="show-options" type="button" aria-pressed="false">خيارات</button>
+            <button id="close-console" class="icon-button close-console" type="button" title="إخفاء اللوحة" aria-label="إخفاء لوحة التشغيل"><svg><use href="#i-close"/></svg></button>
+          </div>
+          <div id="output-pane" class="console-body">
+            <pre id="output" class="output" dir="auto" tabindex="0" aria-live="polite">لا توجد مخرجات. شغّل الملف لعرض النتيجة.</pre>
+            <a id="download-wasm" download="program.wasm" hidden>نزّل program.wasm</a>
+          </div>
+          <div id="input-pane" class="console-body" dir="rtl" hidden>
+            <label for="input">كل مدخل في سطر</label><textarea id="input" dir="auto" rows="3" spellcheck="false"></textarea>
+          </div>
+          <div id="options-pane" class="console-body options" dir="rtl" hidden>
+            <label>وضع التشغيل
+              <select id="mode"><option value="app">برنامج برهان</option><option value="asm">تصدير WASM</option></select>
+            </label>
+            <button id="share" type="button">رابط مشاركة</button>
+            <button id="save-source" type="button">نزّل ملف الشيفرة</button>
+            <form id="rename-file"><label for="file-name">اسم الملف</label><input id="file-name" dir="auto" required maxlength="120"><button type="submit">أعد التسمية</button></form>
+            <div id="shared" hidden><label for="share-link">رابط الشيفرة فقط</label><input id="share-link" dir="ltr" type="url" readonly></div>
+          </div>
+        </section>
+      </section>
+      <aside id="notebook-panel" class="notebook-panel" dir="rtl" aria-label="دفتر برهان" hidden>
+    <section class="notebook" aria-label="دفتر برهان">
       <button id="dialog-open" type="button" aria-controls="notebook-dialog" aria-expanded="true" hidden>افتح الدفتر</button>
-      <section id="notebook-dialog" role="dialog" aria-labelledby="dialog-title">
+      <section id="notebook-dialog" role="region" aria-labelledby="dialog-title">
         <div class="notebook-heading">
-          <h2 id="dialog-title"><span class="session-mark" aria-hidden="true"></span> جلسة برهان</h2>
+          <h2 id="dialog-title"><span class="session-mark" aria-hidden="true"></span> دفتر برهان</h2>
           <button id="dialog-close" type="button">أغلق الجلسة</button>
         </div>
         <div class="notebook-actions" role="tablist" aria-label="عرض الجلسة">
@@ -263,64 +277,11 @@ footer { display: flex; gap: 14px 20px; flex-wrap: wrap; align-items: center; co
       </ol>
       <div class="sample-note"><strong>من اللغة إلى الشيفرة</strong><p>بعد الموافقة، تجد التعليمة التي استخدمها برهان في تبويب «الصيغة الصريحة».</p></div>
     </aside>
+      </aside>
     </div>
-
-    <details id="program-workbench" class="program-editor">
-      <summary><span>محرّر شيفرة برهان</span><small>كتابة صريحة · تصدير WebAssembly</small><span class="workbench-toggle" aria-hidden="true"></span></summary>
-    <div class="desk">
-      <section class="panel" aria-labelledby="editor-title">
-        <h2 id="editor-title">الشيفرة</h2>
-        <div class="controls">
-          <label>أمثلة جاهزة
-            <select id="examples">
-              <option value="">اختر مثالًا</option>
-              <option value="qiyas">القياس المنطقي</option>
-              <option value="arud">العَروض</option>
-              <option value="muadalat">حل معادلة</option>
-              <option value="daftar" disabled>دفتر الملاحظات (BFS غير متاح هنا)</option>
-              <option value="na7w">النحو العربي</option>
-            </select>
-          </label>
-          <label>وضع التشغيل
-            <select id="mode">
-              <option value="app">برنامج برهان</option>
-              <option value="asm">معاينة وتصدير WASM</option>
-            </select>
-          </label>
-        </div>
-        <label for="program">نص البرنامج</label>
-        <div id="surface" class="surface">
-          <pre id="highlight" class="code" aria-hidden="true" dir="rtl" hidden><code id="tokens"></code></pre>
-          <textarea id="program" class="code" dir="rtl" spellcheck="false" autocorrect="off" autocapitalize="off" wrap="off" aria-describedby="program-help"></textarea>
-        </div>
-        <p id="program-help" class="tip">اكتب شيفرة برهان واضغط «شغّل». هذا المحرر منفصل عن الدفتر.</p>
-        <details id="input-details">
-          <summary>مدخلات البرنامج (اختيارية)</summary>
-          <label for="input">كل مدخل في سطر</label>
-          <textarea id="input" dir="auto" rows="4" spellcheck="false"></textarea>
-        </details>
-        <div class="actions">
-          <button id="run" type="button">شغّل</button>
-          <button id="cancel" class="secondary" type="button" hidden>أوقف</button>
-          <button id="share" class="secondary" type="button">رابط مشاركة</button>
-        </div>
-        <div id="shared" hidden>
-          <label for="share-link">رابط الشيفرة فقط</label>
-          <input id="share-link" dir="ltr" type="url" readonly>
-        </div>
-        <p id="editor-status" class="tip" role="status"></p>
-      </section>
-      <section class="panel" aria-labelledby="output-title">
-        <h2 id="output-title">المخرجات</h2>
-        <pre id="output" class="output" dir="auto" tabindex="0" aria-live="polite">تظهر النتيجة هنا بعد التشغيل.</pre>
-        <a id="download-wasm" download="program.wasm" hidden>نزّل program.wasm</a>
-        <p class="tip" id="engine-status" role="status">جاهز لتجربة برنامجك.</p>
-      </section>
-    </div>
-    </details>
-    <footer>
-      <span class="footer-brand">برهان <span lang="en" dir="ltr">/ IDE</span></span>
-      <span id="offline" role="status">يجري تجهيز الملفات للعمل بلا إنترنت…</span>
+    <footer class="statusbar">
+      <div><span class="engine-dot" aria-hidden="true"></span><span id="engine-status" role="status" dir="rtl">جاهز</span><span id="editor-status" role="status" dir="rtl"></span></div>
+      <div><span id="position">Ln 1, Col 1</span><span>UTF-8</span><span>Burhan</span><span id="offline" role="status" dir="rtl">تهيئة العمل بلا إنترنت…</span></div>
     </footer>
   </main>
   <script>
@@ -388,21 +349,63 @@ const program = get("program");
 const input = get("input");
 const mode = get("mode");
 const examples = get("examples");
-const workbench = get("program-workbench");
-document.querySelector(".editor-jump").addEventListener("click", event => {
-  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-  event.preventDefault();
-  workbench.open = true;
-  workbench.querySelector("summary").focus({ preventScroll: true });
-  workbench.scrollIntoView({ block: "start" });
-});
 const output = get("output");
 const run = get("run");
 const cancel = get("cancel");
 const status = get("editor-status");
 const engine = get("engine-status");
 const offline = get("offline");
-const workspaceKey = "burhan-ide:workspace:1";
+const legacyKey = "burhan-ide:workspace:1";
+const workspaceKey = "burhan-ide:workspace:2";
+const names = ["qiyas", "arud", "muadalat", "na7w"];
+const initial = `# أول برنامج بلغة برهان
+اجعل العدد = 5
+اجعل الناتج = العدد * 2
+
+اطبع_سطر "مرحبًا بك في برهان"
+اطبع_سطر الناتج
+`;
+const mobile = matchMedia("(max-width: 720px)");
+const explorer = get("explorer");
+const notebook = get("notebook-panel");
+function visibility(button, pane, show) {
+  pane.hidden = !show;
+  button.setAttribute("aria-expanded", String(show));
+}
+const showExplorer = open => visibility(get("explorer-toggle"), explorer, open);
+const showNotebook = open => visibility(get("notebook-toggle"), notebook, open);
+showExplorer(!mobile.matches);
+mobile.addEventListener("change", event => {
+  showExplorer(!event.matches);
+  requestAnimationFrame(() => get("tabs").querySelector("[data-active]")?.scrollIntoView({ block: "nearest", inline: "nearest" }));
+});
+get("explorer-toggle").addEventListener("click", () => {
+  showExplorer(explorer.hidden);
+  if (mobile.matches && !explorer.hidden) showNotebook(false);
+});
+get("notebook-toggle").addEventListener("click", () => {
+  showNotebook(notebook.hidden);
+  if (mobile.matches && !notebook.hidden) showExplorer(false);
+});
+const consoles = ["output", "input", "options"];
+function showConsole(name) {
+  visibility(get("output-toggle"), get("console"), name !== null);
+  if (name === null) return;
+  for (const section of consoles) {
+    get("show-" + section).setAttribute("aria-pressed", String(name === section));
+    get(section + "-pane").hidden = name !== section;
+  }
+}
+for (const name of consoles) get("show-" + name).addEventListener("click", () => showConsole(name));
+get("close-console").addEventListener("click", () => { showConsole(null); get("output-toggle").focus(); });
+get("output-toggle").addEventListener("click", () => showConsole(get("console").hidden ? "output" : null));
+
+const maxFiles = 24;
+const validMode = value => value === "asm" ? "asm" : "app";
+const makeFile = (name, source = "", entered = "", kind = "app") => ({ name, source, input: entered, mode: validMode(kind) });
+let files = [makeFile("main.burhan", initial)];
+let tabs = ["main.burhan"];
+let current = tabs[0];
 const samples = {
   qiyas: "كل إنسان فان\nسقراط إنسان",
   arud: "أَلَا أَيُّهَا اللَّيْلُ الطَّوِيلُ أَلَا انْجَلِي | بِصُبْحٍ وَمَا الْإِصْبَاحُ مِنْكَ بِأَمْثَلِ",
@@ -427,60 +430,228 @@ function render() {
   get("tokens").replaceChildren(fragment);
   get("highlight").hidden = false;
   get("surface").classList.add("highlighted");
+  const lines = program.value.split("\n").length;
+  get("line-numbers").textContent = Array.from({length: lines}, (_, i) => i + 1).join("\n");
   syncScroll();
+  updatePosition();
 }
 function syncScroll() {
   get("highlight").scrollLeft = program.scrollLeft;
   get("highlight").scrollTop = program.scrollTop;
+  get("gutter").scrollTop = program.scrollTop;
+}
+function updatePosition() {
+  const prefix = program.value.slice(0, program.selectionStart);
+  get("position").textContent = `Ln ${prefix.split("\n").length}, Col ${[...prefix.slice(prefix.lastIndexOf("\n") + 1)].length + 1}`;
+}
+function storeWorkspace() {
+  try {
+    localStorage.setItem(workspaceKey, JSON.stringify({ files, tabs, current }));
+    status.textContent = "حُفظ محليًا";
+  } catch {
+    status.textContent = "تعذّر الحفظ المحلي؛ نزّل الملف لحفظه.";
+  }
 }
 function save() {
-  try {
-    localStorage.setItem(workspaceKey, JSON.stringify({ source: program.value, input: input.value, mode: mode.value }));
-    status.textContent = "حُفظ العمل على هذا المتصفح.";
-  } catch {
-    status.textContent = "تعذّر الحفظ المحلي؛ يمكنك نسخ الشيفرة.";
+  const file = files.find(x => x.name === current);
+  if (file) Object.assign(file, { source: program.value, input: input.value, mode: mode.value });
+  storeWorkspace();
+}
+function fileLabel(button, name) {
+  const icon = document.createElement("span");
+  icon.className = "file-icon";
+  icon.setAttribute("aria-hidden", "true");
+  icon.textContent = "ب";
+  const label = document.createElement("bdi");
+  label.textContent = name;
+  button.append(icon, label);
+}
+function renderFiles() {
+  const list = get("files");
+  const strip = get("tabs");
+  list.replaceChildren();
+  strip.replaceChildren();
+  for (const file of files) {
+    const row = document.createElement("button");
+    row.type = "button";
+    row.setAttribute("aria-current", String(file.name === current));
+    fileLabel(row, file.name);
+    row.addEventListener("click", () => openFile(file.name, true));
+    list.append(row);
   }
+  for (const name of tabs) {
+    const tab = document.createElement("div");
+    tab.className = "file-tab";
+    tab.toggleAttribute("data-active", name === current);
+    const select = document.createElement("button");
+    select.type = "button";
+    select.setAttribute("aria-current", String(name === current));
+    fileLabel(select, name);
+    select.addEventListener("click", () => openFile(name, true));
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "icon-button";
+    close.textContent = "×";
+    close.setAttribute("aria-label", "إغلاق تبويب " + name);
+    close.addEventListener("click", () => {
+      const index = tabs.indexOf(name);
+      tabs = tabs.filter(x => x !== name);
+      if (name === current) {
+        if (!tabs.length) tabs.push(files.find(x => x.name !== name)?.name ?? name);
+        openFile(tabs[Math.min(index, tabs.length - 1)], true);
+      } else { renderFiles(); storeWorkspace(); }
+    });
+    tab.append(select, close);
+    strip.append(tab);
+  }
+  strip.querySelector("[data-active]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  get("title-file").textContent = current;
+  get("breadcrumb-file").textContent = current;
+  get("file-name").value = current;
+}
+function openFile(name, focus = false, persist = true) {
+  const file = files.find(x => x.name === name);
+  if (!file) return;
+  if (!tabs.includes(name)) tabs.push(name);
+  if (name !== current || !focus) {
+    program.value = file.source;
+    input.value = file.input;
+    mode.value = file.mode;
+    program.setSelectionRange(0, 0);
+    program.scrollTop = 0;
+    program.scrollLeft = 0;
+    get("shared").hidden = true;
+  }
+  current = name;
+  render();
+  renderFiles();
+  if (persist) storeWorkspace();
+  if (focus) {
+    if (mobile.matches) showExplorer(false);
+    program.focus();
+  }
+}
+function addFile(name, source, entered, kind) {
+  if (files.length >= maxFiles) {
+    status.textContent = "بلغت الحد الأقصى للملفات في مساحة العمل.";
+    return false;
+  }
+  files.push(makeFile(name, source, entered, kind));
+  return true;
 }
 try {
   const saved = JSON.parse(localStorage.getItem(workspaceKey));
-  if (typeof saved?.source === "string") program.value = saved.source;
-  if (typeof saved?.input === "string") input.value = saved.input;
-  if (["app", "asm"].includes(saved?.mode)) mode.value = saved.mode;
+  if (Array.isArray(saved?.files) && saved.files.length && saved.files.length <= maxFiles &&
+      saved.files.every(file => typeof file?.name === "string" && file.name.length <= 120 &&
+        typeof file.source === "string" && typeof file.input === "string") &&
+      new Set(saved.files.map(file => file.name)).size === saved.files.length) {
+    files = saved.files.map(file => makeFile(file.name, file.source, file.input, file.mode));
+    tabs = [...new Set(Array.isArray(saved.tabs) ? saved.tabs.filter(name => files.some(file => file.name === name)) : [])];
+    current = files.some(file => file.name === saved.current) ? saved.current : files[0].name;
+  } else {
+    const legacy = JSON.parse(localStorage.getItem(legacyKey));
+    if (typeof legacy?.source === "string") files = [makeFile(current, legacy.source, typeof legacy.input === "string" ? legacy.input : "", legacy.mode)];
+  }
 } catch { /* storage can be disabled */ }
+let shareStatus = "";
 try {
   const incoming = shareDecode(location.hash);
   if (incoming) {
-    workbench.open = true;
-    program.value = incoming.source;
-    mode.value = incoming.mode;
-    input.value = "";
-    status.textContent = "فُتح رابط الشيفرة دون تشغيله تلقائيًا.";
+    let sharedFile = files.find(f => f.name.startsWith("shared") && f.source === incoming.source && f.mode === incoming.mode && !f.input);
+    if (!sharedFile) {
+      let name = "shared.burhan";
+      let i = 2;
+      while (files.some(f => f.name === name)) name = `shared-${i++}.burhan`;
+      if (addFile(name, incoming.source, "", incoming.mode)) sharedFile = files.at(-1);
+    }
+    if (sharedFile) current = sharedFile.name;
+    shareStatus = sharedFile ? "فُتح رابط الشيفرة دون تشغيله تلقائيًا." : "لا توجد مساحة لفتح رابط الشيفرة.";
   }
 } catch {
-  status.textContent = "لم يُفتح رابط المشاركة لأنه غير صالح.";
+  shareStatus = "لم يُفتح رابط المشاركة لأنه غير صالح.";
 }
-if (input.value) get("input-details").open = true;
-render();
+openFile(current, false, Boolean(shareStatus));
+if (shareStatus) status.textContent = shareStatus;
 program.addEventListener("scroll", syncScroll);
+for (const type of ["select", "keyup", "click"]) program.addEventListener(type, updatePosition);
 program.addEventListener("input", () => { render(); save(); });
 input.addEventListener("input", save);
 mode.addEventListener("change", save);
 
+get("new-file").addEventListener("click", () => {
+  let i = 1;
+  while (files.some(x => x.name === `untitled-${i}.burhan`)) i++;
+  const name = `untitled-${i}.burhan`;
+  if (addFile(name)) openFile(name, true);
+});
+const importFile = get("import-file");
+get("open-file").addEventListener("click", () => importFile.click());
+const cleanName = name => name.trim().replace(/[\\/\x00-\x1f\x7f]/gu, "_").slice(0, 110).replace(/\.burhan$/iu, "") + ".burhan";
+importFile.addEventListener("change", async () => {
+  const selected = importFile.files[0];
+  importFile.value = "";
+  if (!selected) return;
+  if (selected.size > maxSourceBytes) {
+    status.textContent = "حجم الملف يتجاوز 32 كيلوبايت.";
+    return;
+  }
+  try {
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(await selected.arrayBuffer());
+    let name = cleanName(selected.name);
+    const stem = name.slice(0, -7);
+    let i = 2;
+    while (files.some(file => file.name === name)) name = `${stem}-${i++}.burhan`;
+    if (addFile(name, text)) openFile(name, true);
+  } catch {
+    status.textContent = "تعذّرت قراءة الملف كنص UTF-8.";
+  }
+});
+get("rename-file").addEventListener("submit", event => {
+  event.preventDefault();
+  const field = get("file-name");
+  const name = cleanName(field.value);
+  if (name === current) return;
+  if (name === ".burhan" || files.some(file => file.name === name)) {
+    status.textContent = "اختر اسم ملف غير مستخدم.";
+    return;
+  }
+  files.find(file => file.name === current).name = name;
+  tabs = tabs.map(tab => tab === current ? name : tab);
+  current = name;
+  renderFiles();
+  storeWorkspace();
+});
+get("save-source").addEventListener("click", () => {
+  const url = URL.createObjectURL(new Blob([program.value], { type: "text/plain;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = current;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+for (const name of names) {
+  const item = document.createElement("button");
+  item.type = "button";
+  fileLabel(item, name + ".burhan");
+  item.addEventListener("click", () => {
+    examples.value = name;
+    examples.dispatchEvent(new Event("change"));
+  });
+  get("example-files").append(item);
+}
 examples.addEventListener("change", async () => {
   const sample = examples.value;
-  if (!Object.hasOwn(samples, sample)) return;
-  const before = program.value;
-  const beforeInput = input.value;
-  const beforeMode = mode.value;
+  if (!names.includes(sample)) return;
+  const name = sample + ".burhan";
   try {
+    if (files.some(file => file.name === name)) {
+      openFile(name, true);
+      return;
+    }
     const text = embeddedExamples[sample];
-    if (examples.value !== sample || before !== program.value || beforeInput !== input.value || beforeMode !== mode.value) return;
-    program.value = text;
-    input.value = samples[sample];
-    mode.value = "app";
-    get("input-details").open = true;
-    render();
-    save();
+    if (examples.value !== sample) return;
+    if (!files.some(file => file.name === name) && !addFile(name, text, samples[sample], "app")) return;
+    openFile(name, true);
   } catch {
     status.textContent = "تعذّر تحميل المثال.";
   }
@@ -576,6 +747,7 @@ function startWorker() {
   }
 }
 run.addEventListener("click", () => {
+  showConsole("output");
   clearDownload();
   if (new TextEncoder().encode(program.value).length > maxSourceBytes) {
     write("حجم الشيفرة يتجاوز 32 كيلوبايت.", true);

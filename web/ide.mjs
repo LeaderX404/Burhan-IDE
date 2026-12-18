@@ -5,21 +5,63 @@ const program = get("program");
 const input = get("input");
 const mode = get("mode");
 const examples = get("examples");
-const workbench = get("program-workbench");
-document.querySelector(".editor-jump").addEventListener("click", event => {
-  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-  event.preventDefault();
-  workbench.open = true;
-  workbench.querySelector("summary").focus({ preventScroll: true });
-  workbench.scrollIntoView({ block: "start" });
-});
 const output = get("output");
 const run = get("run");
 const cancel = get("cancel");
 const status = get("editor-status");
 const engine = get("engine-status");
 const offline = get("offline");
-const workspaceKey = "burhan-ide:workspace:1";
+const legacyKey = "burhan-ide:workspace:1";
+const workspaceKey = "burhan-ide:workspace:2";
+const names = ["qiyas", "arud", "muadalat", "na7w"];
+const initial = `# أول برنامج بلغة برهان
+اجعل العدد = 5
+اجعل الناتج = العدد * 2
+
+اطبع_سطر "مرحبًا بك في برهان"
+اطبع_سطر الناتج
+`;
+const mobile = matchMedia("(max-width: 720px)");
+const explorer = get("explorer");
+const notebook = get("notebook-panel");
+function visibility(button, pane, show) {
+  pane.hidden = !show;
+  button.setAttribute("aria-expanded", String(show));
+}
+const showExplorer = open => visibility(get("explorer-toggle"), explorer, open);
+const showNotebook = open => visibility(get("notebook-toggle"), notebook, open);
+showExplorer(!mobile.matches);
+mobile.addEventListener("change", event => {
+  showExplorer(!event.matches);
+  requestAnimationFrame(() => get("tabs").querySelector("[data-active]")?.scrollIntoView({ block: "nearest", inline: "nearest" }));
+});
+get("explorer-toggle").addEventListener("click", () => {
+  showExplorer(explorer.hidden);
+  if (mobile.matches && !explorer.hidden) showNotebook(false);
+});
+get("notebook-toggle").addEventListener("click", () => {
+  showNotebook(notebook.hidden);
+  if (mobile.matches && !notebook.hidden) showExplorer(false);
+});
+const consoles = ["output", "input", "options"];
+function showConsole(name) {
+  visibility(get("output-toggle"), get("console"), name !== null);
+  if (name === null) return;
+  for (const section of consoles) {
+    get("show-" + section).setAttribute("aria-pressed", String(name === section));
+    get(section + "-pane").hidden = name !== section;
+  }
+}
+for (const name of consoles) get("show-" + name).addEventListener("click", () => showConsole(name));
+get("close-console").addEventListener("click", () => { showConsole(null); get("output-toggle").focus(); });
+get("output-toggle").addEventListener("click", () => showConsole(get("console").hidden ? "output" : null));
+
+const maxFiles = 24;
+const validMode = value => value === "asm" ? "asm" : "app";
+const makeFile = (name, source = "", entered = "", kind = "app") => ({ name, source, input: entered, mode: validMode(kind) });
+let files = [makeFile("main.burhan", initial)];
+let tabs = ["main.burhan"];
+let current = tabs[0];
 const samples = {
   qiyas: "كل إنسان فان\nسقراط إنسان",
   arud: "أَلَا أَيُّهَا اللَّيْلُ الطَّوِيلُ أَلَا انْجَلِي | بِصُبْحٍ وَمَا الْإِصْبَاحُ مِنْكَ بِأَمْثَلِ",
@@ -44,62 +86,230 @@ function render() {
   get("tokens").replaceChildren(fragment);
   get("highlight").hidden = false;
   get("surface").classList.add("highlighted");
+  const lines = program.value.split("\n").length;
+  get("line-numbers").textContent = Array.from({length: lines}, (_, i) => i + 1).join("\n");
   syncScroll();
+  updatePosition();
 }
 function syncScroll() {
   get("highlight").scrollLeft = program.scrollLeft;
   get("highlight").scrollTop = program.scrollTop;
+  get("gutter").scrollTop = program.scrollTop;
+}
+function updatePosition() {
+  const prefix = program.value.slice(0, program.selectionStart);
+  get("position").textContent = `Ln ${prefix.split("\n").length}, Col ${[...prefix.slice(prefix.lastIndexOf("\n") + 1)].length + 1}`;
+}
+function storeWorkspace() {
+  try {
+    localStorage.setItem(workspaceKey, JSON.stringify({ files, tabs, current }));
+    status.textContent = "حُفظ محليًا";
+  } catch {
+    status.textContent = "تعذّر الحفظ المحلي؛ نزّل الملف لحفظه.";
+  }
 }
 function save() {
-  try {
-    localStorage.setItem(workspaceKey, JSON.stringify({ source: program.value, input: input.value, mode: mode.value }));
-    status.textContent = "حُفظ العمل على هذا المتصفح.";
-  } catch {
-    status.textContent = "تعذّر الحفظ المحلي؛ يمكنك نسخ الشيفرة.";
+  const file = files.find(x => x.name === current);
+  if (file) Object.assign(file, { source: program.value, input: input.value, mode: mode.value });
+  storeWorkspace();
+}
+function fileLabel(button, name) {
+  const icon = document.createElement("span");
+  icon.className = "file-icon";
+  icon.setAttribute("aria-hidden", "true");
+  icon.textContent = "ب";
+  const label = document.createElement("bdi");
+  label.textContent = name;
+  button.append(icon, label);
+}
+function renderFiles() {
+  const list = get("files");
+  const strip = get("tabs");
+  list.replaceChildren();
+  strip.replaceChildren();
+  for (const file of files) {
+    const row = document.createElement("button");
+    row.type = "button";
+    row.setAttribute("aria-current", String(file.name === current));
+    fileLabel(row, file.name);
+    row.addEventListener("click", () => openFile(file.name, true));
+    list.append(row);
   }
+  for (const name of tabs) {
+    const tab = document.createElement("div");
+    tab.className = "file-tab";
+    tab.toggleAttribute("data-active", name === current);
+    const select = document.createElement("button");
+    select.type = "button";
+    select.setAttribute("aria-current", String(name === current));
+    fileLabel(select, name);
+    select.addEventListener("click", () => openFile(name, true));
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "icon-button";
+    close.textContent = "×";
+    close.setAttribute("aria-label", "إغلاق تبويب " + name);
+    close.addEventListener("click", () => {
+      const index = tabs.indexOf(name);
+      tabs = tabs.filter(x => x !== name);
+      if (name === current) {
+        if (!tabs.length) tabs.push(files.find(x => x.name !== name)?.name ?? name);
+        openFile(tabs[Math.min(index, tabs.length - 1)], true);
+      } else { renderFiles(); storeWorkspace(); }
+    });
+    tab.append(select, close);
+    strip.append(tab);
+  }
+  strip.querySelector("[data-active]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  get("title-file").textContent = current;
+  get("breadcrumb-file").textContent = current;
+  get("file-name").value = current;
+}
+function openFile(name, focus = false, persist = true) {
+  const file = files.find(x => x.name === name);
+  if (!file) return;
+  if (!tabs.includes(name)) tabs.push(name);
+  if (name !== current || !focus) {
+    program.value = file.source;
+    input.value = file.input;
+    mode.value = file.mode;
+    program.setSelectionRange(0, 0);
+    program.scrollTop = 0;
+    program.scrollLeft = 0;
+    get("shared").hidden = true;
+  }
+  current = name;
+  render();
+  renderFiles();
+  if (persist) storeWorkspace();
+  if (focus) {
+    if (mobile.matches) showExplorer(false);
+    program.focus();
+  }
+}
+function addFile(name, source, entered, kind) {
+  if (files.length >= maxFiles) {
+    status.textContent = "بلغت الحد الأقصى للملفات في مساحة العمل.";
+    return false;
+  }
+  files.push(makeFile(name, source, entered, kind));
+  return true;
 }
 try {
   const saved = JSON.parse(localStorage.getItem(workspaceKey));
-  if (typeof saved?.source === "string") program.value = saved.source;
-  if (typeof saved?.input === "string") input.value = saved.input;
-  if (["app", "asm"].includes(saved?.mode)) mode.value = saved.mode;
+  if (Array.isArray(saved?.files) && saved.files.length && saved.files.length <= maxFiles &&
+      saved.files.every(file => typeof file?.name === "string" && file.name.length <= 120 &&
+        typeof file.source === "string" && typeof file.input === "string") &&
+      new Set(saved.files.map(file => file.name)).size === saved.files.length) {
+    files = saved.files.map(file => makeFile(file.name, file.source, file.input, file.mode));
+    tabs = [...new Set(Array.isArray(saved.tabs) ? saved.tabs.filter(name => files.some(file => file.name === name)) : [])];
+    current = files.some(file => file.name === saved.current) ? saved.current : files[0].name;
+  } else {
+    const legacy = JSON.parse(localStorage.getItem(legacyKey));
+    if (typeof legacy?.source === "string") files = [makeFile(current, legacy.source, typeof legacy.input === "string" ? legacy.input : "", legacy.mode)];
+  }
 } catch { /* storage can be disabled */ }
+let shareStatus = "";
 try {
   const incoming = shareDecode(location.hash);
   if (incoming) {
-    workbench.open = true;
-    program.value = incoming.source;
-    mode.value = incoming.mode;
-    input.value = "";
-    status.textContent = "فُتح رابط الشيفرة دون تشغيله تلقائيًا.";
+    let sharedFile = files.find(f => f.name.startsWith("shared") && f.source === incoming.source && f.mode === incoming.mode && !f.input);
+    if (!sharedFile) {
+      let name = "shared.burhan";
+      let i = 2;
+      while (files.some(f => f.name === name)) name = `shared-${i++}.burhan`;
+      if (addFile(name, incoming.source, "", incoming.mode)) sharedFile = files.at(-1);
+    }
+    if (sharedFile) current = sharedFile.name;
+    shareStatus = sharedFile ? "فُتح رابط الشيفرة دون تشغيله تلقائيًا." : "لا توجد مساحة لفتح رابط الشيفرة.";
   }
 } catch {
-  status.textContent = "لم يُفتح رابط المشاركة لأنه غير صالح.";
+  shareStatus = "لم يُفتح رابط المشاركة لأنه غير صالح.";
 }
-if (input.value) get("input-details").open = true;
-render();
+openFile(current, false, Boolean(shareStatus));
+if (shareStatus) status.textContent = shareStatus;
 program.addEventListener("scroll", syncScroll);
+for (const type of ["select", "keyup", "click"]) program.addEventListener(type, updatePosition);
 program.addEventListener("input", () => { render(); save(); });
 input.addEventListener("input", save);
 mode.addEventListener("change", save);
 
+get("new-file").addEventListener("click", () => {
+  let i = 1;
+  while (files.some(x => x.name === `untitled-${i}.burhan`)) i++;
+  const name = `untitled-${i}.burhan`;
+  if (addFile(name)) openFile(name, true);
+});
+const importFile = get("import-file");
+get("open-file").addEventListener("click", () => importFile.click());
+const cleanName = name => name.trim().replace(/[\\/\x00-\x1f\x7f]/gu, "_").slice(0, 110).replace(/\.burhan$/iu, "") + ".burhan";
+importFile.addEventListener("change", async () => {
+  const selected = importFile.files[0];
+  importFile.value = "";
+  if (!selected) return;
+  if (selected.size > maxSourceBytes) {
+    status.textContent = "حجم الملف يتجاوز 32 كيلوبايت.";
+    return;
+  }
+  try {
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(await selected.arrayBuffer());
+    let name = cleanName(selected.name);
+    const stem = name.slice(0, -7);
+    let i = 2;
+    while (files.some(file => file.name === name)) name = `${stem}-${i++}.burhan`;
+    if (addFile(name, text)) openFile(name, true);
+  } catch {
+    status.textContent = "تعذّرت قراءة الملف كنص UTF-8.";
+  }
+});
+get("rename-file").addEventListener("submit", event => {
+  event.preventDefault();
+  const field = get("file-name");
+  const name = cleanName(field.value);
+  if (name === current) return;
+  if (name === ".burhan" || files.some(file => file.name === name)) {
+    status.textContent = "اختر اسم ملف غير مستخدم.";
+    return;
+  }
+  files.find(file => file.name === current).name = name;
+  tabs = tabs.map(tab => tab === current ? name : tab);
+  current = name;
+  renderFiles();
+  storeWorkspace();
+});
+get("save-source").addEventListener("click", () => {
+  const url = URL.createObjectURL(new Blob([program.value], { type: "text/plain;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = current;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+for (const name of names) {
+  const item = document.createElement("button");
+  item.type = "button";
+  fileLabel(item, name + ".burhan");
+  item.addEventListener("click", () => {
+    examples.value = name;
+    examples.dispatchEvent(new Event("change"));
+  });
+  get("example-files").append(item);
+}
 examples.addEventListener("change", async () => {
   const sample = examples.value;
-  if (!Object.hasOwn(samples, sample)) return;
-  const before = program.value;
-  const beforeInput = input.value;
-  const beforeMode = mode.value;
+  if (!names.includes(sample)) return;
+  const name = sample + ".burhan";
   try {
+    if (files.some(file => file.name === name)) {
+      openFile(name, true);
+      return;
+    }
     const response = await fetch(new URL(`./${sample}.burhan`, import.meta.url));
     if (!response.ok) throw new Error("المثال غير متاح.");
     const text = await response.text();
-    if (examples.value !== sample || before !== program.value || beforeInput !== input.value || beforeMode !== mode.value) return;
-    program.value = text;
-    input.value = samples[sample];
-    mode.value = "app";
-    get("input-details").open = true;
-    render();
-    save();
+    if (examples.value !== sample) return;
+    if (!files.some(file => file.name === name) && !addFile(name, text, samples[sample], "app")) return;
+    openFile(name, true);
   } catch {
     status.textContent = "تعذّر تحميل المثال.";
   }
@@ -196,6 +406,7 @@ function startWorker() {
   }
 }
 run.addEventListener("click", () => {
+  showConsole("output");
   clearDownload();
   if (new TextEncoder().encode(program.value).length > maxSourceBytes) {
     write("حجم الشيفرة يتجاوز 32 كيلوبايت.", true);
