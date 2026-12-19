@@ -2,3 +2,7 @@ https://github.com/LeaderX404/Burhan
 666c61bb12948a9f40f8bfb4b1bc7a6df85dc5a3
 
 apps/na7w.burhan 90dafd8bd8d6388296863ad26b00dbbb9a9212c0
+
+# Linked Istalim source and verified pinned WASM (unchanged compiler bytes).
+apps/istalim.burhan 1c5ac0d4e71575df3092258c1bd23b56d56bbc84
+wasm/compiler.wasm 1c5ac0d4e71575df3092258c1bd23b56d56bbc84
