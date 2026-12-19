@@ -35,7 +35,7 @@
         <button id="output-toggle" type="button" aria-label="لوحة التشغيل" title="لوحة التشغيل" aria-controls="console" aria-expanded="true"><svg><use href="#i-panel"/></svg></button>
       </nav>
       <aside id="explorer" class="explorer" aria-labelledby="explorer-title">
-        <div class="side-title"><h2 id="explorer-title" dir="rtl">مستكشف الملفات</h2><div class="side-actions"><button id="open-file" class="icon-button" type="button" title="افتح ملفًا من جهازك" aria-label="افتح ملفًا من جهازك"><svg><use href="#i-open"/></svg></button><input id="import-file" type="file" accept=".burhan,.txt" hidden><button id="new-file" class="icon-button" type="button" title="ملف جديد" aria-label="ملف جديد"><svg><use href="#i-plus"/></svg></button></div></div>
+        <div class="side-title"><h2 id="explorer-title" dir="rtl">مستكشف الملفات</h2><div class="side-actions"><button id="open-file" class="icon-button" type="button" title="افتح ملفًا من جهازك" aria-label="افتح ملفًا من جهازك"><svg><use href="#i-open"/></svg></button><input id="import-file" type="file" accept=".burhan,.txt,.brp" hidden><button id="new-file" class="icon-button" type="button" title="ملف جديد" aria-label="ملف جديد"><svg><use href="#i-plus"/></svg></button></div></div>
         <div class="tree-title"><span aria-hidden="true">⌄</span> BURHAN</div>
         <div id="files" class="file-list"></div>
         <details class="examples-tree" open>
@@ -145,6 +145,20 @@
       <div><span id="position">Ln 1, Col 1</span><span>UTF-8</span><span>Burhan</span><span id="offline" role="status" dir="rtl">تهيئة العمل بلا إنترنت…</span></div>
     </footer>
   </main>
+  <dialog id="package-panel" dir="rtl" aria-labelledby="package-heading">
+    <h2 id="package-heading">فحص حزمة برهان</h2>
+    <p id="package-status" role="status"></p>
+    <div id="package-summary" hidden>
+      <p><bdi id="package-name"></bdi> <bdi id="package-version"></bdi></p>
+      <ul id="package-targets" dir="ltr"></ul>
+      <p>تطابق البصمات ليس إثباتًا لهوية الناشر. لن يشغّل المحرّر أي ملف من الحزمة.</p>
+      <details><summary>معاينة المصدر</summary><pre id="package-preview" dir="auto"></pre></details>
+    </div>
+    <form method="dialog">
+      <button autofocus type="submit">إغلاق</button>
+      <button id="package-open" type="button" hidden>افتح المصدر في المحرّر</button>
+    </form>
+  </dialog>
   <script type="module" src="./ide.mjs"></script>
 </body>
 </html>

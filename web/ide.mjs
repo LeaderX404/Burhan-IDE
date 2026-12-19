@@ -1,3 +1,4 @@
+import { limits as brpLimits, verifyPackageBytes } from "./brp-format.mjs";
 import { lex, maxSourceBytes, shareDecode, shareEncode } from "./core.mjs";
 
 const get = id => document.getElementById(id);
@@ -317,21 +318,83 @@ get("new-file").addEventListener("click", () => {
 const importFile = get("import-file");
 get("open-file").addEventListener("click", () => importFile.click());
 const cleanName = name => name.trim().replace(/[\\/\x00-\x1f\x7f]/gu, "_").slice(0, 110).replace(/\.burhan$/iu, "") + ".burhan";
+function importSource(filename, text) {
+  let name = cleanName(filename);
+  const stem = name.slice(0, -7);
+  let i = 2;
+  while (files.some(file => file.name === name)) name = `${stem}-${i++}.burhan`;
+  if (!addFile(name, text)) return false;
+  openFile(name, true);
+  return true;
+}
+const packagePanel = get("package-panel");
+const packageStatus = get("package-status");
+const packageOpen = get("package-open");
+let pendingSource;
+let inspection = 0;
+packagePanel.addEventListener("close", () => {
+  if (packagePanel.open) return;
+  inspection++;
+  pendingSource = undefined;
+  get("package-preview").textContent = "";
+  get("package-targets").replaceChildren();
+});
+packageOpen.addEventListener("click", () => {
+  if (!pendingSource || !packagePanel.open) return;
+  if (files.length >= maxFiles) {
+    packageStatus.textContent = "بلغت مساحة العمل الحد الأقصى للملفات؛ لا يمكن إضافة نسخة جديدة.";
+    return;
+  }
+  const { name, text } = pendingSource;
+  pendingSource = undefined;
+  packagePanel.close();
+  importSource(name + ".burhan", text);
+});
+async function inspectPackage(selected) {
+  const request = ++inspection;
+  pendingSource = undefined;
+  packageOpen.hidden = true;
+  get("package-summary").hidden = true;
+  packageStatus.textContent = "جارٍ فحص المصدر وكل الأهداف محليًا…";
+  if (!packagePanel.open) packagePanel.showModal();
+  try {
+    if (selected.size > brpLimits.package) throw new Error("حجم الحزمة يتجاوز 8 ميبيبايت.");
+    const report = await verifyPackageBytes(new Uint8Array(await selected.arrayBuffer()));
+    if (request !== inspection || !packagePanel.open) return;
+    get("package-name").textContent = report.name;
+    get("package-version").textContent = report.version;
+    get("package-targets").replaceChildren(...report.targets.map(({target, size, sha256}) => {
+      const row = document.createElement("li");
+      row.textContent = `${target} · ${size} B · ${sha256}`;
+      return row;
+    }));
+    const preview = report.source.text.slice(0, 4000);
+    get("package-preview").textContent = preview + (preview.length < report.source.text.length ? "\n…" : "");
+    get("package-preview").parentElement.open = false;
+    get("package-summary").hidden = false;
+    if (report.source.size > maxSourceBytes) {
+      packageStatus.textContent = "الحزمة سليمة، لكن حجم المصدر يتجاوز حد المحرّر (32 كيلوبايت).";
+      return;
+    }
+    pendingSource = { name:report.name, text:report.source.text };
+    packageStatus.textContent = "الحزمة سليمة. فتح المصدر يضيف نسخة إلى مساحة عملك المحلية دون تشغيله.";
+    packageOpen.hidden = false;
+  } catch (error) {
+    if (request === inspection && packagePanel.open) packageStatus.textContent = "لم تُفتح الحزمة: " + error.message;
+  }
+}
 importFile.addEventListener("change", async () => {
   const selected = importFile.files[0];
   importFile.value = "";
   if (!selected) return;
+  if (/\.brp$/iu.test(selected.name)) { await inspectPackage(selected); return; }
   if (selected.size > maxSourceBytes) {
     status.textContent = "حجم الملف يتجاوز 32 كيلوبايت.";
     return;
   }
   try {
     const text = new TextDecoder("utf-8", { fatal: true }).decode(await selected.arrayBuffer());
-    let name = cleanName(selected.name);
-    const stem = name.slice(0, -7);
-    let i = 2;
-    while (files.some(file => file.name === name)) name = `${stem}-${i++}.burhan`;
-    if (addFile(name, text)) openFile(name, true);
+    importSource(selected.name, text);
   } catch {
     status.textContent = "تعذّرت قراءة الملف كنص UTF-8.";
   }

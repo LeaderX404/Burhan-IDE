@@ -153,3 +153,12 @@ svg:not(.symbols) { height: 17px; width: 17px; fill: none; stroke: currentColor;
 #data-selected { min-width: 0; overflow-wrap: anywhere; }
 #data-help, #data-status { margin: 5px 0; line-height: 1.5; font-size: .875rem; color: var(--muted); }
 #data-status:not(:empty) { color: #e2f2ff; }
+
+#package-panel { width: min(38rem, calc(100vw - 2rem)); max-height: 85vh; overflow: auto; padding: 1.25rem; border: 1px solid var(--line); background: var(--editor); color: var(--ink); }
+#package-panel::backdrop { background: #000a; }
+#package-panel h2 { margin-top: 0; font-size: 1.125rem; }
+#package-panel p, #package-panel details { margin-block: .75rem; line-height: 1.5; }
+#package-targets, #package-preview { overflow-wrap: anywhere; }
+#package-preview { max-height: 12rem; overflow: auto; white-space: pre-wrap; background: var(--side); padding: .75rem; }
+#package-panel form { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; }
+#package-panel button { padding: .45rem .8rem; border: 1px solid var(--line); }

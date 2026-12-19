@@ -74,6 +74,9 @@ runner = replaceBlock(runner, '      const response = await fetch(new URL("./com
   "      compiler = await WebAssembly.compile(Uint8Array.from(atob(embeddedWasm), x => x.charCodeAt(0)));");
 
 let ide = await text("ide.mjs");
+ide = replace(ide, 'import { limits as brpLimits, verifyPackageBytes } from "./brp-format.mjs";',
+  "const { limits: brpLimits, verifyPackageBytes } = " +
+  await inlineModule("brp-format.mjs", ["order", "limits", "format", "canonical", "fail", "keys", "projectIdentity", "parse", "binary", "sourceBytes", "verifyPackageBytes"]) + ";");
 ide = replace(ide, 'import { lex, maxSourceBytes, shareDecode, shareEncode } from "./core.mjs";',
   "const { lex, maxSourceBytes, shareDecode, shareEncode } = " +
   await inlineModule("core.mjs", ["lex", "maxSourceBytes", "shareDecode", "shareEncode"]) + ";\n" +
