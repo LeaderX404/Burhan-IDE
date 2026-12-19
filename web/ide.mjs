@@ -13,7 +13,7 @@ const engine = get("engine-status");
 const offline = get("offline");
 const legacyKey = "burhan-ide:workspace:1";
 const workspaceKey = "burhan-ide:workspace:2";
-const names = ["qiyas", "arud", "muadalat", "na7w"];
+const names = ["qiyas", "arud", "muadalat", "marsad", "na7w"];
 const initial = `# أول برنامج بلغة برهان
 اجعل العدد = 5
 اجعل الناتج = العدد * 2
@@ -57,6 +57,16 @@ get("close-console").addEventListener("click", () => { showConsole(null); get("o
 get("output-toggle").addEventListener("click", () => showConsole(get("console").hidden ? "output" : null));
 
 const maxFiles = 24;
+const maxInputBytes = 128 * 1024;
+const sessionInputs = new WeakMap(); // Not serialized; stores text/basename, never the File handle.
+let selectionRevision = 0;
+function showDataInput(file) {
+  const data = sessionInputs.get(file);
+  get("data-filename").textContent = data?.name ?? "";
+  get("data-selected").hidden = !data;
+  get("clear-data").hidden = !data;
+  get("data-status").textContent = "";
+}
 const validMode = value => value === "asm" ? "asm" : "app";
 const makeFile = (name, source = "", entered = "", kind = "app") => ({ name, source, input: entered, mode: validMode(kind) });
 let files = [makeFile("main.burhan", initial)];
@@ -66,6 +76,7 @@ const samples = {
   qiyas: "كل إنسان فان\nسقراط إنسان",
   arud: "أَلَا أَيُّهَا اللَّيْلُ الطَّوِيلُ أَلَا انْجَلِي | بِصُبْحٍ وَمَا الْإِصْبَاحُ مِنْكَ بِأَمْثَلِ",
   muadalat: "2س + 3 = 7",
+  marsad: "الطلب,القناة,الكمية,ملاحظة\nألف,مباشر,١٢,\"تسليم أولي، ثم مراجعة\"\nباء,متجر,-2,\nجيم,متجر,7,\"قال العميل \"\"أعد القياس\"\"\"\nدال,مباشر,١٢,\"سطر أول\nسطر ثان\"",
   daftar: 'أضف "موعد القراءة"\nاحفظ\nافتح\nاعرض\nخروج',
   na7w: "اضرب 6 في 7",
 };
@@ -110,7 +121,13 @@ function storeWorkspace() {
 }
 function save() {
   const file = files.find(x => x.name === current);
-  if (file) Object.assign(file, { source: program.value, input: input.value, mode: mode.value });
+  if (file) {
+    Object.assign(file, { source: program.value, mode: mode.value });
+    const data = sessionInputs.get(file);
+    if (data) {
+      if (data.text !== input.value) sessionInputs.set(file, { name: data.name, text: input.value });
+    } else file.input = input.value;
+  }
   storeWorkspace();
 }
 function fileLabel(button, name) {
@@ -171,7 +188,7 @@ function openFile(name, focus = false, persist = true) {
   if (!tabs.includes(name)) tabs.push(name);
   if (name !== current || !focus) {
     program.value = file.source;
-    input.value = file.input;
+    input.value = sessionInputs.get(file)?.text ?? file.input;
     mode.value = file.mode;
     program.setSelectionRange(0, 0);
     program.scrollTop = 0;
@@ -179,6 +196,7 @@ function openFile(name, focus = false, persist = true) {
     get("shared").hidden = true;
   }
   current = name;
+  showDataInput(file);
   render();
   renderFiles();
   if (persist) storeWorkspace();
@@ -233,6 +251,61 @@ for (const type of ["select", "keyup", "click"]) program.addEventListener(type, 
 program.addEventListener("input", () => { render(); save(); });
 input.addEventListener("input", save);
 mode.addEventListener("change", save);
+// Select a local data file for stdin without changing the program or its saved input.
+const dataFile = get("data-file");
+const activeFile = () => files.find(file => file.name === current);
+get("open-data").addEventListener("click", () => dataFile.click());
+get("clear-data").addEventListener("click", () => {
+  const file = activeFile();
+  if (!file) return;
+  ++selectionRevision;
+  sessionInputs.delete(file);
+  input.value = file.input;
+  showDataInput(file);
+  get("data-status").textContent = "أُزيل ملف البيانات وأُعيدت المدخلات السابقة.";
+  get("open-data").focus();
+});
+dataFile.addEventListener("change", async () => {
+  const selected = dataFile.files[0];
+  dataFile.value = "";
+  const file = activeFile();
+  if (!selected || !file) return;
+  const revision = ++selectionRevision;
+  const previous = sessionInputs.get(file);
+  const oldInput = file.input;
+  const announce = message => {
+    if (revision === selectionRevision && activeFile() === file) {
+      get("data-status").textContent = message;
+    }
+  };
+  if (!/\.(?:csv|txt)$/iu.test(selected.name)) {
+    announce("اختر ملف بيانات بامتداد CSV أو TXT.");
+    return;
+  }
+  if (selected.size > maxInputBytes) {
+    announce("حجم ملف البيانات يتجاوز 128 كيلوبايت.");
+    return;
+  }
+  try {
+    const contents = await selected.arrayBuffer();
+    const entered = new TextDecoder("utf-8", { fatal: true }).decode(contents);
+    if (revision !== selectionRevision) return;
+    if (sessionInputs.get(file) !== previous || file.input !== oldInput) {
+      announce("تغيّرت المدخلات أثناء القراءة. أعد اختيار الملف لتحميله.");
+      return;
+    }
+    const basename = selected.name.replace(/[\x00-\x1f\x7f/\\\p{Bidi_Control}]/gu, "_");
+    const name = Array.from(basename).slice(0, 120).join("");
+    sessionInputs.set(file, { name, text: entered });
+    if (activeFile() === file) {
+      input.value = entered;
+      showDataInput(file);
+      announce("حُمّل ملف البيانات لهذه الجلسة.");
+    }
+  } catch {
+    announce("تعذّرت قراءة ملف البيانات. احفظه بترميز UTF-8 ثم حاول مرة أخرى.");
+  }
+});
 
 get("new-file").addEventListener("click", () => {
   let i = 1;
@@ -412,7 +485,7 @@ run.addEventListener("click", () => {
     write("حجم الشيفرة يتجاوز 32 كيلوبايت.", true);
     return;
   }
-  if (new TextEncoder().encode(input.value).length > 128 * 1024) {
+  if (new TextEncoder().encode(input.value).length > maxInputBytes) {
     write("حجم المدخلات يتجاوز 128 كيلوبايت.", true);
     return;
   }

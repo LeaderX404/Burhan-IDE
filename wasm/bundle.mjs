@@ -4,7 +4,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 const url = name => new URL("../web/" + name, import.meta.url);
 const text = name => readFile(url(name), "utf8");
-const examples = ["qiyas", "arud", "muadalat", "daftar", "na7w"];
+const examples = ["qiyas", "arud", "muadalat", "marsad", "daftar", "na7w"];
 const libraries = ["text", "istidlal", "csv", "money"];
 const fromRoot = name => new URL("../" + name, import.meta.url);
 const checking = process.argv.includes("--check");

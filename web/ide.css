@@ -145,3 +145,11 @@ svg:not(.symbols) { height: 17px; width: 17px; fill: none; stroke: currentColor;
 .options form { display: inline-flex; align-items: center; gap: 6px; }
 .options form input { width: min(160px, 40vw); }
 @media (max-width: 720px) { .surface { grid-template-columns: minmax(0, 1fr) 35px; } }
+
+.input-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+.input-tools button { min-height: 44px; text-align: start; border: 1px solid var(--line); padding-inline: 10px; }
+.input-tools #open-data { background: #243948; color: #e2f2ff; border-color: #43647a; }
+.input-tools #clear-data { color: var(--muted); }
+#data-selected { min-width: 0; overflow-wrap: anywhere; }
+#data-help, #data-status { margin: 5px 0; line-height: 1.5; font-size: .875rem; color: var(--muted); }
+#data-status:not(:empty) { color: #e2f2ff; }

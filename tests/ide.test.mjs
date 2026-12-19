@@ -37,6 +37,7 @@ test("IDE examples run through the vendored native compiler, including imports",
     ["qiyas.burhan", "كل إنسان فان\nسقراط إنسان", /النتيجة: سقراط فان/u],
     ["arud.burhan", "أَلَا أَيُّهَا اللَّيْلُ الطَّوِيلُ أَلَا انْجَلِي | بِصُبْحٍ وَمَا الْإِصْبَاحُ مِنْكَ بِأَمْثَلِ", /البحر: الطويل/u],
     ["muadalat.burhan", "2س + 3 = 7", /الحل: س = 2/u],
+    ["marsad.burhan", "الاسم,العدد\nقلم,4\nكتاب,9\n", /أدنى 4.*أقصى 9/u],
   ]) assert.match(await run(await source(filename), input), expected, filename);
   const generated = await run(await source("na7w.burhan"), "اضرب 6 في 7");
   assert.equal(generated, "اجعل النتيجة = 6 * 7\nاطبع النتيجة\n");
