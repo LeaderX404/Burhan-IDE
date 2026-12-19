@@ -1,7 +1,7 @@
 // Cache only versioned application assets, never editor state or network input.
 const scope = new URL(self.registration.scope);
 const prefix = "burhan-editor-shell:" + scope.href + ":";
-const cacheName = prefix + "v1-68646e36ec540002"; // generated-bundle-revision
+const cacheName = prefix + "v1-3ac4789bb61e89de"; // generated-bundle-revision
 const canonical = new URL("web/Burhan-Editor.html", scope).href;
 const assets = new Map([
   ["Burhan-Editor.html", /^text\/html$/i],

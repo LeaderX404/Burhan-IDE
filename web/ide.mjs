@@ -13,7 +13,7 @@ const engine = get("engine-status");
 const offline = get("offline");
 const legacyKey = "burhan-ide:workspace:1";
 const workspaceKey = "burhan-ide:workspace:2";
-const names = ["qiyas", "arud", "muadalat", "marsad", "na7w"];
+const names = ["qiyas", "arud", "muadalat", "marsad", "kashaf", "na7w"];
 const initial = `# أول برنامج بلغة برهان
 اجعل العدد = 5
 اجعل الناتج = العدد * 2
@@ -76,6 +76,7 @@ const samples = {
   qiyas: "كل إنسان فان\nسقراط إنسان",
   arud: "أَلَا أَيُّهَا اللَّيْلُ الطَّوِيلُ أَلَا انْجَلِي | بِصُبْحٍ وَمَا الْإِصْبَاحُ مِنْكَ بِأَمْثَلِ",
   muadalat: "2س + 3 = 7",
+  kashaf: "مبسّط برهان تطبيقات\nد١\tبرهان تُشغّل تطبيقات عربية.\nد٢\tبُرهان: تطبيقات في المتصفح، تطبيقات دون اتصال.\nد٣\tوثائق عن العتاد والمحاكي.\nد٤\tالتعرّف على برهان فقط.",
   marsad: "الطلب,القناة,الكمية,ملاحظة\nألف,مباشر,١٢,\"تسليم أولي، ثم مراجعة\"\nباء,متجر,-2,\nجيم,متجر,7,\"قال العميل \"\"أعد القياس\"\"\"\nدال,مباشر,١٢,\"سطر أول\nسطر ثان\"",
   daftar: 'أضف "موعد القراءة"\nاحفظ\nافتح\nاعرض\nخروج',
   na7w: "اضرب 6 في 7",
@@ -278,8 +279,8 @@ dataFile.addEventListener("change", async () => {
       get("data-status").textContent = message;
     }
   };
-  if (!/\.(?:csv|txt)$/iu.test(selected.name)) {
-    announce("اختر ملف بيانات بامتداد CSV أو TXT.");
+  if (!/\.(?:csv|tsv|txt)$/iu.test(selected.name)) {
+    announce("اختر ملف بيانات بامتداد CSV أو TSV أو TXT.");
     return;
   }
   if (selected.size > maxInputBytes) {

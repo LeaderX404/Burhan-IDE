@@ -43,7 +43,7 @@
           <div id="example-files" class="file-list"></div>
           <select id="examples" hidden aria-hidden="true" tabindex="-1">
             <option value=""></option><option value="qiyas">qiyas</option><option value="arud">arud</option><option value="muadalat">muadalat</option>
-            <option value="marsad">marsad</option><option value="na7w">na7w</option>
+            <option value="marsad">marsad</option><option value="kashaf">kashaf</option><option value="na7w">na7w</option>
           </select>
         </details>
         <div class="explorer-foot"><span>WASM</span><span dir="rtl">مساحة عمل محلية</span></div>
@@ -72,11 +72,11 @@
           <div id="input-pane" class="console-body" dir="rtl" hidden>
             <div class="input-tools">
               <button type="button" id="open-data" aria-describedby="data-help">فتح ملف بيانات…</button>
-              <input type="file" id="data-file" accept=".csv,.txt,text/csv,text/plain" hidden>
+              <input type="file" id="data-file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain" hidden>
               <span id="data-selected" hidden>الملف: <bdi id="data-filename"></bdi></span>
               <button type="button" id="clear-data" hidden>إزالة الملف</button>
             </div>
-            <p id="data-help">ملف CSV أو TXT بترميز UTF-8، حتى 128 كيلوبايت. يبقى محتواه في الجلسة ولا يُرفع أو يُحفظ.</p>
+            <p id="data-help">ملف CSV أو TSV أو TXT بترميز UTF-8، حتى 128 كيلوبايت. يبقى محتواه في الجلسة ولا يُرفع أو يُحفظ.</p>
             <p id="data-status" role="status" aria-live="polite"></p>
             <label for="input">مدخلات البرنامج</label><textarea id="input" dir="auto" rows="3" spellcheck="false"></textarea>
           </div>

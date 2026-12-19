@@ -9,7 +9,7 @@ const scripts = [
 ];
 const sources = [
   "text.burhan", "istidlal.burhan", "csv.burhan", "money.burhan",
-  "qiyas.burhan", "arud.burhan", "muadalat.burhan", "marsad.burhan", "daftar.burhan", "na7w.burhan",
+  "qiyas.burhan", "arud.burhan", "muadalat.burhan", "marsad.burhan", "kashaf.burhan", "daftar.burhan", "na7w.burhan",
 ];
 const compiler = "compiler.wasm";
 const required = [...scripts, ...sources, compiler];
