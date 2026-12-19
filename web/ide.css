@@ -162,3 +162,7 @@ svg:not(.symbols) { height: 17px; width: 17px; fill: none; stroke: currentColor;
 #package-preview { max-height: 12rem; overflow: auto; white-space: pre-wrap; background: var(--side); padding: .75rem; }
 #package-panel form { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; }
 #package-panel button { padding: .45rem .8rem; border: 1px solid var(--line); }
+
+#data-prefix-row { margin-block: .6rem; }
+#data-prefix { display: block; width: 100%; margin-block: .25rem; padding: .4rem .6rem; }
+#data-prefix-help { color: var(--muted); font-size: .875rem; }

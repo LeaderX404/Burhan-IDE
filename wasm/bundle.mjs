@@ -4,7 +4,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 const url = name => new URL("../web/" + name, import.meta.url);
 const text = name => readFile(url(name), "utf8");
-const examples = ["qiyas", "arud", "muadalat", "marsad", "kashaf", "daftar", "na7w"];
+const examples = ["qiyas", "arud", "muadalat", "marsad", "kashaf", "istalim", "daftar", "na7w"];
 const libraries = ["text", "istidlal", "csv", "money"];
 const fromRoot = name => new URL("../" + name, import.meta.url);
 const checking = process.argv.includes("--check");
@@ -77,9 +77,9 @@ let ide = await text("ide.mjs");
 ide = replace(ide, 'import { limits as brpLimits, verifyPackageBytes } from "./brp-format.mjs";',
   "const { limits: brpLimits, verifyPackageBytes } = " +
   await inlineModule("brp-format.mjs", ["order", "limits", "format", "canonical", "fail", "keys", "projectIdentity", "parse", "binary", "sourceBytes", "verifyPackageBytes"]) + ";");
-ide = replace(ide, 'import { lex, maxSourceBytes, shareDecode, shareEncode } from "./core.mjs";',
-  "const { lex, maxSourceBytes, shareDecode, shareEncode } = " +
-  await inlineModule("core.mjs", ["lex", "maxSourceBytes", "shareDecode", "shareEncode"]) + ";\n" +
+ide = replace(ide, 'import { lex, maxSourceBytes, shareDecode, shareEncode, withInputPrefix } from "./core.mjs";',
+  "const { lex, maxSourceBytes, shareDecode, shareEncode, withInputPrefix } = " +
+  await inlineModule("core.mjs", ["lex", "maxSourceBytes", "shareDecode", "shareEncode", "withInputPrefix"]) + ";\n" +
   "const embeddedExamples = " + json(embeddedExamples) + ";\n" +
   "const workerCode = " + json(runner) + ";\n" +
   'const workerURL = URL.createObjectURL(new Blob([workerCode], { type: "text/javascript" }));');

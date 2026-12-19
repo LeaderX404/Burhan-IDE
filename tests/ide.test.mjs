@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { withInputPrefix } from "../web/core.mjs";
 import { linkProgram } from "../web/linker.mjs";
 import { packTransport } from "../web/transport.mjs";
 import { runModule } from "../web/runtime.mjs";
@@ -45,4 +46,13 @@ test("IDE examples run through the vendored native compiler, including imports",
   assert.equal(await run(generated), "42");
   await assert.rejects(run(await source("daftar.burhan"), 'أضف "تجربة"\nاحفظ\n'), /BFS/u);
   await assert.rejects(run('استورد "برهان/../نص"\n'), /استورد وحدة/u);
+});
+
+test("Istalim consumes a separate query prefix and preserves quoted CRLF records", async () => {
+  const input = 'القناة,الكمية,الحالة\r\n"فرع\r\nآخر",١٢,تم\r\nمباشر,3,تم\r\nمباشر,5,لا';
+  const code = await source("istalim.burhan");
+  assert.equal(await run(code, withInputPrefix("اجمع,الكمية,حسب,القناة,حيث,الحالة,تم", input)),
+    'القناة,السجلات,المجموع\n"فرع\r\nآخر",1,12\nمباشر,1,3\n');
+  assert.equal(await run(code, withInputPrefix("عد,حسب,الحالة", input)),
+    'الحالة,السجلات\nتم,2\nلا,1\n');
 });

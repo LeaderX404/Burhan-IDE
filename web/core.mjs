@@ -47,3 +47,9 @@ export function shareDecode(fragment) {
   }
   return state;
 }
+
+// Pass the exact local file text through; textarea display can normalize CRLF.
+export function withInputPrefix(prefix, text) {
+  if (!prefix) return text;
+  return prefix + (prefix.endsWith("\n") ? "" : "\n") + text;
+}

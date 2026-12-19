@@ -1,5 +1,5 @@
 import { limits as brpLimits, verifyPackageBytes } from "./brp-format.mjs";
-import { lex, maxSourceBytes, shareDecode, shareEncode } from "./core.mjs";
+import { lex, maxSourceBytes, shareDecode, shareEncode, withInputPrefix } from "./core.mjs";
 
 const get = id => document.getElementById(id);
 const program = get("program");
@@ -14,7 +14,7 @@ const engine = get("engine-status");
 const offline = get("offline");
 const legacyKey = "burhan-ide:workspace:1";
 const workspaceKey = "burhan-ide:workspace:2";
-const names = ["qiyas", "arud", "muadalat", "marsad", "kashaf", "na7w"];
+const names = ["qiyas", "arud", "muadalat", "marsad", "kashaf", "istalim", "na7w"];
 const initial = `# أول برنامج بلغة برهان
 اجعل العدد = 5
 اجعل الناتج = العدد * 2
@@ -65,6 +65,8 @@ function showDataInput(file) {
   const data = sessionInputs.get(file);
   get("data-filename").textContent = data?.name ?? "";
   get("data-selected").hidden = !data;
+  get("data-prefix-row").hidden = !data;
+  get("data-prefix").value = data?.prefix ?? "";
   get("clear-data").hidden = !data;
   get("data-status").textContent = "";
 }
@@ -79,6 +81,13 @@ const samples = {
   muadalat: "2س + 3 = 7",
   kashaf: "مبسّط برهان تطبيقات\nد١\tبرهان تُشغّل تطبيقات عربية.\nد٢\tبُرهان: تطبيقات في المتصفح، تطبيقات دون اتصال.\nد٣\tوثائق عن العتاد والمحاكي.\nد٤\tالتعرّف على برهان فقط.",
   marsad: "الطلب,القناة,الكمية,ملاحظة\nألف,مباشر,١٢,\"تسليم أولي، ثم مراجعة\"\nباء,متجر,-2,\nجيم,متجر,7,\"قال العميل \"\"أعد القياس\"\"\"\nدال,مباشر,١٢,\"سطر أول\nسطر ثان\"",
+  istalim: `اجمع,الكمية,حسب,القناة,حيث,الحالة,تم
+القناة,الكمية,الحالة
+مباشر,١٢,تم
+متجر,7,تم
+مباشر,-2,تم
+متجر,8,انتظار
+"فرع, شرق",3,تم`,
   daftar: 'أضف "موعد القراءة"\nاحفظ\nافتح\nاعرض\nخروج',
   na7w: "اضرب 6 في 7",
 };
@@ -125,10 +134,7 @@ function save() {
   const file = files.find(x => x.name === current);
   if (file) {
     Object.assign(file, { source: program.value, mode: mode.value });
-    const data = sessionInputs.get(file);
-    if (data) {
-      if (data.text !== input.value) sessionInputs.set(file, { name: data.name, text: input.value });
-    } else file.input = input.value;
+    if (!sessionInputs.has(file)) file.input = input.value;
   }
   storeWorkspace();
 }
@@ -251,11 +257,21 @@ if (shareStatus) status.textContent = shareStatus;
 program.addEventListener("scroll", syncScroll);
 for (const type of ["select", "keyup", "click"]) program.addEventListener(type, updatePosition);
 program.addEventListener("input", () => { render(); save(); });
-input.addEventListener("input", save);
+input.addEventListener("input", () => {
+  const file = activeFile();
+  const data = sessionInputs.get(file);
+  if (data) sessionInputs.set(file, { ...data, text: input.value });
+  else save();
+});
 mode.addEventListener("change", save);
 // Select a local data file for stdin without changing the program or its saved input.
 const dataFile = get("data-file");
 const activeFile = () => files.find(file => file.name === current);
+get("data-prefix").addEventListener("input", event => {
+  const file = activeFile();
+  const data = sessionInputs.get(file);
+  if (data) sessionInputs.set(file, { ...data, prefix: event.target.value });
+});
 get("open-data").addEventListener("click", () => dataFile.click());
 get("clear-data").addEventListener("click", () => {
   const file = activeFile();
@@ -298,7 +314,7 @@ dataFile.addEventListener("change", async () => {
     }
     const basename = selected.name.replace(/[\x00-\x1f\x7f/\\\p{Bidi_Control}]/gu, "_");
     const name = Array.from(basename).slice(0, 120).join("");
-    sessionInputs.set(file, { name, text: entered });
+    sessionInputs.set(file, { name, text: entered, prefix: previous?.prefix ?? "" });
     if (activeFile() === file) {
       input.value = entered;
       showDataInput(file);
@@ -549,11 +565,13 @@ run.addEventListener("click", () => {
     write("حجم الشيفرة يتجاوز 32 كيلوبايت.", true);
     return;
   }
-  if (new TextEncoder().encode(input.value).length > maxInputBytes) {
+  const data = sessionInputs.get(activeFile());
+  const entered = data ? withInputPrefix(data.prefix, data.text) : input.value;
+  if (new TextEncoder().encode(entered).length > maxInputBytes) {
     write("حجم المدخلات يتجاوز 128 كيلوبايت.", true);
     return;
   }
-  pending = { type: "run", source: program.value, input: input.value, mode: mode.value };
+  pending = { type: "run", source: program.value, input: entered, mode: mode.value };
   run.disabled = true;
   cancel.hidden = false;
   write("جارٍ التشغيل…");

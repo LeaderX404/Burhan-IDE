@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { lex, shareDecode, shareEncode } from "./core.mjs";
+import { lex, shareDecode, shareEncode, withInputPrefix } from "./core.mjs";
 
 test("highlights Arabic keywords, numbers, text and comments without changing the source", () => {
   const source = 'اجعل عدد = ١٢\nاطبع "قمر 🌙 # لا تعليق" # تعليق';
@@ -19,4 +19,13 @@ test("shares a program and its mode in a Unicode-safe URL fragment", () => {
   assert.equal(shareDecode("#elsewhere"), null);
   assert.throws(() => shareDecode("#code=<script>"));
   assert.throws(() => shareEncode("ش".repeat(20000), "app"));
+});
+
+test("optional input prefix preserves exact file bytes represented as text", () => {
+  const data = 'مجموعة,حالة\r\n"سطر\r\nآخر",تم\r\n';
+  assert.equal(withInputPrefix("", data), data);
+  assert.equal(withInputPrefix("عد,حسب,مجموعة", data), "عد,حسب,مجموعة\n" + data);
+  assert.equal(withInputPrefix("عد\r\n", data), "عد\r\n" + data);
+  assert.equal(withInputPrefix("عد\r", data), "عد\r\n" + data);
+  assert.equal(withInputPrefix(" ", ""), " \n");
 });
