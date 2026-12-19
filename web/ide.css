@@ -166,3 +166,15 @@ svg:not(.symbols) { height: 17px; width: 17px; fill: none; stroke: currentColor;
 #data-prefix-row { margin-block: .6rem; }
 #data-prefix { display: block; width: 100%; margin-block: .25rem; padding: .4rem .6rem; }
 #data-prefix-help { color: var(--muted); font-size: .875rem; }
+
+.timeline { margin-block-end: 10px; max-inline-size: 660px; border: 1px solid #414141; }
+.timeline summary { cursor: pointer; padding: 6px 10px; color: var(--blue); }
+.timeline p { color: var(--muted); padding-inline: 10px; }
+.timeline ul { margin: 0; padding: 4px 10px 9px; list-style: none; }
+.timeline li { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 3px 8px; padding-block: 5px; }
+.timeline li bdi { overflow-wrap: anywhere; }
+.timeline li > span:not(.timeline-track) { color: var(--muted); }
+.timeline-track { position: relative; grid-column: 1 / -1; display: block; height: 8px; margin-inline: 5px; background: #303030; }
+.timeline-bar { position: absolute; height: 100%; min-inline-size: 2px; background: #599dd3; }
+.timeline-bar[data-zero-slack] { background: #e4b562; }
+.timeline-bar[data-milestone] { inline-size: 8px !important; margin-inline-start: -4px; transform: rotate(45deg) scale(.72); }

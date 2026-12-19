@@ -5,11 +5,11 @@ const metadataCache = prefix + "meta";
 const pointerKey = new URL("./__burhan_ide_snapshot__", scope).href;
 const shellKey = new URL("./index.html", scope).href;
 const scripts = [
-  "ide.mjs", "core.mjs", "runner.mjs", "sw.js", "runtime.mjs", "transport.mjs", "linker.mjs",
+  "ide.mjs", "core.mjs", "brp-format.mjs", "runner.mjs", "sw.js", "runtime.mjs", "transport.mjs", "linker.mjs",
 ];
 const sources = [
   "text.burhan", "istidlal.burhan", "csv.burhan", "money.burhan",
-  "qiyas.burhan", "arud.burhan", "muadalat.burhan", "marsad.burhan", "kashaf.burhan", "daftar.burhan", "na7w.burhan",
+  "qiyas.burhan", "arud.burhan", "muadalat.burhan", "marsad.burhan", "kashaf.burhan", "istalim.burhan", "masar.burhan", "daftar.burhan", "na7w.burhan",
 ];
 const compiler = "compiler.wasm";
 const required = [...scripts, ...sources, compiler];

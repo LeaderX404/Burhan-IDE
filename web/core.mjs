@@ -53,3 +53,25 @@ export function withInputPrefix(prefix, text) {
   if (!prefix) return text;
   return prefix + (prefix.endsWith("\n") ? "" : "\n") + text;
 }
+
+// Read only Masar's output contract; scheduling remains entirely in Burhan.
+export function readTimeline(report) {
+  const [duration, path, header, ...lines] = report.trimEnd().split("\n");
+  const match = /^المدة الدنيا: (0|[1-9][0-9]*)$/u.exec(duration);
+  if (!match || !path?.startsWith("مسار حرج: ") || header !== "المهمة,بدء,انتهاء,هامش" ||
+      !lines.length || lines.length > 1999) return null;
+  const total = Number(match[1]);
+  if (!Number.isSafeInteger(total)) return null;
+  const jobs = [];
+  const names = new Set();
+  for (const line of lines) {
+    const row = /^([^,]+),(0|[1-9][0-9]*),(0|[1-9][0-9]*),(0|[1-9][0-9]*)$/u.exec(line);
+    if (!row || names.has(row[1])) return null;
+    const [, name] = row;
+    const [start, end, slack] = row.slice(2).map(Number);
+    if (start > end || end > total || slack > total - end) return null;
+    names.add(name);
+    jobs.push({name, start, end, slack});
+  }
+  return {total, jobs};
+}

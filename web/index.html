@@ -43,7 +43,7 @@
           <div id="example-files" class="file-list"></div>
           <select id="examples" hidden aria-hidden="true" tabindex="-1">
             <option value=""></option><option value="qiyas">qiyas</option><option value="arud">arud</option><option value="muadalat">muadalat</option>
-            <option value="marsad">marsad</option><option value="kashaf">kashaf</option><option value="istalim">istalim</option><option value="na7w">na7w</option>
+            <option value="marsad">marsad</option><option value="kashaf">kashaf</option><option value="istalim">istalim</option><option value="masar">مسار · تخطيط المهام</option><option value="na7w">na7w</option>
           </select>
         </details>
         <div class="explorer-foot"><span>WASM</span><span dir="rtl">مساحة عمل محلية</span></div>
@@ -66,6 +66,11 @@
             <button id="close-console" class="icon-button close-console" type="button" title="إخفاء اللوحة" aria-label="إخفاء لوحة التشغيل"><svg><use href="#i-close"/></svg></button>
           </div>
           <div id="output-pane" class="console-body">
+            <details id="timeline" class="timeline" dir="rtl" hidden>
+              <summary>المخطط الزمني من مخرجات مسار</summary>
+              <p>الزمن يبدأ من اليمين. المعين يبيّن مهمة مدتها صفر. اللون الكهرماني يبيّن المهام بلا هامش.</p>
+              <ul id="timeline-rows"></ul>
+            </details>
             <pre id="output" class="output" dir="auto" tabindex="0" aria-live="polite">لا توجد مخرجات. شغّل الملف لعرض النتيجة.</pre>
             <a id="download-wasm" download="program.wasm" hidden>نزّل program.wasm</a>
           </div>

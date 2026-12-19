@@ -1,5 +1,5 @@
 import { limits as brpLimits, verifyPackageBytes } from "./brp-format.mjs";
-import { lex, maxSourceBytes, shareDecode, shareEncode, withInputPrefix } from "./core.mjs";
+import { lex, maxSourceBytes, readTimeline, shareDecode, shareEncode, withInputPrefix } from "./core.mjs";
 
 const get = id => document.getElementById(id);
 const program = get("program");
@@ -14,7 +14,7 @@ const engine = get("engine-status");
 const offline = get("offline");
 const legacyKey = "burhan-ide:workspace:1";
 const workspaceKey = "burhan-ide:workspace:2";
-const names = ["qiyas", "arud", "muadalat", "marsad", "kashaf", "istalim", "na7w"];
+const names = ["qiyas", "arud", "muadalat", "marsad", "kashaf", "istalim", "masar", "na7w"];
 const initial = `# أول برنامج بلغة برهان
 اجعل العدد = 5
 اجعل الناتج = العدد * 2
@@ -88,6 +88,12 @@ const samples = {
 مباشر,-2,تم
 متجر,8,انتظار
 "فرع, شرق",3,تم`,
+  masar: `المهمة,المدة,بعد
+مواصفة الآلة,2,
+نموذج RISC-V,3,مواصفة الآلة
+إثبات FPGA وUART,4,نموذج RISC-V
+دليل إعادة التجربة,2,نموذج RISC-V
+جاهزية العرض,0,إثبات FPGA وUART;دليل إعادة التجربة`,
   daftar: 'أضف "موعد القراءة"\nاحفظ\nافتح\nاعرض\nخروج',
   na7w: "اضرب 6 في 7",
 };
@@ -442,6 +448,7 @@ for (const name of names) {
   const item = document.createElement("button");
   item.type = "button";
   fileLabel(item, name + ".burhan");
+  if (name === "masar") item.setAttribute("aria-label", "مسار · masar.burhan");
   item.addEventListener("click", () => {
     examples.value = name;
     examples.dispatchEvent(new Event("change"));
@@ -505,6 +512,37 @@ function clearDownload() {
 }
 
 function write(text, isError = false) {
+  const timeline = get("timeline");
+  const rows = get("timeline-rows");
+  timeline.hidden = true;
+  timeline.open = false;
+  rows.replaceChildren();
+  const plan = !isError && readTimeline(text);
+  if (plan) {
+    const fragment = document.createDocumentFragment();
+    for (const {name, start, end, slack} of plan.jobs) {
+      const item = document.createElement("li");
+      const label = document.createElement("bdi");
+      label.textContent = name;
+      const values = document.createElement("span");
+      values.textContent = `بدء: ${start} · انتهاء: ${end} · هامش: ${slack}`;
+      const track = document.createElement("span");
+      track.className = "timeline-track";
+      track.setAttribute("aria-hidden", "true");
+      const bar = document.createElement("span");
+      bar.className = "timeline-bar";
+      bar.toggleAttribute("data-zero-slack", slack === 0);
+      bar.toggleAttribute("data-milestone", start === end);
+      const scale = plan.total || 1;
+      bar.style.insetInlineStart = (100 * start / scale) + "%";
+      bar.style.inlineSize = (100 * (end - start) / scale) + "%";
+      track.append(bar);
+      item.append(label, values, track);
+      fragment.append(item);
+    }
+    rows.append(fragment);
+    timeline.hidden = false;
+  }
   output.textContent = text;
   output.toggleAttribute("data-error", isError);
 }
@@ -790,7 +828,7 @@ async function installOffline() {
     });
     const assets = [
       new URL("./", import.meta.url).href,
-      ...["index.html", "core.mjs", "ide.mjs", "runner.mjs", "sw.js",
+      ...["index.html", "core.mjs", "brp-format.mjs", "ide.mjs", "runner.mjs", "sw.js",
         "runtime.mjs", "transport.mjs", "linker.mjs", "text.burhan", "csv.burhan", "money.burhan", "istidlal.burhan",
         ...Object.keys(samples).map(name => `${name}.burhan`)]
         .map(name => new URL(`./${name}`, import.meta.url).href),
