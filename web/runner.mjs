@@ -16,11 +16,7 @@ async function loadSovereign() {
 }
 let dialogModule;
 
-// Move only framed, bounded data across the Wasm boundary.
-async function resolveImport(importer, target) {
-  if ([importer, target].some(s => typeof s !== "string" || /[\r\n]/u.test(s) || s.length > 240)) return null;
-  return (await runModule(ideCore, ["resolve-v1", importer, target].join("\n"))).replace(/\n$/u, "") || null;
-}
+const planLink = input => runModule(ideCore, input);
 async function answerRun(data, response) {
   if (!data.test) { self.postMessage(response); return; }
   try {
@@ -70,14 +66,14 @@ self.onmessage = async ({ data }) => {
       }
       if (!dialogModule) {
         const source = await loadLibrary("na7w.burhan");
-        const linked = await linkProgram(source, loadLibrary);
+        const linked = await linkProgram(source, loadLibrary, new Map(), "", planLink);
         dialogModule = await WebAssembly.compile(packTransport(await runModule(compiler, linked.source)));
       }
       const input = ["@burhan-dialog-v1", data.action, data.state, data.text].join("\n");
       const result = JSON.parse(await runModule(dialogModule, input));
       self.postMessage({ kind: "dialog", result });
     } else if (data.type === "run") {
-      const linked = await linkProgram(data.source, loadLibrary, new Map(data.files), data.name, resolveImport);
+      const linked = await linkProgram(data.source, loadLibrary, new Map(data.files), data.name, planLink);
       sourceMap = linked.sourceMap;
       const useSovereign = data.backend === "sovereign";
       let wasm;

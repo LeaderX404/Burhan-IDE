@@ -12,8 +12,7 @@ const load = name => read("web/" + name);
 const compiler = await WebAssembly.compile(await readFile(new URL("../compiler.wasm", import.meta.url)));
 const compile = async linked => packTransport(await runModule(compiler, linked.source));
 const core = await WebAssembly.compile(await readFile(new URL("../wasm/ide-core.wasm", import.meta.url)));
-const resolve = async (from, to) => (await runModule(core, ["resolve-v1", from, to].join("\n"))).replace(/\n$/u, "") || null;
-const linkProgram = (source, loader, files, entry) => link(source, loader, files, entry, resolve);
+const linkProgram = (source, loader, files, entry) => link(source, loader, files, entry, input => runModule(core, input));
 
 
 test("links workspace modules and culls duplicate dependencies before compiling", async () => {
@@ -155,4 +154,17 @@ test("folder importer and project backup preserve nested source paths", async ()
     [make("تجربة/../وحدة.burhan","")], [make("تجربة/كبير.burhan","",32769)]]) {
     await assert.rejects(readFolder(entries));
   }
+});
+
+test("native linker checks headers, built-in versions and deduplicates dependencies", async () => {
+  const loaded = [];
+  const capture = async name => { loaded.push(name); return load(name); };
+  const linked = await linkProgram('# رأس\r\nاستورد "برهان@0.1.0/مال" # تعليق "مقتبس"\r\nاستورد "برهان/نصوص"\r\nاطبع_سطر 42', capture, new Map(), "main.burhan");
+  assert.equal((await runModule(await compile(linked), "")).trim(), "42");
+  assert.deepEqual(loaded, ["text.burhan", "money.burhan"]);
+  assert.equal(linked.sourceMap.at(-1).row, 4);
+  const deny = () => assert.fail("unexpected fetch");
+  await assert.rejects(linkProgram('اطبع_سطر 1\nاستورد "برهان/نصوص"', deny), /السطر 2.*بداية الملف/);
+  await assert.rejects(linkProgram('استورد "برهان@9/نصوص"', deny), /لا تطابق/);
+  await assert.rejects(linkProgram('استورد "برهان/غير_معروف"', deny), /وحدة مكتبة غير معروفة/);
 });

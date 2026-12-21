@@ -59,7 +59,7 @@ async function inlineModule(path, exports) {
     throw new Error("Unexpected module export list: " + path);
   }
   const pathImport = 'import { isWorkspacePath } from "./paths.mjs";';
-  if (path === "core.mjs" || path === "linker.mjs") {
+  if (path === "core.mjs") {
     body = replace(body, pathImport, "const { isWorkspacePath } = " +
       await inlineModule("paths.mjs", ["isWorkspacePath"]) + ";");
   }
