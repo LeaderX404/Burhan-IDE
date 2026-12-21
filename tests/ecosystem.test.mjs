@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 import { readFile } from "node:fs/promises";
 import { readProject, readFolder } from "../web/core.mjs";
-import { linkProgram, sourceError } from "../wasm/linker.mjs";
+import { linkProgram as link, sourceError } from "../wasm/linker.mjs";
 import { packTransport } from "../wasm/transport.mjs";
 import { runModule } from "../wasm/runtime.mjs";
 
@@ -11,6 +11,10 @@ const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 const load = name => read("web/" + name);
 const compiler = await WebAssembly.compile(await readFile(new URL("../compiler.wasm", import.meta.url)));
 const compile = async linked => packTransport(await runModule(compiler, linked.source));
+const core = await WebAssembly.compile(await readFile(new URL("../wasm/ide-core.wasm", import.meta.url)));
+const resolve = async (from, to) => (await runModule(core, ["resolve-v1", from, to].join("\n"))).replace(/\n$/u, "") || null;
+const linkProgram = (source, loader, files, entry) => link(source, loader, files, entry, resolve);
+
 
 test("links workspace modules and culls duplicate dependencies before compiling", async () => {
   const files = new Map([

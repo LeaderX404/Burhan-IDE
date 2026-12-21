@@ -7,19 +7,3 @@ export function isWorkspacePath(value) {
     value.split("/").every(p => safeSegment(p) && p !== "." && p !== "..") &&
     value.split("/").at(-1).length > ".burhan".length;
 }
-export function resolveWorkspacePath(importer, target) {
-  if (typeof target !== "string" || target.length > maxPath) return null;
-  const result = importer ? importer.split("/").slice(0, -1) : [];
-  for (const segment of target.split("/")) {
-    if (!safeSegment(segment)) return null;
-    if (segment === ".") continue;
-    if (segment === "..") {
-      if (!result.length) return null;
-      result.pop();
-    } else {
-      result.push(segment);
-    }
-  }
-  const name = result.join("/");
-  return isWorkspacePath(name) ? name : null;
-}

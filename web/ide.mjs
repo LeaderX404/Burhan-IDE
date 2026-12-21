@@ -1,6 +1,6 @@
 import { lex, maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, maxFiles } from "./core.mjs";
 
-import { discoverTests, classifyTest, formatSuite } from "./suite.mjs";
+import { formatSuite } from "./suite.mjs";
 
 const get = id => document.getElementById(id);
 const program = get("program");
@@ -425,16 +425,17 @@ function dropWorker() {
 }
 function stop(text, isError = true) {
   dropWorker();
-  if (suite) {
+  if (suite?.tests) {
     const { results, tests } = suite;
     suite = null;
     write(formatSuite(results, tests.length, text), isError || results.some(x => x.status === "failed"));
   } else write(text, isError);
+  suite = null;
   idle("يمكنك إعادة التشغيل.");
 }
 function recordTest(result) {
   const { tests, results } = suite;
-  results.push({ name: pending.name, ...classifyTest(result) });
+  results.push({ name: pending.name, status: result.status ?? "failed", text: result.text || "" });
   const failed = results.some(x => x.status === "failed");
   write(formatSuite(results, tests.length), failed);
   if (results.length < tests.length) startNextTest();
@@ -447,7 +448,7 @@ function startNextTest() {
   const { tests, results, sources, backend } = suite;
   const file = tests[results.length];
   pending = { type: "run", name: file.name, source: file.source, input: file.input,
-    files: sources.filter(([name]) => name !== file.name), mode: "app", backend };
+    files: sources.filter(([name]) => name !== file.name), mode: "app", backend, test: true };
   if (new TextEncoder().encode(file.source).length > maxSourceBytes ||
       new TextEncoder().encode(file.input).length > 128 * 1024) {
     recordTest({ kind: "error", text: "تجاوز الملف أو مدخلاته حد التشغيل." });
@@ -465,29 +466,28 @@ function runProjectTests() {
   clearDownload();
   const snapshot = files.map(file => file.name === current ?
     { ...file, source: program.value, input: input.value } : { ...file });
-  const tests = discoverTests(snapshot);
-  if (!tests.length) {
-    write("لا توجد اختبارات. استخدم اسمًا مثل اختبار.burhan أو اختبار_الجمع.burhan أو math.test.burhan.");
-    return;
-  }
+
   const sources = snapshot.map(({ name, source }) => [name, source]);
   if (sources.reduce((size, [, text]) => size + new TextEncoder().encode(text).length, 0) > 768 * 1024) {
     write("حجم ملفات مساحة العمل يتجاوز 768 كيلوبايت.", true);
     return;
   }
-  suite = { tests, results: [], sources, backend: get("backend").value };
+  suite = { snapshot, tests: null, results: [], sources, backend: get("backend").value };
+  pending = { type: "plan-tests", names: snapshot.map(({name}) => name) };
   run.disabled = get("check").disabled = get("test-project").disabled = true;
   cancel.hidden = false;
-  write(formatSuite([], tests.length));
-  startNextTest();
+  write("جارٍ اكتشاف الاختبارات…");
+  if (ready) startRun();
+  else startWorker();
 }
 function startRun() {
   clearTimeout(timer);
-  engine.textContent = suite ? "جارٍ اختبار " + pending.name : "جارٍ تنفيذ البرنامج…";
+  engine.textContent = pending.type === "plan-tests" ? "جارٍ اكتشاف الاختبارات…" :
+    suite ? "جارٍ اختبار " + pending.name : "جارٍ تنفيذ البرنامج…";
   worker.postMessage(pending);
   timer = setTimeout(() => {
     const text = "توقّف البرنامج لأنه استغرق وقتًا طويلًا.";
-    if (!suite) return stop(text);
+    if (!suite?.tests) return stop(text);
     dropWorker();
     recordTest({ kind: "error", text });
   }, pending.backend === "sovereign" ? 60000 : 20000);
@@ -510,6 +510,21 @@ function startWorker() {
       }
       if (!ready) {
         stop(data.text);
+        return;
+      }
+      if (pending?.type === "plan-tests") {
+        if (data.kind !== "test-plan") { stop(data.text || "تعذّر اكتشاف اختبارات المشروع."); return; }
+        const byName = new Map(suite.snapshot.map(file => [file.name, file]));
+        suite.tests = data.names.map(name => byName.get(name));
+        if (suite.tests.some(x => !x)) { stop("رد غير صالح من نواة برهان."); return; }
+        if (!suite.tests.length) {
+          suite = null;
+          write("لا توجد اختبارات. استخدم اسمًا مثل اختبار.burhan أو اختبار_الجمع.burhan أو math.test.burhan.");
+          idle("لا توجد اختبارات.");
+          return;
+        }
+        write(formatSuite([], suite.tests.length));
+        startNextTest();
         return;
       }
       if (suite) { recordTest(data); return; }

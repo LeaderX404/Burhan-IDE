@@ -12,6 +12,7 @@ const checking = process.argv.includes("--check");
 // compiler, examples, standard libraries and wasm/ modules are canonical.
 const mirrors = [
   ["compiler.wasm", "compiler.wasm"],
+  ["ide-core.wasm", "wasm/ide-core.wasm"],
   ["sovereign-seed.wasm", "wasm/sovereign/seed1.wasm"],
   ["sovereign-browser.mjs", "wasm/sovereign/browser.mjs"],
   ...["runtime.mjs", "transport.mjs", "linker.mjs", "paths.mjs"].map(name => [name, "wasm/" + name]),
@@ -30,6 +31,7 @@ const load = names => Promise.all(names.map(async name => [name, await text(name
 const data = Object.fromEntries((await load([...libraries, "na7w"])).map(([name, value]) => [name + ".burhan", value]));
 const embeddedExamples = Object.fromEntries(await load(examples));
 const wasm = (await readFile(url("compiler.wasm"))).toString("base64");
+const ideCoreWasm = (await readFile(url("ide-core.wasm"))).toString("base64");
 const sovereignWasm = (await readFile(url("sovereign-seed.wasm"))).toString("base64");
 const json = value => JSON.stringify(value).replaceAll("<", "\\u003c").replaceAll("\u2028", "\\u2028").replaceAll("\u2029", "\\u2029");
 const slashClose = (s, tag) => s.replace(new RegExp("</" + tag, "gi"), m => "<\\/" + m.slice(2));
@@ -56,10 +58,10 @@ async function inlineModule(path, exports) {
   if (declarations.slice().sort().join(",") !== exports.slice().sort().join(",")) {
     throw new Error("Unexpected module export list: " + path);
   }
-  const pathImport = 'import { isWorkspacePath, resolveWorkspacePath } from "./paths.mjs";';
+  const pathImport = 'import { isWorkspacePath } from "./paths.mjs";';
   if (path === "core.mjs" || path === "linker.mjs") {
-    body = replace(body, pathImport, "const { isWorkspacePath, resolveWorkspacePath } = " +
-      await inlineModule("paths.mjs", ["isWorkspacePath", "resolveWorkspacePath"]) + ";");
+    body = replace(body, pathImport, "const { isWorkspacePath } = " +
+      await inlineModule("paths.mjs", ["isWorkspacePath"]) + ";");
   }
   body = body.replace(/^export /gm, "");
   if (/^\s*(?:import|export)\s/m.test(body)) throw new Error("Unexpected module dependency: " + path);
@@ -84,12 +86,14 @@ runner = replaceBlock(runner, '      const response = await fetch(new URL("./com
 runner = replaceBlock(runner, '    const response = await fetch(new URL("./sovereign-seed.wasm", import.meta.url));',
   "    sovereign = new Uint8Array(await response.arrayBuffer());",
   "    sovereign = Uint8Array.from(atob(" + json(sovereignWasm) + "), x => x.charCodeAt(0));");
+runner = replaceBlock(runner, '      const coreResponse = await fetch(new URL("./ide-core.wasm", import.meta.url));',
+  "      ideCore = await WebAssembly.compile(await coreResponse.arrayBuffer());",
+  "      ideCore = await WebAssembly.compile(Uint8Array.from(atob(" + json(ideCoreWasm) + "), x => x.charCodeAt(0)));");
 if (/\b(?:import\.meta|fetch\s*\()/u.test(runner)) throw new Error("Offline worker pulled in an external loader.");
 
 let ide = await text("ide.mjs");
-ide = replace(ide, "import { discoverTests, classifyTest, formatSuite } from \"./suite.mjs\";",
-  "const { discoverTests, classifyTest, formatSuite } = " +
-  await inlineModule("suite.mjs", ["discoverTests", "classifyTest", "formatSuite"]) + ";");
+ide = replace(ide, 'import { formatSuite } from "./suite.mjs";',
+  "const { formatSuite } = " + await inlineModule("suite.mjs", ["formatSuite"]) + ";");
 ide = replace(ide, 'import { lex, maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, maxFiles } from "./core.mjs";',
   "const { lex, maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, maxFiles } = " +
   await inlineModule("core.mjs", ["lex", "maxSourceBytes", "shareDecode", "shareEncode", "readProject", "readFolder", "validWorkspacePath", "maxFiles"]) + ";\n" +

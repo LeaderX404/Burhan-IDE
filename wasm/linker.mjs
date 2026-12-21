@@ -1,6 +1,6 @@
 // Only built-in and explicitly supplied workspace source is linked here.
 // No source-provided name is ever used as a filesystem path or fetch URL.
-import { isWorkspacePath, resolveWorkspacePath } from "./paths.mjs";
+import { isWorkspacePath } from "./paths.mjs";
 const catalog = new Map([
   ["نصوص", ["text.burhan"]],
   ["جداول", ["csv.burhan"]],
@@ -11,7 +11,7 @@ const catalog = new Map([
 const version = "0.1.0";
 const bytes = new TextEncoder();
 
-export async function linkProgram(source, load, workspace = new Map(), entry = "") {
+export async function linkProgram(source, load, workspace = new Map(), entry = "", resolve = async () => null) {
   const active = new Set();
   const seen = new Set();
   const output = [];
@@ -59,7 +59,7 @@ export async function linkProgram(source, load, workspace = new Map(), entry = "
         if (lib) {
           await builtin(lib[2], lib[1], name, i + 1);
         } else {
-          const resolved = resolveWorkspacePath(name, target);
+          const resolved = await resolve(name, target);
           if (!resolved || !isWorkspacePath(resolved) || (resolved !== entry && !workspace.has(resolved))) {
             throw new Error(`${where} — لا توجد وحدة محلية باسم «${target}».`);
           }

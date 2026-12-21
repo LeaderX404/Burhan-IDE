@@ -2,22 +2,31 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
-import { discoverTests, classifyTest, formatSuite } from "../web/suite.mjs";
+import { formatSuite } from "../web/suite.mjs";
+import { runModule } from "../wasm/runtime.mjs";
+const nativeCore = await WebAssembly.compile(await readFile(new URL("../wasm/ide-core.wasm", import.meta.url)));
+const call = async (...lines) => (await runModule(nativeCore, lines.join("\n"))).trimEnd().split("\n");
 
-test("discovers named tests recursively without treating every helper as a test", () => {
+test("Burhan core discovers named tests recursively without treating helpers as tests", async () => {
   const names = ["main.burhan", "اختبار.burhan", "tests/math.test.burhan", "أ/اختبار_جمع.burhan",
     "tests/helper.burhan", "اختبار-حساب.burhan", "test_graph.burhan", "x.test.js"];
-  assert.deepEqual(discoverTests(names.map(name => ({ name }))).map(f => f.name),
+  assert.deepEqual(await call("tests-v1", ...names),
     ["test_graph.burhan", "tests/math.test.burhan", "أ/اختبار_جمع.burhan", "اختبار-حساب.burhan", "اختبار.burhan"]);
 });
 
-test("does not report success for silent programs or tests with one failed assertion", () => {
-  assert.equal(classifyTest({ kind: "output", text: "مرحبًا" }).status, "unreported");
-  assert.equal(classifyTest({ kind: "output", text: "نجح: واحد\r\nنجح: اثنان" }).passed, 2);
-  const x = classifyTest({ kind: "output", text: "نجح: جمع\n" + "س".repeat(4000) + "\nفشل: ناتج غير متوقع" });
-  assert.equal(x.status, "failed");
-  assert.match(x.text, /فشل: ناتج غير متوقع/);
-  assert.equal(classifyTest({ kind: "error", text: "نجح: قبل التوقّف" }).status, "failed");
+test("Burhan core separates success, failure and unreported output", async () => {
+  assert.deepEqual(await call("classify-v1","output","مرحبًا"), ["unreported","0","0"]);
+  assert.deepEqual(await call("classify-v1","output","نجح: واحد\r\nنجح: اثنان"), ["passed","2","0"]);
+  const text = "نجح: جمع\n" + "س".repeat(4000) + "\nفشل: ناتج غير متوقع";
+  assert.deepEqual(await call("classify-v1","output",text), ["failed","1","1"]);
+  assert.match(formatSuite([{status:"failed",name:"مثال.burhan",text}],1), /فشل: ناتج غير متوقع/);
+  assert.deepEqual(await call("classify-v1","error","نجح: قبل التوقف"), ["failed","1","0"]);
+});
+test("Burhan core resolves nested imports and rejects escapes and absolute names", async () => {
+  assert.deepEqual(await call("resolve-v1","تطبيق/ملف.burhan","../مشترك/وحدة.burhan"), ["مشترك/وحدة.burhan"]);
+  for (const target of ["../../خارج.burhan","/ملف.burhan","file:///tmp/ملف.burhan","مجلد//ملف.burhan","مجلد/ ملف.burhan"]) {
+    assert.deepEqual(await call("resolve-v1","تطبيق/ملف.burhan",target), [""]);
+  }
 });
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
@@ -61,7 +70,7 @@ async function harness(cases, intercept) {
     current: "main.burhan", files: cases,
     program: get("program"), input: get("input"), mode: get("mode"), output: get("output"),
     run: get("run"), cancel: get("cancel"), engine: get("engine"),
-    maxSourceBytes: 32768, discoverTests, classifyTest, formatSuite, TextEncoder,
+    maxSourceBytes: 32768, formatSuite, TextEncoder,
     setTimeout(fn) { const id = ++nextId; timers.set(id, fn); return id; },
     clearTimeout(id) { timers.delete(id); },
   };
@@ -115,11 +124,13 @@ test("timed-out test restarts the worker; cancel leaves partial results", async 
   assert.equal(f.get("test-project").disabled,false);
 });
 
-test("no test files leaves the compiler idle", async () => {
+test("no test files never runs a user program", async () => {
   const f = await harness([file("main.burhan","")]);
   f.click("test-project");
+  await f.flush();
   assert.match(f.get("output").textContent,/لا توجد اختبارات/);
-  assert.equal(f.workers(),0);
+  assert.equal(f.workers(),1);
+  assert.ok(!f.history.some(msg=>msg.type==="run"));
 });
 
 test("project tests respect the sovereign backend without losing source diagnostics", { timeout: 60000 }, async () => {

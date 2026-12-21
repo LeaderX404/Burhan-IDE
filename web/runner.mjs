@@ -4,6 +4,7 @@ import { runModule } from "./runtime.mjs";
 import { runBrowser } from "./sovereign-browser.mjs";
 
 let compiler;
+let ideCore;
 let sovereign;
 async function loadSovereign() {
   if (!sovereign) {
@@ -14,6 +15,25 @@ async function loadSovereign() {
   return sovereign;
 }
 let dialogModule;
+
+// Move only framed, bounded data across the Wasm boundary.
+async function resolveImport(importer, target) {
+  if ([importer, target].some(s => typeof s !== "string" || /[\r\n]/u.test(s) || s.length > 240)) return null;
+  return (await runModule(ideCore, ["resolve-v1", importer, target].join("\n"))).replace(/\n$/u, "") || null;
+}
+async function answerRun(data, response) {
+  if (!data.test) { self.postMessage(response); return; }
+  try {
+    const kind = response.kind === "output" ? "output" : "error";
+    const [status, passed, failed] = (await runModule(ideCore,
+      ["classify-v1", kind, response.text].join("\n"))).trimEnd().split("\n");
+    if (!["passed", "failed", "unreported"].includes(status) ||
+        !/^\d+$/u.test(passed) || !/^\d+$/u.test(failed)) throw new Error("رد غير صالح");
+    self.postMessage({ kind: "test-result", status, passed: Number(passed), failed: Number(failed), text: response.text });
+  } catch {
+    self.postMessage({ kind: "test-result", status: "failed", text: "تعذّر تصنيف مخرجات الاختبار بنواة برهان." });
+  }
+}
 const modules = new Map();
 async function loadLibrary(name) {
   if (!modules.has(name)) {
@@ -31,7 +51,17 @@ self.onmessage = async ({ data }) => {
       const response = await fetch(new URL("./compiler.wasm", import.meta.url));
       if (!response.ok) throw new Error("تعذّر تحميل compiler.wasm.");
       compiler = await WebAssembly.compile(await response.arrayBuffer());
+      const coreResponse = await fetch(new URL("./ide-core.wasm", import.meta.url));
+      if (!coreResponse.ok) throw new Error("تعذّر تحميل نواة محرّر برهان.");
+      ideCore = await WebAssembly.compile(await coreResponse.arrayBuffer());
       self.postMessage({ kind: "ready" });
+    } else if (data.type === "plan-tests") {
+      if (!Array.isArray(data.names) || data.names.length > 24 ||
+          data.names.some(name => typeof name !== "string" || name.length > 240 || /[\r\n]/u.test(name))) {
+        throw new Error("أسماء ملفات المشروع غير صالحة.");
+      }
+      const planned = await runModule(ideCore, ["tests-v1", ...data.names].join("\n"));
+      self.postMessage({ kind: "test-plan", names: planned.replace(/\n$/u, "").split("\n").filter(Boolean) });
     } else if (data.type === "dialog") {
       if (!["command", "reply", "reset"].includes(data.action) ||
           typeof data.state !== "string" || /[\r\n]/u.test(data.state) || data.state.length > 65536 ||
@@ -47,7 +77,7 @@ self.onmessage = async ({ data }) => {
       const result = JSON.parse(await runModule(dialogModule, input));
       self.postMessage({ kind: "dialog", result });
     } else if (data.type === "run") {
-      const linked = await linkProgram(data.source, loadLibrary, new Map(data.files), data.name);
+      const linked = await linkProgram(data.source, loadLibrary, new Map(data.files), data.name, resolveImport);
       sourceMap = linked.sourceMap;
       const useSovereign = data.backend === "sovereign";
       let wasm;
@@ -79,10 +109,10 @@ self.onmessage = async ({ data }) => {
         } else {
           text = await runModule(wasm, data.input);
         }
-        self.postMessage({ kind: "output", text });
+        await answerRun(data, { kind: "output", text });
       }
     }
   } catch (error) {
-    self.postMessage({ kind: "error", text: sourceError(error, sourceMap) });
+    await answerRun(data, { kind: "error", text: sourceError(error, sourceMap) });
   }
 };

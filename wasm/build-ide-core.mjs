@@ -1,0 +1,12 @@
+// Compile the editor's Burhan core with the repository's pinned bootstrap.
+import {readFile, writeFile} from "node:fs/promises";
+import {runModule} from "./runtime.mjs";
+import {packTransport} from "./transport.mjs";
+const source = await readFile(new URL("../src/ide-core.burhan", import.meta.url), "utf8");
+const seed = await readFile(new URL("../compiler.wasm", import.meta.url));
+const payload = Buffer.from(packTransport(await runModule(seed, source)));
+await WebAssembly.compile(payload);
+const target = new URL("./ide-core.wasm", import.meta.url);
+if (process.argv.includes("--check")) {
+  if (!(await readFile(target)).equals(payload)) throw new Error("Stale ide-core.wasm");
+} else await writeFile(target, payload);

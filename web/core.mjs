@@ -1,4 +1,4 @@
-import { isWorkspacePath, resolveWorkspacePath } from "./paths.mjs";
+import { isWorkspacePath } from "./paths.mjs";
 // Re-export for the editor.
 export const validWorkspacePath = isWorkspacePath;
 
@@ -17,7 +17,7 @@ export async function readFolder(entries) {
     const prefix = relative.slice(0, slash);
     const name = relative.slice(slash + 1);
     if (slash < 1 || (root !== undefined && prefix !== root) ||
-        !isWorkspacePath(name) || resolveWorkspacePath("", name) !== name || names.has(name) || name.split("/").at(-1) !== item.name) {
+        !isWorkspacePath(name) || names.has(name) || name.split("/").at(-1) !== item.name) {
       throw new Error("يتضمّن المجلد مسارًا غير صالح أو مكررًا.");
     }
     if (item.size > maxSourceBytes) throw new Error(`تجاوز «${name}» حد 32 كيلوبايت.`);
