@@ -1,7 +1,7 @@
 // Cache only versioned application assets, never editor state or network input.
 const scope = new URL(self.registration.scope);
 const prefix = "burhan-editor-shell:" + scope.href + ":";
-const cacheName = prefix + "v1-13c673c58c8ffed9"; // generated-bundle-revision
+const cacheName = prefix + "v2-ce15fc2740790137"; // generated-bundle-revision
 const canonical = new URL("web/Burhan-Editor.html", scope).href;
 const assets = new Map([
   ["Burhan-Editor.html", /^text\/html$/i],
@@ -23,12 +23,23 @@ async function prime() {
     if (!response.ok || !type.test(mime)) throw new Error("تعذّر حفظ ملف التثبيت: " + url);
     return [url, response];
   }
-  const files = await Promise.all([...assets].map(([url, type]) => {
-    const pending = load(url, type);
-    return url === canonical ? pending.catch(() => null) : pending;
-  }));
+  // Fetch resolves on headers, not after reading the body. Drain each asset
+  // before requesting the next so large HTML bodies cannot stall the queue.
+  // Keep the original response metadata and do not open a cache until all
+  // required downloads have been validated and fully read.
+  const files = [];
+  for (const [url, type] of assets) {
+    try {
+      const [key, response] = await load(url, type);
+      const saved = response.clone();
+      await response.arrayBuffer();
+      files.push([key, saved]);
+    } catch (error) {
+      if (url !== canonical) throw error;
+    }
+  }
   const cache = await caches.open(cacheName);
-  for (const file of files) if (file) await cache.put(...file);
+  for (const file of files) await cache.put(...file);
 }
 
 self.addEventListener("install", event => {

@@ -184,7 +184,7 @@ for (const [path, contents] of outputs) {
   }
 }
 
-// Force a service-worker update when either installable bundle changes. The
+// Force a new cache when either installable bundle or the worker changes. The
 // marker limits rewriting to the generated version literal, not worker logic.
 const workerPath = fromRoot("sw.js");
 const workerSource = await readFile(workerPath, "utf8").catch(error => {
@@ -192,14 +192,15 @@ const workerSource = await readFile(workerPath, "utf8").catch(error => {
   return null; // The standalone-only build requires no service worker.
 });
 if (workerSource !== null) {
-  const marker = /^const cacheName = prefix \+ "v1(?:-[0-9a-f]{16})?"; \/\/ generated-bundle-revision\r?$/gm;
+  const marker = /^const cacheName = prefix \+ "v[12](?:-[0-9a-f]{16})?"; \/\/ generated-bundle-revision\r?$/gm;
   if ([...workerSource.matchAll(marker)].length !== 1) {
     throw new Error("sw.js must have one generated-bundle-revision marker.");
   }
   const hash = createHash("sha256");
   for (const [path, contents] of outputs.slice(1)) hash.update(path).update("\0").update(contents).update("\0");
-  const version = "v1-" + hash.digest("hex").slice(0, 16);
-  const updated = workerSource.replace(marker, line => line.replace(/"v1(?:-[0-9a-f]{16})?"/u, JSON.stringify(version)));
+  hash.update("sw.js\0").update(workerSource.replace(marker, "const cacheName = prefix; // generated-bundle-revision")).update("\0");
+  const version = "v2-" + hash.digest("hex").slice(0, 16);
+  const updated = workerSource.replace(marker, line => line.replace(/"v[12](?:-[0-9a-f]{16})?"/u, JSON.stringify(version)));
   if (workerSource !== updated) {
     if (checking) throw new Error("sw.js has a stale generated-bundle-revision.");
     await writeFile(workerPath, updated);
