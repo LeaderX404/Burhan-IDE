@@ -87,6 +87,9 @@ runner = replaceBlock(runner, '    const response = await fetch(new URL("./sover
 if (/\b(?:import\.meta|fetch\s*\()/u.test(runner)) throw new Error("Offline worker pulled in an external loader.");
 
 let ide = await text("ide.mjs");
+ide = replace(ide, "import { discoverTests, classifyTest, formatSuite } from \"./suite.mjs\";",
+  "const { discoverTests, classifyTest, formatSuite } = " +
+  await inlineModule("suite.mjs", ["discoverTests", "classifyTest", "formatSuite"]) + ";");
 ide = replace(ide, 'import { lex, maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, maxFiles } from "./core.mjs";',
   "const { lex, maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, maxFiles } = " +
   await inlineModule("core.mjs", ["lex", "maxSourceBytes", "shareDecode", "shareEncode", "readProject", "readFolder", "validWorkspacePath", "maxFiles"]) + ";\n" +

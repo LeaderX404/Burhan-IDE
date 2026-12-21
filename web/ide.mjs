@@ -1,5 +1,7 @@
 import { lex, maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, maxFiles } from "./core.mjs";
 
+import { discoverTests, classifyTest, formatSuite } from "./suite.mjs";
+
 const get = id => document.getElementById(id);
 const program = get("program");
 const input = get("input");
@@ -390,6 +392,7 @@ const makeWorker = () => new Worker(new URL("./runner.mjs", import.meta.url), { 
 let worker;
 let ready = false;
 let pending;
+let suite;
 let timer;
 let downloadURL;
 const download = get("download-wasm");
@@ -411,26 +414,94 @@ function idle(message) {
   engine.textContent = message;
   run.disabled = false;
   get("check").disabled = false;
+  get("test-project").disabled = false;
   cancel.hidden = true;
 }
-function stop(text, isError = true) {
+function dropWorker() {
+  clearTimeout(timer);
   worker?.terminate();
   worker = null;
   ready = false;
-  write(text, isError);
+}
+function stop(text, isError = true) {
+  dropWorker();
+  if (suite) {
+    const { results, tests } = suite;
+    suite = null;
+    write(formatSuite(results, tests.length, text), isError || results.some(x => x.status === "failed"));
+  } else write(text, isError);
   idle("يمكنك إعادة التشغيل.");
+}
+function recordTest(result) {
+  const { tests, results } = suite;
+  results.push({ name: pending.name, ...classifyTest(result) });
+  const failed = results.some(x => x.status === "failed");
+  write(formatSuite(results, tests.length), failed);
+  if (results.length < tests.length) startNextTest();
+  else {
+    suite = null;
+    idle(failed ? "راجع نتائج الاختبارات." : "اكتمل تشغيل الاختبارات.");
+  }
+}
+function startNextTest() {
+  const { tests, results, sources, backend } = suite;
+  const file = tests[results.length];
+  pending = { type: "run", name: file.name, source: file.source, input: file.input,
+    files: sources.filter(([name]) => name !== file.name), mode: "app", backend };
+  if (new TextEncoder().encode(file.source).length > maxSourceBytes ||
+      new TextEncoder().encode(file.input).length > 128 * 1024) {
+    recordTest({ kind: "error", text: "تجاوز الملف أو مدخلاته حد التشغيل." });
+    return;
+  }
+  if (ready) startRun();
+  else {
+    engine.textContent = "جارٍ تحميل مترجم برهان…";
+    startWorker();
+  }
+}
+function runProjectTests() {
+  if (pending) return;
+  showConsole("output");
+  clearDownload();
+  const snapshot = files.map(file => file.name === current ?
+    { ...file, source: program.value, input: input.value } : { ...file });
+  const tests = discoverTests(snapshot);
+  if (!tests.length) {
+    write("لا توجد اختبارات. استخدم اسمًا مثل اختبار.burhan أو اختبار_الجمع.burhan أو math.test.burhan.");
+    return;
+  }
+  const sources = snapshot.map(({ name, source }) => [name, source]);
+  if (sources.reduce((size, [, text]) => size + new TextEncoder().encode(text).length, 0) > 768 * 1024) {
+    write("حجم ملفات مساحة العمل يتجاوز 768 كيلوبايت.", true);
+    return;
+  }
+  suite = { tests, results: [], sources, backend: get("backend").value };
+  run.disabled = get("check").disabled = get("test-project").disabled = true;
+  cancel.hidden = false;
+  write(formatSuite([], tests.length));
+  startNextTest();
 }
 function startRun() {
   clearTimeout(timer);
-  engine.textContent = "جارٍ تنفيذ البرنامج…";
+  engine.textContent = suite ? "جارٍ اختبار " + pending.name : "جارٍ تنفيذ البرنامج…";
   worker.postMessage(pending);
-  timer = setTimeout(() => stop("توقّف البرنامج لأنه استغرق وقتًا طويلًا."), pending.backend === "sovereign" ? 60000 : 20000);
+  timer = setTimeout(() => {
+    const text = "توقّف البرنامج لأنه استغرق وقتًا طويلًا.";
+    if (!suite) return stop(text);
+    dropWorker();
+    recordTest({ kind: "error", text });
+  }, pending.backend === "sovereign" ? 60000 : 20000);
 }
 function startWorker() {
   try {
     worker = makeWorker();
-    worker.onerror = event => { event.preventDefault(); stop("تعذّر تشغيل مترجم برهان في هذا المتصفح."); };
+    const activeWorker = worker;
+    worker.onerror = event => {
+      event.preventDefault();
+      if (worker === activeWorker) stop("تعذّر تشغيل مترجم برهان في هذا المتصفح.");
+    };
     worker.onmessage = ({ data }) => {
+      if (worker !== activeWorker) return;
       clearTimeout(timer);
       if (data.kind === "ready") {
         ready = true;
@@ -441,6 +512,7 @@ function startWorker() {
         stop(data.text);
         return;
       }
+      if (suite) { recordTest(data); return; }
       const error = data.kind === "error";
       write(data.text || "انتهى البرنامج بلا مخرجات.", error);
       if (!error && data.wasm instanceof Uint8Array) {
@@ -476,6 +548,7 @@ function runProgram(check = false) {
     input: check ? "" : input.value, mode: check ? "check" : mode.value, backend: get("backend").value };
   run.disabled = true;
   get("check").disabled = true;
+  get("test-project").disabled = true;
   cancel.hidden = false;
   write("جارٍ التشغيل…");
   if (ready) startRun();
@@ -486,7 +559,8 @@ function runProgram(check = false) {
 }
 run.addEventListener("click", () => runProgram());
 get("check").addEventListener("click", () => runProgram(true));
-cancel.addEventListener("click", () => stop("أُوقف التشغيل.", false));
+get("test-project").addEventListener("click", runProjectTests);
+cancel.addEventListener("click", () => stop(suite ? "أُوقف تشغيل الاختبارات." : "أُوقف التشغيل.", false));
 program.addEventListener("keydown", event => {
   if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
     event.preventDefault();
