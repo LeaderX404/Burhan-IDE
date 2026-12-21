@@ -1,4 +1,4 @@
-import { lex, maxSourceBytes, shareDecode, shareEncode, readProject } from "./core.mjs";
+import { lex, maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, maxFiles } from "./core.mjs";
 
 const get = id => document.getElementById(id);
 const program = get("program");
@@ -13,7 +13,7 @@ const engine = get("engine-status");
 const offline = get("offline");
 const legacyKey = "burhan-ide:workspace:1";
 const workspaceKey = "burhan-ide:workspace:2";
-const names = ["qiyas", "arud", "muadalat", "na7w", "marsum-demo"];
+const names = ["qiyas", "arud", "muadalat", "na7w", "marsum-demo", "masfufa-demo"];
 const initial = `# أول برنامج بلغة برهان
 اجعل العدد = 5
 اجعل الناتج = العدد * 2
@@ -57,7 +57,6 @@ for (const name of consoles) get("show-" + name).addEventListener("click", () =>
 get("close-console").addEventListener("click", () => { showConsole(null); get("output-toggle").focus(); });
 get("output-toggle").addEventListener("click", () => showConsole(get("console").hidden ? "output" : null));
 
-const maxFiles = 24;
 const validMode = value => value === "asm" ? "asm" : "app";
 const makeFile = (name, source = "", entered = "", kind = "app") => ({ name, source, input: entered, mode: validMode(kind) });
 let files = [makeFile("main.burhan", initial)];
@@ -199,7 +198,7 @@ function addFile(name, source, entered, kind) {
 try {
   const saved = JSON.parse(localStorage.getItem(workspaceKey));
   if (Array.isArray(saved?.files) && saved.files.length && saved.files.length <= maxFiles &&
-      saved.files.every(file => typeof file?.name === "string" && file.name.length <= 120 &&
+      saved.files.every(file => typeof file?.name === "string" && file.name.length <= 240 &&
         typeof file.source === "string" && typeof file.input === "string") &&
       new Set(saved.files.map(file => file.name)).size === saved.files.length) {
     files = saved.files.map(file => makeFile(file.name, file.source, file.input, file.mode));
@@ -266,10 +265,11 @@ importFile.addEventListener("change", async () => {
 get("rename-file").addEventListener("submit", event => {
   event.preventDefault();
   const field = get("file-name");
-  const name = cleanName(field.value);
+  const entered = field.value.trim();
+  const name = entered.endsWith(".burhan") ? entered : entered + ".burhan";
   if (name === current) return;
-  if (name === ".burhan" || files.some(file => file.name === name)) {
-    status.textContent = "اختر اسم ملف غير مستخدم.";
+  if (!validWorkspacePath(name) || files.some(file => file.name === name)) {
+    status.textContent = "اختر مسارًا نسبيًا صالحًا وغير مستخدم.";
     return;
   }
   files.find(file => file.name === current).name = name;
@@ -277,6 +277,25 @@ get("rename-file").addEventListener("submit", event => {
   current = name;
   renderFiles();
   storeWorkspace();
+});
+function restoreProject(project) {
+  if (!confirm("استبدال مساحة العمل الحالية بالملفات المستوردة؟ نزّل نسخة أولًا إن أردت الاحتفاظ بها.")) return;
+  files = project.files.map(f => makeFile(f.name, f.source, "", f.mode));
+  tabs = [project.current];
+  openFile(project.current);
+  status.textContent = "استُعيدت مساحة العمل دون تشغيل الملفات.";
+}
+const folderInput = get("folder-input");
+get("open-folder").addEventListener("click", () => folderInput.click());
+folderInput.addEventListener("change", async () => {
+  const selected = Array.from(folderInput.files);
+  folderInput.value = "";
+  if (!selected.length) return;
+  try {
+    restoreProject(await readFolder(selected));
+  } catch (error) {
+    status.textContent = "تعذّر استيراد المجلد: " + error.message;
+  }
 });
 const projectInput = get("project-input");
 get("project-export").addEventListener("click", () => {
@@ -303,11 +322,7 @@ projectInput.addEventListener("change", async () => {
   try {
     if (selected.size > 5 * 1024 * 1024) throw new Error("مساحة العمل أكبر من الحد.");
     const project = readProject(new TextDecoder("utf-8", { fatal: true }).decode(await selected.arrayBuffer()));
-    if (!confirm("استبدال مساحة العمل الحالية بالملفات المستوردة؟ نزّل نسخة أولًا إن أردت الاحتفاظ بها.")) return;
-    files = project.files.map(f => makeFile(f.name, f.source, "", f.mode));
-    tabs = [project.current];
-    openFile(project.current);
-    status.textContent = "استُعيدت مساحة العمل دون تشغيل الملفات.";
+    restoreProject(project);
   } catch {
     status.textContent = "تعذّر قراءة ملف مساحة العمل؛ لم يُستبدل أي ملف.";
   }
@@ -316,7 +331,7 @@ get("save-source").addEventListener("click", () => {
   const url = URL.createObjectURL(new Blob([program.value], { type: "text/plain;charset=utf-8" }));
   const link = document.createElement("a");
   link.href = url;
-  link.download = current;
+  link.download = current.split("/").at(-1);
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });

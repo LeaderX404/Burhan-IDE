@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 import { readFile } from "node:fs/promises";
-import { readProject } from "../web/core.mjs";
+import { readProject, readFolder } from "../web/core.mjs";
 import { linkProgram, sourceError } from "../wasm/linker.mjs";
 import { packTransport } from "../wasm/transport.mjs";
 import { runModule } from "../wasm/runtime.mjs";
@@ -109,4 +109,46 @@ test("offline worker handles check-only and sovereign execution from its bundled
   const result = messages.pop();
   assert.equal(result.kind, "output", result.text);
   assert.equal(result.text.trim(), "42");
+});
+
+test("links same-named modules relative to their importing documents", async () => {
+  const workspace = new Map([
+    ["تطبيق/ملف.burhan", 'استورد "./اعتماديات/وحدة.burhan"\nاستورد "../مشترك/وحدة.burhan"\nاطبع_سطر أ() + ب()'],
+    ["تطبيق/اعتماديات/وحدة.burhan", "دالة أ()\n    أرجع 19\nنهاية"],
+    ["مشترك/وحدة.burhan", "دالة ب()\n    أرجع 23\nنهاية"],
+  ]);
+  const main = "تطبيق/ملف.burhan";
+  const linked = await linkProgram(workspace.get(main), load, workspace, main);
+  assert.equal((await runModule(await compile(linked), "")).trim(), "42");
+});
+
+test("rejects imports escaping the workspace and catches nested cycles", async () => {
+  const deny = () => assert.fail("unexpected fetch");
+  const workspace = new Map([["وحدة.burhan", "اطبع_سطر 7"],
+    ["تطبيق/ملف.burhan", 'استورد "../main.burhan"']]);
+  for (const target of ["../../وحدة.burhan", "/وحدة.burhan", "https://example.invalid/وحدة.burhan", "أ//وحدة.burhan"]) {
+    await assert.rejects(linkProgram(`استورد "${target}"`, deny, workspace, "تطبيق/main.burhan"), /لا توجد وحدة محلية/);
+  }
+  await assert.rejects(linkProgram('استورد "تطبيق/ملف.burhan"', deny, workspace, "main.burhan"), /دورة استيراد/);
+});
+
+test("folder importer and project backup preserve nested source paths", async () => {
+  const make = (path, source, size = Buffer.byteLength(source)) => ({
+    name: path.split("/").at(-1), webkitRelativePath: path, size,
+    arrayBuffer: async () => Uint8Array.from(Buffer.from(source)),
+  });
+  const main = make("تجربة/main.burhan", 'استورد "اعتماديات/وحدة.burhan"\nاطبع_سطر رقم()');
+  const module = make("تجربة/اعتماديات/وحدة.burhan", "دالة رقم()\n    أرجع 7\nنهاية");
+  const project = await readFolder([main, module, make("تجربة/README.md", "notes")]);
+  assert.equal(project.files.length, 2);
+  assert.equal(project.current, "main.burhan");
+  const restored = readProject(JSON.stringify({ format: "burhan-ide-project", version: 1, ...project }));
+  assert.deepEqual(restored, project);
+  const sources = new Map(restored.files.map(f => [f.name, f.source]));
+  const linked = await linkProgram(sources.get(restored.current), load, sources, restored.current);
+  assert.equal((await runModule(await compile(linked), "")).trim(), "7");
+  for (const entries of [[module,module], [main,make("other/وحدة.burhan","")],
+    [make("تجربة/../وحدة.burhan","")], [make("تجربة/كبير.burhan","",32769)]]) {
+    await assert.rejects(readFolder(entries));
+  }
 });

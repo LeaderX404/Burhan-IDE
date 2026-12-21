@@ -39,12 +39,14 @@
         <div class="side-title"><h2 id="explorer-title" dir="rtl">مستكشف الملفات</h2><div class="side-actions"><button id="open-file" class="icon-button" type="button" title="افتح ملفًا من جهازك" aria-label="افتح ملفًا من جهازك"><svg><use href="#i-open"/></svg></button><input id="import-file" type="file" accept=".burhan,.txt" hidden><button id="new-file" class="icon-button" type="button" title="ملف جديد" aria-label="ملف جديد"><svg><use href="#i-plus"/></svg></button></div></div>
         <div class="tree-title"><span aria-hidden="true">⌄</span> BURHAN</div>
         <div id="files" class="file-list"></div>
+        <button id="open-folder" type="button">افتح مجلد مشروع</button>
+        <input id="folder-input" type="file" webkitdirectory multiple hidden>
         <details class="examples-tree" open>
           <summary dir="rtl">أمثلة برهان</summary>
           <div id="example-files" class="file-list"></div>
           <select id="examples" hidden aria-hidden="true" tabindex="-1">
             <option value=""></option><option value="qiyas">qiyas</option><option value="arud">arud</option><option value="muadalat">muadalat</option>
-            <option value="na7w">na7w</option><option value="marsum-demo">marsum-demo</option>
+            <option value="na7w">na7w</option><option value="marsum-demo">marsum-demo</option><option value="masfufa-demo">masfufa-demo</option>
           </select>
         </details>
         <button id="ecosystem-open" type="button" aria-haspopup="dialog">المكتبات وأدوات المطوّر</button>
@@ -86,7 +88,7 @@
             <button id="project-export" type="button">نزّل مساحة العمل</button>
             <button id="project-import" type="button">استورد مساحة عمل</button>
             <input id="project-input" type="file" accept=".json,application/json" hidden>
-            <form id="rename-file"><label for="file-name">اسم الملف</label><input id="file-name" dir="auto" required maxlength="120"><button type="submit">أعد التسمية</button></form>
+            <form id="rename-file"><label for="file-name">اسم الملف أو مساره</label><input id="file-name" dir="auto" required maxlength="240"><button type="submit">أعد التسمية</button></form>
             <div id="shared" hidden><label for="share-link">رابط الشيفرة فقط</label><input id="share-link" dir="ltr" type="url" readonly></div>
           </div>
         </section>

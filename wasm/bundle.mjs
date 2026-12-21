@@ -4,7 +4,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 const url = name => new URL("../web/" + name, import.meta.url);
 const text = name => readFile(url(name), "utf8");
-const examples = ["qiyas", "arud", "muadalat", "daftar", "na7w", "marsum-demo"];
+const examples = ["qiyas", "arud", "muadalat", "daftar", "na7w", "marsum-demo", "masfufa-demo"];
 const libraries = ["text", "istidlal", "csv", "money", "marsum"];
 const fromRoot = name => new URL("../" + name, import.meta.url);
 const checking = process.argv.includes("--check");
@@ -14,7 +14,7 @@ const mirrors = [
   ["compiler.wasm", "compiler.wasm"],
   ["sovereign-seed.wasm", "wasm/sovereign/seed1.wasm"],
   ["sovereign-browser.mjs", "wasm/sovereign/browser.mjs"],
-  ...["runtime.mjs", "transport.mjs", "linker.mjs"].map(name => [name, "wasm/" + name]),
+  ...["runtime.mjs", "transport.mjs", "linker.mjs", "paths.mjs"].map(name => [name, "wasm/" + name]),
   ...examples.map(name => [name + ".burhan", "examples/" + name + ".burhan"]),
   ...libraries.map(name => [name + ".burhan", "stdlib/" + name + ".burhan"]),
 ];
@@ -56,6 +56,11 @@ async function inlineModule(path, exports) {
   if (declarations.slice().sort().join(",") !== exports.slice().sort().join(",")) {
     throw new Error("Unexpected module export list: " + path);
   }
+  const pathImport = 'import { isWorkspacePath, resolveWorkspacePath } from "./paths.mjs";';
+  if (path === "core.mjs" || path === "linker.mjs") {
+    body = replace(body, pathImport, "const { isWorkspacePath, resolveWorkspacePath } = " +
+      await inlineModule("paths.mjs", ["isWorkspacePath", "resolveWorkspacePath"]) + ";");
+  }
   body = body.replace(/^export /gm, "");
   if (/^\s*(?:import|export)\s/m.test(body)) throw new Error("Unexpected module dependency: " + path);
   return "(() => {\n" + body + "\nreturn { " + exports.join(", ") + " };\n})()";
@@ -82,9 +87,9 @@ runner = replaceBlock(runner, '    const response = await fetch(new URL("./sover
 if (/\b(?:import\.meta|fetch\s*\()/u.test(runner)) throw new Error("Offline worker pulled in an external loader.");
 
 let ide = await text("ide.mjs");
-ide = replace(ide, 'import { lex, maxSourceBytes, shareDecode, shareEncode, readProject } from "./core.mjs";',
-  "const { lex, maxSourceBytes, shareDecode, shareEncode, readProject } = " +
-  await inlineModule("core.mjs", ["lex", "maxSourceBytes", "shareDecode", "shareEncode", "readProject"]) + ";\n" +
+ide = replace(ide, 'import { lex, maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, maxFiles } from "./core.mjs";',
+  "const { lex, maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, maxFiles } = " +
+  await inlineModule("core.mjs", ["lex", "maxSourceBytes", "shareDecode", "shareEncode", "readProject", "readFolder", "validWorkspacePath", "maxFiles"]) + ";\n" +
   "const embeddedExamples = " + json(embeddedExamples) + ";\n" +
   "const workerCode = " + json(runner) + ";\n" +
   'const workerURL = URL.createObjectURL(new Blob([workerCode], { type: "text/javascript" }));');

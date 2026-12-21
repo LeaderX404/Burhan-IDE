@@ -1,4 +1,35 @@
+import { isWorkspacePath, resolveWorkspacePath } from "./paths.mjs";
+// Re-export for the editor.
+export const validWorkspacePath = isWorkspacePath;
+
 export const maxSourceBytes = 32 * 1024;
+export const maxFiles = 24;
+
+export async function readFolder(entries) {
+  const selected = [...entries].filter(item => item.name.endsWith(".burhan"));
+  if (!selected.length || selected.length > maxFiles) throw new Error("اختر مجلدًا يحتوي على 1 إلى 24 ملف برهان.");
+  const names = new Set();
+  let root;
+  const files = [];
+  for (const item of selected) {
+    const relative = item.webkitRelativePath || "";
+    const slash = relative.indexOf("/");
+    const prefix = relative.slice(0, slash);
+    const name = relative.slice(slash + 1);
+    if (slash < 1 || (root !== undefined && prefix !== root) ||
+        !isWorkspacePath(name) || resolveWorkspacePath("", name) !== name || names.has(name) || name.split("/").at(-1) !== item.name) {
+      throw new Error("يتضمّن المجلد مسارًا غير صالح أو مكررًا.");
+    }
+    if (item.size > maxSourceBytes) throw new Error(`تجاوز «${name}» حد 32 كيلوبايت.`);
+    root = prefix;
+    names.add(name);
+    const source = new TextDecoder("utf-8", { fatal: true }).decode(await item.arrayBuffer());
+    files.push({ name, source, mode: "app" });
+  }
+  files.sort((a,b) => a.name.localeCompare(b.name));
+  return { files, current: names.has("main.burhan") ? "main.burhan" :
+    files.find(file => !file.name.includes("/"))?.name ?? files[0].name };
+}
 const keyword = new Set("دالة أرجع إن وإلا نهاية طالما لكل في توقف تابع اجعل اطبع اطبع_سطر اقرأ و أو ليس حق باطل لاشيء استورد احمل اجمع اطرح قارن اقفز إلى نادِ ارجع إذا تساوى اختلف مقاطعة".split(" "));
 const pattern = /#[^\n]*|"(?:\\[^\n]|[^"\\\n])*"?|[\p{L}\p{M}_][\p{L}\p{M}\p{N}_]*|[0-9٠-٩۰-۹]+(?:[.٫][0-9٠-٩۰-۹]+)?|[=+*/%<>!−:-]/gu;
 
@@ -50,12 +81,10 @@ export function shareDecode(fragment) {
 
 export function readProject(raw) {
   const parsed = JSON.parse(raw);
-  const validName = name => typeof name === "string" &&
-    /^(?!\.{1,3}\.burhan$)[\p{L}\p{M}\p{N}_ .-]{1,113}\.burhan$/u.test(name);
   const size = source => new TextEncoder().encode(source).length;
   if (parsed?.format !== "burhan-ide-project" || parsed.version !== 1 ||
-      !Array.isArray(parsed.files) || !parsed.files.length || parsed.files.length > 24 ||
-      !parsed.files.every(file => file && validName(file.name) && typeof file.source === "string" &&
+      !Array.isArray(parsed.files) || !parsed.files.length || parsed.files.length > maxFiles ||
+      !parsed.files.every(file => file && isWorkspacePath(file.name) && typeof file.source === "string" &&
         size(file.source) <= maxSourceBytes && ["app", "asm"].includes(file.mode)) ||
       new Set(parsed.files.map(file => file.name)).size !== parsed.files.length ||
       !parsed.files.some(file => file.name === parsed.current)) {
