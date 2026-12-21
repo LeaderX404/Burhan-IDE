@@ -145,3 +145,17 @@ svg:not(.symbols) { height: 17px; width: 17px; fill: none; stroke: currentColor;
 .options form { display: inline-flex; align-items: center; gap: 6px; }
 .options form input { width: min(160px, 40vw); }
 @media (max-width: 720px) { .surface { grid-template-columns: minmax(0, 1fr) 35px; } }
+
+#ecosystem {
+  width: min(35rem, calc(100vw - 2rem));
+  max-height: 85vh;
+  overflow: auto;
+  background: #212121;
+  color: #eee;
+  border: 1px solid #666;
+  border-radius: 8px;
+  padding: 1.25rem;
+}
+#ecosystem::backdrop { background: #0009; }
+#ecosystem a { color: #9fd4ff; }
+#ecosystem li { margin-block: .5rem; }

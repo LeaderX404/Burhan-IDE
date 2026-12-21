@@ -4,14 +4,16 @@ import { readFile, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 const url = name => new URL("../web/" + name, import.meta.url);
 const text = name => readFile(url(name), "utf8");
-const examples = ["qiyas", "arud", "muadalat", "daftar", "na7w"];
-const libraries = ["text", "istidlal", "csv", "money"];
+const examples = ["qiyas", "arud", "muadalat", "daftar", "na7w", "marsum-demo"];
+const libraries = ["text", "istidlal", "csv", "money", "marsum"];
 const fromRoot = name => new URL("../" + name, import.meta.url);
 const checking = process.argv.includes("--check");
 // Keep the HTTP root flat for static hosting and caching, while the root
 // compiler, examples, standard libraries and wasm/ modules are canonical.
 const mirrors = [
   ["compiler.wasm", "compiler.wasm"],
+  ["sovereign-seed.wasm", "wasm/sovereign/seed1.wasm"],
+  ["sovereign-browser.mjs", "wasm/sovereign/browser.mjs"],
   ...["runtime.mjs", "transport.mjs", "linker.mjs"].map(name => [name, "wasm/" + name]),
   ...examples.map(name => [name + ".burhan", "examples/" + name + ".burhan"]),
   ...libraries.map(name => [name + ".burhan", "stdlib/" + name + ".burhan"]),
@@ -28,6 +30,7 @@ const load = names => Promise.all(names.map(async name => [name, await text(name
 const data = Object.fromEntries((await load([...libraries, "na7w"])).map(([name, value]) => [name + ".burhan", value]));
 const embeddedExamples = Object.fromEntries(await load(examples));
 const wasm = (await readFile(url("compiler.wasm"))).toString("base64");
+const sovereignWasm = (await readFile(url("sovereign-seed.wasm"))).toString("base64");
 const json = value => JSON.stringify(value).replaceAll("<", "\\u003c").replaceAll("\u2028", "\\u2028").replaceAll("\u2029", "\\u2029");
 const slashClose = (s, tag) => s.replace(new RegExp("</" + tag, "gi"), m => "<\\/" + m.slice(2));
 
@@ -59,7 +62,7 @@ async function inlineModule(path, exports) {
 }
 
 let runner = await text("runner.mjs");
-for (const [name, exports] of [["linker", ["linkProgram", "sourceError"]], ["transport", ["packTransport"]], ["runtime", ["runModule"]]]) {
+for (const [name, exports] of [["linker", ["linkProgram", "sourceError"]], ["transport", ["packTransport"]], ["runtime", ["runModule"]], ["sovereign-browser", ["runBrowser"]]]) {
   runner = replace(runner, 'import { ' + exports.join(", ") + ' } from "./' + name + '.mjs";',
     "const { " + exports.join(", ") + " } = " + await inlineModule(name + ".mjs", exports) + ";");
 }
@@ -73,10 +76,15 @@ runner = replaceBlock(runner, '      const response = await fetch(new URL("./com
   "      compiler = await WebAssembly.compile(await response.arrayBuffer());",
   "      compiler = await WebAssembly.compile(Uint8Array.from(atob(embeddedWasm), x => x.charCodeAt(0)));");
 
+runner = replaceBlock(runner, '    const response = await fetch(new URL("./sovereign-seed.wasm", import.meta.url));',
+  "    sovereign = new Uint8Array(await response.arrayBuffer());",
+  "    sovereign = Uint8Array.from(atob(" + json(sovereignWasm) + "), x => x.charCodeAt(0));");
+if (/\b(?:import\.meta|fetch\s*\()/u.test(runner)) throw new Error("Offline worker pulled in an external loader.");
+
 let ide = await text("ide.mjs");
-ide = replace(ide, 'import { lex, maxSourceBytes, shareDecode, shareEncode } from "./core.mjs";',
-  "const { lex, maxSourceBytes, shareDecode, shareEncode } = " +
-  await inlineModule("core.mjs", ["lex", "maxSourceBytes", "shareDecode", "shareEncode"]) + ";\n" +
+ide = replace(ide, 'import { lex, maxSourceBytes, shareDecode, shareEncode, readProject } from "./core.mjs";',
+  "const { lex, maxSourceBytes, shareDecode, shareEncode, readProject } = " +
+  await inlineModule("core.mjs", ["lex", "maxSourceBytes", "shareDecode", "shareEncode", "readProject"]) + ";\n" +
   "const embeddedExamples = " + json(embeddedExamples) + ";\n" +
   "const workerCode = " + json(runner) + ";\n" +
   'const workerURL = URL.createObjectURL(new Blob([workerCode], { type: "text/javascript" }));');
@@ -93,6 +101,9 @@ if (/\b(?:import\.meta|fetch\s*\(|serviceWorker)/u.test(ide) || /^\s*import /m.t
 }
 
 let html = await text("index.html");
+const notice = await readFile(fromRoot("licenses/Marsum-MIT.txt"), "utf8");
+if (notice.includes("--")) throw new Error("Invalid HTML license comment");
+html = replace(html, "<!doctype html>", "<!doctype html>\n<!-- مَرسوم (Marsum)\n" + notice + "-->");
 html = replace(html, '  <link rel="preload" href="./compiler.wasm" as="fetch" type="application/wasm" crossorigin>\n', "");
 html = replace(html, '  <link rel="stylesheet" href="./ide.css">', "  <style>\n" + slashClose(await text("ide.css"), "style") + "  </style>");
 html = replace(html, '  <script type="module" src="./ide.mjs"></script>',

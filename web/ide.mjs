@@ -1,4 +1,4 @@
-import { lex, maxSourceBytes, shareDecode, shareEncode } from "./core.mjs";
+import { lex, maxSourceBytes, shareDecode, shareEncode, readProject } from "./core.mjs";
 
 const get = id => document.getElementById(id);
 const program = get("program");
@@ -13,7 +13,7 @@ const engine = get("engine-status");
 const offline = get("offline");
 const legacyKey = "burhan-ide:workspace:1";
 const workspaceKey = "burhan-ide:workspace:2";
-const names = ["qiyas", "arud", "muadalat", "na7w"];
+const names = ["qiyas", "arud", "muadalat", "na7w", "marsum-demo"];
 const initial = `# أول برنامج بلغة برهان
 اجعل العدد = 5
 اجعل الناتج = العدد * 2
@@ -28,6 +28,7 @@ function visibility(button, pane, show) {
   pane.hidden = !show;
   button.setAttribute("aria-expanded", String(show));
 }
+get("ecosystem-open").addEventListener("click", () => get("ecosystem").showModal());
 const showExplorer = open => visibility(get("explorer-toggle"), explorer, open);
 const showNotebook = open => visibility(get("notebook-toggle"), notebook, open);
 showExplorer(!mobile.matches);
@@ -277,6 +278,40 @@ get("rename-file").addEventListener("submit", event => {
   renderFiles();
   storeWorkspace();
 });
+const projectInput = get("project-input");
+get("project-export").addEventListener("click", () => {
+  try {
+    const payload = JSON.stringify({ format: "burhan-ide-project", version: 1, current,
+      files: files.map(({name, source, mode}) => ({ name, source, mode })) });
+    readProject(payload);
+    const url = URL.createObjectURL(new Blob([payload], { type: "application/json" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "burhan-project.json";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    status.textContent = "نُزّلت مساحة العمل دون المدخلات.";
+  } catch {
+    status.textContent = "تعذّر التصدير: راجع أسماء الملفات وحدّ 32 كيلوبايت للملف.";
+  }
+});
+get("project-import").addEventListener("click", () => projectInput.click());
+projectInput.addEventListener("change", async () => {
+  const selected = projectInput.files[0];
+  projectInput.value = "";
+  if (!selected) return;
+  try {
+    if (selected.size > 5 * 1024 * 1024) throw new Error("مساحة العمل أكبر من الحد.");
+    const project = readProject(new TextDecoder("utf-8", { fatal: true }).decode(await selected.arrayBuffer()));
+    if (!confirm("استبدال مساحة العمل الحالية بالملفات المستوردة؟ نزّل نسخة أولًا إن أردت الاحتفاظ بها.")) return;
+    files = project.files.map(f => makeFile(f.name, f.source, "", f.mode));
+    tabs = [project.current];
+    openFile(project.current);
+    status.textContent = "استُعيدت مساحة العمل دون تشغيل الملفات.";
+  } catch {
+    status.textContent = "تعذّر قراءة ملف مساحة العمل؛ لم يُستبدل أي ملف.";
+  }
+});
 get("save-source").addEventListener("click", () => {
   const url = URL.createObjectURL(new Blob([program.value], { type: "text/plain;charset=utf-8" }));
   const link = document.createElement("a");
@@ -308,7 +343,7 @@ examples.addEventListener("change", async () => {
     if (!response.ok) throw new Error("المثال غير متاح.");
     const text = await response.text();
     if (examples.value !== sample) return;
-    if (!files.some(file => file.name === name) && !addFile(name, text, samples[sample], "app")) return;
+    if (!files.some(file => file.name === name) && !addFile(name, text, samples[sample] ?? "", "app")) return;
     openFile(name, true);
   } catch {
     status.textContent = "تعذّر تحميل المثال.";
@@ -360,6 +395,7 @@ function idle(message) {
   pending = null;
   engine.textContent = message;
   run.disabled = false;
+  get("check").disabled = false;
   cancel.hidden = true;
 }
 function stop(text, isError = true) {
@@ -373,7 +409,7 @@ function startRun() {
   clearTimeout(timer);
   engine.textContent = "جارٍ تنفيذ البرنامج…";
   worker.postMessage(pending);
-  timer = setTimeout(() => stop("توقّف البرنامج لأنه استغرق وقتًا طويلًا."), 20000);
+  timer = setTimeout(() => stop("توقّف البرنامج لأنه استغرق وقتًا طويلًا."), pending.backend === "sovereign" ? 60000 : 20000);
 }
 function startWorker() {
   try {
@@ -405,19 +441,26 @@ function startWorker() {
     stop("تعذّر تشغيل مترجم برهان في هذا المتصفح.");
   }
 }
-run.addEventListener("click", () => {
+function runProgram(check = false) {
   showConsole("output");
   clearDownload();
   if (new TextEncoder().encode(program.value).length > maxSourceBytes) {
     write("حجم الشيفرة يتجاوز 32 كيلوبايت.", true);
     return;
   }
-  if (new TextEncoder().encode(input.value).length > 128 * 1024) {
+  if (!check && new TextEncoder().encode(input.value).length > 128 * 1024) {
     write("حجم المدخلات يتجاوز 128 كيلوبايت.", true);
     return;
   }
-  pending = { type: "run", source: program.value, input: input.value, mode: mode.value };
+  const dependencies = files.filter(file => file.name !== current).map(file => [file.name, file.source]);
+  if (dependencies.reduce((size, [, text]) => size + new TextEncoder().encode(text).length, 0) > 768 * 1024) {
+    write("حجم ملفات مساحة العمل يتجاوز 768 كيلوبايت.", true);
+    return;
+  }
+  pending = { type: "run", source: program.value, name: current, files: dependencies,
+    input: check ? "" : input.value, mode: check ? "check" : mode.value, backend: get("backend").value };
   run.disabled = true;
+  get("check").disabled = true;
   cancel.hidden = false;
   write("جارٍ التشغيل…");
   if (ready) startRun();
@@ -425,7 +468,9 @@ run.addEventListener("click", () => {
     engine.textContent = "جارٍ تحميل مترجم برهان…";
     startWorker();
   }
-});
+}
+run.addEventListener("click", () => runProgram());
+get("check").addEventListener("click", () => runProgram(true));
 cancel.addEventListener("click", () => stop("أُوقف التشغيل.", false));
 program.addEventListener("keydown", event => {
   if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {

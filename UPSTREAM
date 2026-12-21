@@ -1,4 +1,16 @@
 https://github.com/LeaderX404/Burhan
 666c61bb12948a9f40f8bfb4b1bc7a6df85dc5a3
 
-apps/na7w.burhan 90dafd8bd8d6388296863ad26b00dbbb9a9212c0
+# compiler.wasm: same Git blob on verified Burhan main (fb2b96e09f5182c64ab42541d88f6c6fda8242af).
+wasm/compiler.wasm 1b12b4a4471d2b0504c1dd528c33b0250f33d0e1
+
+# Dialog source from verified Burhan main.
+apps/na7w.burhan 77cd8deb35fa914226c0ebdc4cf403dd48856ef2
+
+# Marsum: upstream at 5f11031385f319249325a575b9148455bb3ce69a (MIT, see licenses/).
+https://github.com/LeaderX404/Marsum
+مرسوم.burhan da0608e676828a37204fcc6f43aea27a9e180e27
+
+# Sovereign compiler and its matching browser host, both from the same Burhan main.
+wasm/sovereign/seed1.wasm 87c4b1b5022e9fe05cb87c428b909460a31590f0
+wasm/sovereign/browser.mjs c2b668cecf2b334c46b3527b169fae5468672751

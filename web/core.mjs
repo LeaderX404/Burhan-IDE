@@ -47,3 +47,19 @@ export function shareDecode(fragment) {
   }
   return state;
 }
+
+export function readProject(raw) {
+  const parsed = JSON.parse(raw);
+  const validName = name => typeof name === "string" &&
+    /^(?!\.{1,3}\.burhan$)[\p{L}\p{M}\p{N}_ .-]{1,113}\.burhan$/u.test(name);
+  const size = source => new TextEncoder().encode(source).length;
+  if (parsed?.format !== "burhan-ide-project" || parsed.version !== 1 ||
+      !Array.isArray(parsed.files) || !parsed.files.length || parsed.files.length > 24 ||
+      !parsed.files.every(file => file && validName(file.name) && typeof file.source === "string" &&
+        size(file.source) <= maxSourceBytes && ["app", "asm"].includes(file.mode)) ||
+      new Set(parsed.files.map(file => file.name)).size !== parsed.files.length ||
+      !parsed.files.some(file => file.name === parsed.current)) {
+    throw new Error("ملف مساحة العمل غير صالح.");
+  }
+  return { files: parsed.files.map(({ name, source, mode }) => ({ name, source, mode })), current: parsed.current };
+}
