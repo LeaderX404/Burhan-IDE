@@ -1,14 +1,48 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { lex, shareDecode, shareEncode } from "./core.mjs";
+import { shareDecode, shareEncode } from "./core.mjs";
 
-test("highlights Arabic keywords, numbers, text and comments without changing the source", () => {
-  const source = 'اجعل عدد = ١٢\nاطبع "قمر 🌙 # لا تعليق" # تعليق';
-  const tokens = lex(source);
-  assert.equal(tokens.map(([, raw]) => raw).join(""), source);
-  for (const token of [["keyword", "اجعل"], ["number", "١٢"], ["string", '"قمر 🌙 # لا تعليق"'], ["comment", "# تعليق"]]) {
-    assert(tokens.some(item => item[0] === token[0] && item[1] === token[1]), token.join(" "));
+import { readFile } from "node:fs/promises";
+import { runModule } from "../wasm/runtime.mjs";
+import { highlightDocument } from "./highlight.mjs";
+const core = await WebAssembly.compile(await readFile(new URL("./ide-core.wasm", import.meta.url)));
+const plan = request => runModule(core, request);
+
+test("native highlighting preserves source and matches the editor lexer across Unicode and escapes", async () => {
+  const keywords = new Set("دالة أرجع إن وإلا نهاية طالما لكل في توقف تابع اجعل اطبع اطبع_سطر اقرأ و أو ليس حق باطل لاشيء استورد احمل اجمع اطرح قارن اقفز إلى نادِ ارجع إذا تساوى اختلف مقاطعة".split(" "));
+  const oldPattern = /#[^\n]*|"(?:\\[^\n]|[^"\\\n])*"?|[\p{L}\p{M}_][\p{L}\p{M}\p{N}_]*|[0-9٠-٩۰-۹]+(?:[.٫][0-9٠-٩۰-۹]+)?|[=+*/%<>!−:-]/gu;
+  const expected = source => [...source.matchAll(oldPattern)].map(([word]) => [
+    word.startsWith("#") ? "comment" : word.startsWith('"') ? "string" :
+      /^[0-9٠-٩۰-۹]/u.test(word) ? "number" : keywords.has(word) ? "keyword" :
+      /^[=+*/%<>!−:-]$/u.test(word) ? "operator" : "", word,
+  ]).filter(([kind]) => kind);
+  const cases = ['اجعل عدد = ١٢\nاطبع "قمر 🌙 # لا تعليق" # تعليق', 'a𝟙 1.٢ ١٫۲ abc٢ 𐐀 َabc',
+    'اول # تعليق\n"غير مغلق\\\nاطبع "اقتباس \\" داخل نص"\nاجعل', '😀اجعل نتيجة − ٣', ""];
+  const atoms = ['اجعل','اطبع','عدد','1.٢','۰٫٩','"','\\','٣','−','#','\n',' ', '😀', '𝟙','é','؟'];
+  let seed = 23;
+  for (let i = 0; i < 18; i++) {
+    let sample = "";
+    for (let j = 0; j < 30; j++) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      sample += atoms[(seed >>> 12) % atoms.length];
+    }
+    cases.push(sample);
   }
+  for (const source of cases) {
+    const parts = await highlightDocument(source, plan);
+    assert.equal(parts.map(([, text]) => text).join(""), source);
+    assert.deepEqual(parts.filter(([kind]) => kind), expected(source), source);
+  }
+});
+
+test("highlight adapter rejects invalid offsets and caches unchanged lines", async () => {
+  const cache = new Map();
+  let calls = 0;
+  const counted = async request => { calls++; return plan(request); };
+  await highlightDocument("اطبع 1\nاطبع 1", counted, cache);
+  await highlightDocument("اطبع 1\nاطبع 2", counted, cache);
+  assert.equal(calls, 2);
+  await assert.rejects(highlightDocument("اجعل", async () => "keyword 0 99\n"));
 });
 
 test("shares a program and its mode in a Unicode-safe URL fragment", () => {

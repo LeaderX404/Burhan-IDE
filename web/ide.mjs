@@ -1,4 +1,4 @@
-import { lex, maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, maxFiles } from "./core.mjs";
+import { maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, maxFiles } from "./core.mjs";
 
 import { runModule } from "./runtime.mjs";
 import { formatSuite } from "./suite.mjs";
@@ -73,23 +73,64 @@ const samples = {
   na7w: "اضرب 6 في 7",
 };
 
-function render() {
+let highlightWorker;
+let highlightVersion = 0;
+let highlightTimer;
+let highlightBusy = false;
+let highlightPending;
+function showTokens(parts) {
   const fragment = document.createDocumentFragment();
-  for (const [kind, text] of lex(program.value)) {
+  for (const [kind, text] of parts) {
     if (kind) {
       const span = document.createElement("span");
       span.className = `token-${kind}`;
       span.textContent = text;
       fragment.append(span);
-    } else {
-      fragment.append(document.createTextNode(text));
-    }
+    } else fragment.append(document.createTextNode(text));
   }
   fragment.append("\n");
   get("tokens").replaceChildren(fragment);
   get("highlight").hidden = false;
   get("surface").classList.add("highlighted");
-  const lines = program.value.split("\n").length;
+  syncScroll();
+}
+function scheduleTokens() {
+  if (highlightBusy || !highlightPending) return;
+  try {
+    if (!highlightWorker) {
+      highlightWorker = makeWorker();
+      highlightWorker.onmessage = ({ data }) => {
+        highlightBusy = false;
+        if (data.kind === "highlight" && data.version === highlightVersion) showTokens(data.parts);
+        scheduleTokens();
+      };
+      highlightWorker.onerror = () => {
+        highlightWorker?.terminate();
+        highlightWorker = undefined;
+        highlightBusy = false;
+      };
+    }
+    const request = highlightPending;
+    highlightPending = undefined;
+    highlightWorker.postMessage(request);
+    highlightBusy = true;
+  } catch {
+    // Keep the textarea visible when the host cannot start a worker.
+  }
+}
+function render() {
+  const source = program.value;
+  const version = ++highlightVersion;
+  get("highlight").hidden = true;
+  get("surface").classList.remove("highlighted");
+  clearTimeout(highlightTimer);
+  highlightPending = undefined;
+  highlightTimer = setTimeout(() => {
+    if (source.length > 256 * 1024) return;
+    highlightPending = { type: "highlight", version, source };
+    scheduleTokens();
+  }, 40);
+  const lines = source.split("\n").length;
   get("line-numbers").textContent = Array.from({length: lines}, (_, i) => i + 1).join("\n");
   syncScroll();
   updatePosition();
@@ -808,7 +849,7 @@ async function installOffline() {
     const assets = [
       new URL("./", import.meta.url).href,
       ...["index.html", "core.mjs", "ide.mjs", "runner.mjs", "sw.js",
-        "runtime.mjs", "transport.mjs", "linker.mjs", "ide-core.wasm", "text.burhan", "csv.burhan", "money.burhan", "istidlal.burhan",
+        "runtime.mjs", "transport.mjs", "linker.mjs", "highlight.mjs", "ide-core.wasm", "text.burhan", "csv.burhan", "money.burhan", "istidlal.burhan",
         ...Object.keys(samples).map(name => `${name}.burhan`)]
         .map(name => new URL(`./${name}`, import.meta.url).href),
       ...Array.from(document.querySelectorAll('link[rel="stylesheet"]'), link => link.href),

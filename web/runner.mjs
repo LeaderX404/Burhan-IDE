@@ -2,9 +2,19 @@ import { linkProgram, sourceError } from "./linker.mjs";
 import { packTransport } from "./transport.mjs";
 import { runModule } from "./runtime.mjs";
 import { runBrowser } from "./sovereign-browser.mjs";
+import { highlightDocument } from "./highlight.mjs";
 
 let compiler;
 let ideCore;
+async function getIdeCore() {
+  if (!ideCore) {
+    const coreResponse = await fetch(new URL("./ide-core.wasm", import.meta.url));
+    if (!coreResponse.ok) throw new Error("تعذّر تحميل نواة محرّر برهان.");
+    ideCore = await WebAssembly.compile(await coreResponse.arrayBuffer());
+  }
+  return ideCore;
+}
+const highlightCache = new Map();
 let sovereign;
 async function loadSovereign() {
   if (!sovereign) {
@@ -44,13 +54,15 @@ async function loadLibrary(name) {
 self.onmessage = async ({ data }) => {
   let sourceMap = [];
   try {
-    if (data.type === "init") {
+    if (data.type === "highlight") {
+      const pieces = await highlightDocument(data.source,
+        async request => runModule(await getIdeCore(), request), highlightCache);
+      self.postMessage({ kind: "highlight", version: data.version, parts: pieces });
+    } else if (data.type === "init") {
       const response = await fetch(new URL("./compiler.wasm", import.meta.url));
       if (!response.ok) throw new Error("تعذّر تحميل compiler.wasm.");
       compiler = await WebAssembly.compile(await response.arrayBuffer());
-      const coreResponse = await fetch(new URL("./ide-core.wasm", import.meta.url));
-      if (!coreResponse.ok) throw new Error("تعذّر تحميل نواة محرّر برهان.");
-      ideCore = await WebAssembly.compile(await coreResponse.arrayBuffer());
+      await getIdeCore();
       self.postMessage({ kind: "ready" });
     } else if (data.type === "plan-tests") {
       if (!Array.isArray(data.names) || data.names.length > 24 ||

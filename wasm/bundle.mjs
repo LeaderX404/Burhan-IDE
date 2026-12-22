@@ -64,7 +64,7 @@ async function inlineModule(path, exports) {
 }
 
 let runner = await text("runner.mjs");
-for (const [name, exports] of [["linker", ["linkProgram", "sourceError"]], ["transport", ["packTransport"]], ["runtime", ["runModule"]], ["sovereign-browser", ["runBrowser"]]]) {
+for (const [name, exports] of [["linker", ["linkProgram", "sourceError"]], ["transport", ["packTransport"]], ["runtime", ["runModule"]], ["sovereign-browser", ["runBrowser"]], ["highlight", ["highlightDocument"]]]) {
   runner = replace(runner, 'import { ' + exports.join(", ") + ' } from "./' + name + '.mjs";',
     "const { " + exports.join(", ") + " } = " + await inlineModule(name + ".mjs", exports) + ";");
 }
@@ -81,9 +81,9 @@ runner = replaceBlock(runner, '      const response = await fetch(new URL("./com
 runner = replaceBlock(runner, '    const response = await fetch(new URL("./sovereign-seed.wasm", import.meta.url));',
   "    sovereign = new Uint8Array(await response.arrayBuffer());",
   "    sovereign = Uint8Array.from(atob(" + json(sovereignWasm) + "), x => x.charCodeAt(0));");
-runner = replaceBlock(runner, '      const coreResponse = await fetch(new URL("./ide-core.wasm", import.meta.url));',
-  "      ideCore = await WebAssembly.compile(await coreResponse.arrayBuffer());",
-  "      ideCore = await WebAssembly.compile(Uint8Array.from(atob(" + json(ideCoreWasm) + "), x => x.charCodeAt(0)));");
+runner = replaceBlock(runner, '    const coreResponse = await fetch(new URL("./ide-core.wasm", import.meta.url));',
+  "    ideCore = await WebAssembly.compile(await coreResponse.arrayBuffer());",
+  "    ideCore = await WebAssembly.compile(Uint8Array.from(atob(" + json(ideCoreWasm) + "), x => x.charCodeAt(0)));");
 if (/\b(?:import\.meta|fetch\s*\()/u.test(runner)) throw new Error("Offline worker pulled in an external loader.");
 
 let ide = await text("ide.mjs");
@@ -95,9 +95,9 @@ ide = replaceBlock(ide, "async function loadWorkspaceCore() {",
   json(ideCoreWasm) + "), x => x.charCodeAt(0)));\n}");
 ide = replace(ide, 'import { formatSuite } from "./suite.mjs";',
   "const { formatSuite } = " + await inlineModule("suite.mjs", ["formatSuite"]) + ";");
-ide = replace(ide, 'import { lex, maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, maxFiles } from "./core.mjs";',
-  "const { lex, maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, maxFiles } = " +
-  await inlineModule("core.mjs", ["lex", "maxSourceBytes", "shareDecode", "shareEncode", "readProject", "readFolder", "validWorkspacePath", "maxFiles"]) + ";\n" +
+ide = replace(ide, 'import { maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, maxFiles } from "./core.mjs";',
+  "const { maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, maxFiles } = " +
+  await inlineModule("core.mjs", ["maxSourceBytes", "shareDecode", "shareEncode", "readProject", "readFolder", "validWorkspacePath", "maxFiles"]) + ";\n" +
   "const embeddedExamples = " + json(embeddedExamples) + ";\n" +
   "const workerCode = " + json(runner) + ";\n" +
   'const workerURL = URL.createObjectURL(new Blob([workerCode], { type: "text/javascript" }));');
