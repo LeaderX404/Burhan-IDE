@@ -5,6 +5,7 @@ import { runInNewContext } from "node:vm";
 import { formatSuite } from "../web/suite.mjs";
 import { runModule } from "../wasm/runtime.mjs";
 const nativeCore = await WebAssembly.compile(await readFile(new URL("../wasm/ide-core.wasm", import.meta.url)));
+const planWorkspace = input => runModule(nativeCore, input);
 const call = async (...lines) => (await runModule(nativeCore, lines.join("\n"))).trimEnd().split("\n");
 
 test("Burhan core discovers named tests recursively without treating helpers as tests", async () => {
@@ -20,7 +21,7 @@ test("Burhan core separates success, failure and unreported output", async () =>
   const text = "نجح: جمع\n" + "س".repeat(4000) + "\nفشل: ناتج غير متوقع";
   assert.deepEqual(await call("classify-v1","output",text), ["failed","1","1"]);
   const [status, , , ...display] = await call("test-report-v1", "output", text);
-  const report = formatSuite([{status,name:"مثال.burhan",text:display.join("\n")}],1);
+  const {text:report} = await formatSuite([{status,name:"مثال.burhan",text:display.join("\n")}],1,"",planWorkspace);
   assert.match(report, /اقتُطعت بقية المخرجات/);
   assert.match(report, /فشل: ناتج غير متوقع$/u);
   assert.deepEqual(await call("classify-v1","error","نجح: قبل التوقف"), ["failed","1","0"]);
@@ -35,6 +36,19 @@ test("Burhan reports bound retained failure details and preserve code point boun
   assert.equal(long[4], "[اقتُطعت بقية المخرجات]");
   assert.equal(long[5].length, 1000);
   assert.equal(long.length, 6);
+});
+test("native suite report separates failures, timeouts and unknown results with exact notes", async () => {
+  const results = [
+    { status:"passed", name:"اختبار.burhan", text:"نجح: واحد" },
+    { status:"failed", name:"أ/اختبار.burhan", text:"توقف\n@burhan-suite-field@\nنص تشخيص" },
+    { status:"unreported", name:"ب/اختبار.burhan", text:"" },
+  ];
+  const report = await formatSuite(results, 4, "أُوقف تشغيل الاختبارات.", planWorkspace);
+  assert.equal(report.failed,true);
+  assert.equal(report.text, "الاختبارات: 3/4 · نجح 1 · فشل 1 · بلا نتيجة 1\n\nأُوقف تشغيل الاختبارات.\n\n" +
+    "نجح — اختبار.burhan\nنجح: واحد\n\nفشل — أ/اختبار.burhan\nتوقف\n@burhan-suite-field@\nنص تشخيص\n\n" +
+    "لم يعلن نتيجة — ب/اختبار.burhan");
+  assert.equal((await formatSuite([], 1, "", planWorkspace)).failed,false);
 });
 test("Burhan core resolves nested imports and rejects escapes and absolute names", async () => {
   assert.deepEqual(await call("resolve-v1","تطبيق/ملف.burhan","../مشترك/وحدة.burhan"), ["مشترك/وحدة.burhan"]);
@@ -64,10 +78,11 @@ async function harness(cases, intercept) {
   get("backend").value = "legacy";
   const history = [], timers = new Map(), jobs = [];
   let nextId = 0, numWorkers = 0;
+  const track = value => { if (value?.then) jobs.push(value); };
   class Worker {
     constructor() {
       numWorkers++;
-      const self = { postMessage: data => { if (!this.closed) this.onmessage({ data }); } };
+      const self = { postMessage: data => { if (!this.closed) track(this.onmessage({ data })); } };
       runInNewContext(workerCode, { self, TextEncoder, TextDecoder, WebAssembly, Uint8Array, atob });
       this.handler = self.onmessage;
     }
@@ -84,15 +99,15 @@ async function harness(cases, intercept) {
     current: "main.burhan", files: cases,
     program: get("program"), input: get("input"), mode: get("mode"), output: get("output"),
     run: get("run"), cancel: get("cancel"), engine: get("engine"),
-    maxSourceBytes: 32768, formatSuite, TextEncoder,
+    maxSourceBytes: 32768, formatSuite, planWorkspace, TextEncoder,
     setTimeout(fn) { const id = ++nextId; timers.set(id, fn); return id; },
     clearTimeout(id) { timers.delete(id); },
   };
   runInNewContext(editor,global);
   return {
-    get, history, workers: () => numWorkers, click: id => get(id).events.get("click")(),
+    get, history, workers: () => numWorkers, click: id => track(get(id).events.get("click")()),
     async flush() { while (jobs.length) await jobs.shift(); },
-    expire() { assert.equal(timers.size, 1); [...timers.values()][0](); },
+    expire() { assert.equal(timers.size, 1); track([...timers.values()][0]()); },
   };
 }
 const file = (name,source,input="") => ({name,source,input,mode:"app"});

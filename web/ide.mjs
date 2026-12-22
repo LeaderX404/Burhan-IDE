@@ -487,26 +487,37 @@ function dropWorker() {
   worker = null;
   ready = false;
 }
-function stop(text, isError = true) {
-  dropWorker();
-  if (suite?.tests) {
-    const { results, tests } = suite;
-    suite = null;
-    write(formatSuite(results, tests.length, text), isError || results.some(x => x.status === "failed"));
-  } else write(text, isError);
+async function stop(text, isError = true) {
+  const previous = suite;
   suite = null;
+  dropWorker();
+  cancel.hidden = true;
+  if (previous?.tests) {
+    try {
+      const report = await formatSuite(previous.results, previous.tests.length, text, planWorkspace);
+      write(report.text, isError || report.failed);
+    } catch {
+      write(text, isError);
+    }
+  } else write(text, isError);
   idle("يمكنك إعادة التشغيل.");
 }
-function recordTest(result) {
-  const { tests, results } = suite;
+async function recordTest(result) {
+  const active = suite;
+  const { tests, results } = active;
   results.push({ name: pending.name, status: result.status ?? "failed", text: result.text || "" });
-  const failed = results.some(x => x.status === "failed");
-  write(formatSuite(results, tests.length), failed);
-  if (results.length < tests.length) startNextTest();
-  else {
-    suite = null;
-    idle(failed ? "راجع نتائج الاختبارات." : "اكتمل تشغيل الاختبارات.");
+  let report;
+  try {
+    report = await formatSuite(results, tests.length, "", planWorkspace);
+  } catch {
+    if (suite === active) return stop("تعذّر تجهيز تقرير الاختبارات.");
+    return;
   }
+  if (suite !== active) return; // cancellation may occur while Burhan prepares the report.
+  write(report.text, report.failed);
+  if (results.length < tests.length) return startNextTest();
+  suite = null;
+  idle(report.failed ? "راجع نتائج الاختبارات." : "اكتمل تشغيل الاختبارات.");
 }
 function startNextTest() {
   const { tests, results, sources, backend } = suite;
@@ -515,8 +526,7 @@ function startNextTest() {
     files: sources.filter(([name]) => name !== file.name), mode: "app", backend, test: true };
   if (new TextEncoder().encode(file.source).length > maxSourceBytes ||
       new TextEncoder().encode(file.input).length > 128 * 1024) {
-    recordTest({ kind: "error", text: "تجاوز الملف أو مدخلاته حد التشغيل." });
-    return;
+    return recordTest({ kind: "error", text: "تجاوز الملف أو مدخلاته حد التشغيل." });
   }
   if (ready) startRun();
   else {
@@ -553,7 +563,7 @@ function startRun() {
     const text = "توقّف البرنامج لأنه استغرق وقتًا طويلًا.";
     if (!suite?.tests) return stop(text);
     dropWorker();
-    recordTest({ kind: "error", text });
+    return recordTest({ kind: "error", text });
   }, pending.backend === "sovereign" ? 60000 : 20000);
 }
 function startWorker() {
@@ -564,7 +574,7 @@ function startWorker() {
       event.preventDefault();
       if (worker === activeWorker) stop("تعذّر تشغيل مترجم برهان في هذا المتصفح.");
     };
-    worker.onmessage = ({ data }) => {
+    worker.onmessage = async ({ data }) => {
       if (worker !== activeWorker) return;
       clearTimeout(timer);
       if (data.kind === "ready") {
@@ -587,11 +597,18 @@ function startWorker() {
           idle("لا توجد اختبارات.");
           return;
         }
-        write(formatSuite([], suite.tests.length));
-        startNextTest();
-        return;
+        const active = suite;
+        try {
+          const report = await formatSuite([], active.tests.length, "", planWorkspace);
+          if (suite !== active) return;
+          write(report.text);
+        } catch {
+          if (suite === active) return stop("تعذّر تجهيز تقرير الاختبارات.");
+          return;
+        }
+        return startNextTest();
       }
-      if (suite) { recordTest(data); return; }
+      if (suite) return recordTest(data);
       const error = data.kind === "error";
       write(data.text || "انتهى البرنامج بلا مخرجات.", error);
       if (!error && data.wasm instanceof Uint8Array) {

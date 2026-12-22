@@ -2,7 +2,7 @@
 import {readFile, writeFile} from "node:fs/promises";
 import {runModule} from "./runtime.mjs";
 import {packTransport} from "./transport.mjs";
-const pieces = await Promise.all(["highlight", "ide-core"].map(name =>
+const pieces = await Promise.all(["highlight", "suite-report", "ide-core"].map(name =>
   readFile(new URL("../src/" + name + ".burhan", import.meta.url), "utf8")));
 const source = pieces.join("\n");
 const seed = await readFile(new URL("../compiler.wasm", import.meta.url));
