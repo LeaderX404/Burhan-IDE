@@ -110,3 +110,12 @@ test("the remaining responsive rules preserve mobile tabs, gutter, and compact t
   assert.match(await render("mobile-surface"), /minmax\(0, 1fr\) 35px/u);
   assert.match(await render("tiny-layout"), /^@media \(max-width: 440px\)[\s\S]+\.toolbar button \{ padding-inline: 5px; \}/u);
 });
+
+test("Burhan generates the entire stylesheet, including desktop cascade and RTL support", async () => {
+  const stylesheet = await spliceBundle("ui", "@css", "editor-stylesheet", "@css");
+  assert.equal(stylesheet, await readFile(new URL("../web/ide.css", import.meta.url),"utf8"));
+  assert.match(stylesheet,/\.titlebar \{ display: grid;/u);
+  assert.match(stylesheet,/\.activity button\[aria-expanded=true\]/u);
+  assert.match(stylesheet,/direction: rtl; unicode-bidi: plaintext;/u);
+  assert.ok(stylesheet.indexOf("width: 223px;") < stylesheet.indexOf("@media (max-width: 720px)"));
+});

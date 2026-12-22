@@ -36,7 +36,6 @@ for (const [name, path] of mirrors) {
 // Keep the public modular entry points as generated, checkable assets.
 for (const [source, target, components] of [
   ["index.template.html", "index.html", [["theme-color", "@@THEME_COLOR@@"], ["run-mode", "@@RUN_MODE@@"], ["backend", "@@BACKEND@@"], ["toolbar", "@@TOOLBAR@@"], ["activity-bar", "@@ACTIVITY_BAR@@"], ["example-options", "@@EXAMPLE_OPTIONS@@"], ["dialog-examples", "@@DIALOG_EXAMPLES@@"], ["local-tools", "@@LOCAL_TOOLS@@"], ["mobile-query", "@@MOBILE_QUERY@@"]]],
-  ["ide.template.css", "ide.css", [["palette", "@@UI_PALETTE@@"], ["syntax-colors", "@@TOKEN_PALETTE@@"], ["control-rules", "@@CONTROL_RULES@@"], ["mobile-layout", "@@MOBILE_LAYOUT@@"], ["mobile-panels", "@@MOBILE_PANELS@@"], ["mobile-surface", "@@MOBILE_SURFACE@@"], ["tiny-layout", "@@TINY_LAYOUT@@"]]],
 ]) {
   let contents = await readFile(fromRoot("src/ui/" + source), "utf8");
   for (const [section, anchor] of components) {
@@ -46,6 +45,11 @@ for (const [source, target, components] of [
     if (contents !== await text(target)) throw new Error("Stale generated UI asset: " + target);
   } else await writeFile(url(target), contents);
 }
+const styleAnchor = "@@EDITOR_STYLESHEET@@";
+const stylesheet = await spliceBundle("ui", styleAnchor, "editor-stylesheet", styleAnchor);
+if (checking) {
+  if (stylesheet !== await text("ide.css")) throw new Error("Stale generated UI asset: ide.css");
+} else await writeFile(url("ide.css"), stylesheet);
 const load = names => Promise.all(names.map(async name => [name, await text(name + ".burhan")]));
 const data = Object.fromEntries((await load(libraries)).map(([name, value]) => [name + ".burhan", value]));
 const embeddedExamples = Object.fromEntries(await load(examples));

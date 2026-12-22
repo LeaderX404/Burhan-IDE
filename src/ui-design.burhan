@@ -225,7 +225,25 @@
     أرجع "@media " + استعلام_الهاتف() + " { " + أنماط_منظمة(قاعدة) + " }"
 نهاية
 
+دالة إطار_المحرر()
+    أرجع أنماط_منظمة([
+        [".workspace"، [["display"، "grid"]، ["grid-template-rows"، "39px minmax(0, 1fr) 25px"]، ["min-height"، "380px"]، ["height"، "100vh"]، ["height"، "100dvh"]]]،
+        [".titlebar"، [["display"، "grid"]، ["grid-template-columns"، "1fr minmax(0, 2fr) 1fr"]، ["align-items"، "center"]، ["padding"، "0 11px"]، ["gap"، "12px"]، ["background"، "var(--title)"]، ["border-bottom"، "1px solid var(--line)"]]]،
+        [".brand, .toolbar"، [["display"، "flex"]، ["align-items"، "center"]، ["gap"، "8px"]، ["white-space"، "nowrap"]]]،
+        [".brand"، [["color"، "#e1e1e1"]]]،
+        [".brand-mark"، [["display"، "grid"]، ["place-items"، "center"]، ["width"، "21px"]، ["height"، "21px"]، ["color"، "#80c3ff"]، ["border"، "1px solid #385e7e"]، ["border-radius"، "4px"]، ["font-size"، "17px"]، ["line-height"، "1"]]]،
+        [".titlepath"، [["color"، "var(--muted)"]، ["text-align"، "center"]، ["overflow"، "hidden"]، ["text-overflow"، "ellipsis"]، ["white-space"، "nowrap"]، ["font-size"، "12px"]]]،
+        [".toolbar button"، [["display"، "inline-flex"]، ["gap"، "6px"]، ["align-items"، "center"]، ["padding"، "2px 9px"]]]،
+        [".toolbar .run"، [["color"، "#e0f2d6"]، ["background"، "#234023"]]]،
+        [".toolbar .run:hover"، [["background"، "#31532d"]]]،
+        [".toolbar .run svg"، [["color"، "#a6d894"]، ["height"، "14px"]]]
+    ])
+نهاية
+
 دالة جزء_واجهة(اسم)
+    إن اسم == "editor-stylesheet"
+        أرجع ورقة_المحرر()
+    نهاية
     إن اسم == "dialog-examples"
         أرجع أمثلة_الحوار()
     نهاية
@@ -258,6 +276,9 @@
     نهاية
     إن اسم == "mobile-query"
         أرجع استعلام_الهاتف()
+    نهاية
+    إن اسم == "desktop-chrome"
+        أرجع إطار_المحرر()
     نهاية
     إن اسم == "control-rules"
         أرجع أنماط_منظمة(قواعد_التحكم())
