@@ -89,7 +89,7 @@
             <button id="preview-output" type="button" hidden>عاين الناتج كصفحة HTML</button>
             <a id="download-wasm" download="program.wasm" hidden>نزّل program.wasm</a>
           </div>
-          <section id="problems-pane" class="console-body" dir="rtl" aria-label="مشكلات الترجمة" hidden><p id="problems-status" role="status" tabindex="0">لا توجد مشكلات ترجمة معروفة. اضغط «تحقّق» لفحص الملف.</p><ul id="problems-list" aria-label="أخطاء المترجم"></ul></section>
+          <section id="problems-pane" class="console-body" dir="rtl" aria-label="مشكلات الترجمة" hidden><p id="problems-status" role="status" tabindex="0">لا توجد مشكلات ترجمة معروفة. اضغط «تحقّق» لفحص الملف.</p><div role="group" aria-label="التنقل بين المشكلات"><button id="problem-previous" type="button" aria-keyshortcuts="Shift+F8" disabled>المشكلة السابقة</button><button id="problem-next" type="button" aria-keyshortcuts="F8" disabled>المشكلة التالية</button></div><ul id="problems-list" aria-label="أخطاء المترجم"></ul></section>
           <div id="input-pane" class="console-body" dir="rtl" hidden>
             <label for="input">كل مدخل في سطر</label><textarea id="input" dir="auto" rows="3" spellcheck="false"></textarea>
           </div>

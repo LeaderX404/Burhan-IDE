@@ -298,6 +298,11 @@ paletteQuery.addEventListener("keydown", event => {
 document.addEventListener("keydown", event => {
   if (event.isComposing || event.altKey || event.defaultPrevented || event.repeat) return;
   if (document.querySelector("dialog[open]:not(#quick-palette)")) return;
+  if (event.key === "F8" && !event.ctrlKey && !event.metaKey && !palette.open) {
+    event.preventDefault();
+    stepProblem(event.shiftKey ? -1 : 1);
+    return;
+  }
   if ((event.ctrlKey || event.metaKey) &&
       ((!event.shiftKey && event.key.toLowerCase() === "g") || (event.shiftKey && event.key.toLowerCase() === "o"))) {
     event.preventDefault();
@@ -1083,6 +1088,7 @@ let jumpTarget;
 let runWorkspace;
 const problems = new Map();
 const renderedProblems = new Map();
+let lastProblemJump;
 function problemKey(problem) {
   return JSON.stringify([problem.target?.name || problem.entry, problem.target?.line || 0,
     problem.backend, problem.text]);
@@ -1142,12 +1148,49 @@ function refreshProblems() {
   }
   const count = get("problems-count");
   const status = get("problems-status");
+  const canJump = [...all.values()].some(issue => diagnosticFile(issue.target));
+  get("problem-previous").disabled = get("problem-next").disabled = !canJump;
   count.hidden = !all.size;
   if (count.textContent !== String(all.size)) count.textContent = String(all.size);
   const report = all.size ? "أخطاء ترجمة معروفة: " + all.size :
     "لا توجد مشكلات ترجمة معروفة. اضغط «تحقّق» لفحص الملف.";
   if (status.textContent !== report) status.textContent = report;
+  return all;
 }
+
+function stepProblem(direction) {
+  const active = refreshProblems();
+  // Match the order in the pane, and ignore messages without a valid location.
+  const candidates = [...renderedProblems.keys()].filter(key => diagnosticFile(active.get(key)?.target));
+  if (!candidates.length) {
+    showConsole("problems");
+    const status = get("problems-status");
+    if (active.size) status.textContent = "لا توجد مشكلات لها موضع يمكن الانتقال إليه.";
+    status.focus();
+    return;
+  }
+  const previous = lastProblemJump && lastProblemJump.file === current &&
+    lastProblemJump.start === program.selectionStart && lastProblemJump.end === program.selectionEnd
+    ? candidates.indexOf(lastProblemJump.key) : -1;
+  let next;
+  if (previous >= 0) {
+    next = candidates[(previous + direction + candidates.length) % candidates.length];
+  } else {
+    const caretLine = program.value.slice(0, program.selectionStart).split("\n").length;
+    const ordered = direction > 0 ? candidates : candidates.slice().reverse();
+    next = ordered.find(key => {
+      const target = active.get(key).target;
+      return target.name === current && direction * (target.line - caretLine) >= 0;
+    }) || ordered[0];
+  }
+  const target = active.get(next).target;
+  if (!diagnosticFile(target)) return;
+  if (mobile.matches) { showExplorer(false); showNotebook(false); showSearch(false); }
+  jumpToDiagnostic(target);
+  lastProblemJump = { key: next, file: current, start: program.selectionStart, end: program.selectionEnd };
+}
+get("problem-previous").addEventListener("click", () => stepProblem(-1));
+get("problem-next").addEventListener("click", () => stepProblem(1));
 
 function diagnosticFile(target) {
   if (!target?.file || target.workspace !== files || !files.includes(target.file) ||

@@ -21,6 +21,13 @@ const core = await WebAssembly.compile(await readFile(new URL("../wasm/ide-core.
 const planWorkspace = input => runEditorCore(core, input);
 const linkProgram = (source, loader, files, entry) => link(source, loader, files, entry, input => runEditorCore(core, input));
 
+test("each editor exposes accessible previous and next problem controls with shortcuts", async () => {
+  for (const path of ["web/index.html", "web/Burhan-Editor.html", "Burhan-Editor.html", "index.html"]) {
+    const page = await read(path);
+    assert.match(page, /<button id="problem-previous" type="button" aria-keyshortcuts="Shift\+F8" disabled>/u, path);
+    assert.match(page, /<button id="problem-next" type="button" aria-keyshortcuts="F8" disabled>/u, path);
+  }
+});
 
 test("links workspace modules and culls duplicate dependencies before compiling", async () => {
   const files = new Map([

@@ -352,6 +352,10 @@
                                 ["text"، "\n          "]،
                                 ["element"، "section"، [["id"، "problems-pane"]، ["class"، "console-body"]، ["dir"، "rtl"]، ["aria-label"، "مشكلات الترجمة"]، ["hidden"]]، [
                                     ["element"، "p"، [["id"، "problems-status"]، ["role"، "status"]، ["tabindex"، "0"]]، [["text"، "لا توجد مشكلات ترجمة معروفة. اضغط «تحقّق» لفحص الملف."]]]،
+                                    ["element"، "div"، [["role"، "group"]، ["aria-label"، "التنقل بين المشكلات"]]، [
+                                        ["element"، "button"، [["id"، "problem-previous"]، ["type"، "button"]، ["aria-keyshortcuts"، "Shift+F8"]، ["disabled"]]، [["text"، "المشكلة السابقة"]]]،
+                                        ["element"، "button"، [["id"، "problem-next"]، ["type"، "button"]، ["aria-keyshortcuts"، "F8"]، ["disabled"]]، [["text"، "المشكلة التالية"]]]
+                                    ]]،
                                     ["element"، "ul"، [["id"، "problems-list"]، ["aria-label"، "أخطاء المترجم"]]، []]
                                 ]]،
                                 ["text"، "\n          "]،
