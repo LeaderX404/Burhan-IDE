@@ -237,12 +237,27 @@
     ])
 نهاية
 
+دالة مظهر_المعاينة()
+    أرجع أنماط_منظمة([
+        ["#artifact-preview"، [["width"، "min(79rem, calc(100vw - 1rem))"]، ["max-height"، "94dvh"]، ["overflow"، "auto"]، ["background"، "#202b3b"]، ["color"، "#edf4ff"]، ["border"، "1px solid #536c87"]، ["border-radius"، "12px"]، ["padding"، "clamp(.65rem, 2vw, 1.1rem)"]]]،
+        ["#artifact-preview::backdrop"، [["background"، "#070f1acf"]]]،
+        [".preview-heading, .preview-controls"، [["display"، "flex"]، ["flex-wrap"، "wrap"]، ["gap"، ".45rem"]، ["align-items"، "center"]]]،
+        [".preview-heading"، [["justify-content"، "space-between"]]]،
+        [".preview-policy, #preview-status"، [["color"، "#c4d5e7"]، ["margin-block"، ".5rem"]]]،
+        [".preview-controls button, .preview-heading button"، [["background"، "#304760"]، ["border"، "1px solid #567492"]، ["min-height"، "2rem"]]]،
+        ["#preview-entry"، [["max-width"، "100%"]، ["min-height"، "2rem"]]]،
+        [".preview-stage"، [["display"، "grid"]، ["justify-items"، "center"]، ["direction"، "ltr"]]]،
+        ["#preview-frame"، [["width"، "100%"]، ["height"، "min(65dvh, 46rem)"]، ["border"، "0"]، ["border-radius"، "7px"]، ["background"، "#fff"]]]،
+        ["#preview-frame[data-mobile]"، [["width"، "min(100%, 390px)"]]]
+    ])
+نهاية
+
 دالة ورقة_المحرر()
     اجعل مجموعات = [
         جذر_الواجهة()، إعادة_ضبط()، أنماط_منظمة(قواعد_التحكم())، إطار_المحرر()، ""،
         مستكشف_الملفات()، ""، سطح_المحرر()، ألوان_التلوين()، ""، لوحة_المخرجات()، ""،
         دفتر_الحوار()، ""، تخطيط_الهاتف()، مواضع_اللوحات()، لوحات_الهاتف()، اتجاه_المحرر()،
-        سطح_الهاتف()، ""، حوار_المنظومة()، مظهر_الدليل()، مظهر_الأوامر()، مظهر_بحث_المشروع()، ""، شريط_ضيق_جدًا()، ""
+        سطح_الهاتف()، ""، حوار_المنظومة()، مظهر_الدليل()، مظهر_الأوامر()، مظهر_بحث_المشروع()، مظهر_المعاينة()، ""، شريط_ضيق_جدًا()، ""
     ]
     أرجع صل(مجموعات، "\n")
 نهاية

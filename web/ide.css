@@ -217,6 +217,16 @@ svg:not(.symbols) { height: 17px; width: 17px; fill: none; stroke: currentColor;
 #project-search-results button > span { display: block; }
 .search-path { color: #a6d4ff; font-size: .78rem; }
 #project-search-results mark { background: #e3b76a; color: #191919; }
+#artifact-preview { width: min(79rem, calc(100vw - 1rem)); max-height: 94dvh; overflow: auto; background: #202b3b; color: #edf4ff; border: 1px solid #536c87; border-radius: 12px; padding: clamp(.65rem, 2vw, 1.1rem); }
+#artifact-preview::backdrop { background: #070f1acf; }
+.preview-heading, .preview-controls { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; }
+.preview-heading { justify-content: space-between; }
+.preview-policy, #preview-status { color: #c4d5e7; margin-block: .5rem; }
+.preview-controls button, .preview-heading button { background: #304760; border: 1px solid #567492; min-height: 2rem; }
+#preview-entry { max-width: 100%; min-height: 2rem; }
+.preview-stage { display: grid; justify-items: center; direction: ltr; }
+#preview-frame { width: 100%; height: min(65dvh, 46rem); border: 0; border-radius: 7px; background: #fff; }
+#preview-frame[data-mobile] { width: min(100%, 390px); }
 
 @media (max-width: 440px) {
   .titlebar { grid-template-columns: auto minmax(0, 1fr) auto; }

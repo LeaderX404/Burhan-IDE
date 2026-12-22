@@ -126,6 +126,8 @@ ide = await replace(ide, 'import { runEditorCore } from "./sovereign-browser.mjs
 ide = await replaceBlock(ide, "async function loadWorkspaceCore() {",
   "  return WebAssembly.compile(await response.arrayBuffer());\n}",
   "async function loadWorkspaceCore() {\n  return WebAssembly.compile(Uint8Array.from(atob(embeddedCoreWasm), x => x.charCodeAt(0)));\n}");
+ide = await replace(ide, 'import { indexPreviewFiles, buildStaticPreview } from "./preview.mjs";',
+  "const { indexPreviewFiles, buildStaticPreview } = " + await inlineModule("preview.mjs", ["indexPreviewFiles", "buildStaticPreview"]) + ";");
 ide = await replace(ide, 'import { formatSuite } from "./suite.mjs";',
   "const { formatSuite } = " + await inlineModule("suite.mjs", ["formatSuite"]) + ";");
 ide = await replace(ide, 'import { maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, nextFilename, planTabClose, planStoredNavigation, maxFiles } from "./core.mjs";',

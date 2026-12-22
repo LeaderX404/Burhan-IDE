@@ -295,6 +295,16 @@ svg:not(.symbols) { height: 17px; width: 17px; fill: none; stroke: currentColor;
 #project-search-results button > span { display: block; }
 .search-path { color: #a6d4ff; font-size: .78rem; }
 #project-search-results mark { background: #e3b76a; color: #191919; }
+#artifact-preview { width: min(79rem, calc(100vw - 1rem)); max-height: 94dvh; overflow: auto; background: #202b3b; color: #edf4ff; border: 1px solid #536c87; border-radius: 12px; padding: clamp(.65rem, 2vw, 1.1rem); }
+#artifact-preview::backdrop { background: #070f1acf; }
+.preview-heading, .preview-controls { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; }
+.preview-heading { justify-content: space-between; }
+.preview-policy, #preview-status { color: #c4d5e7; margin-block: .5rem; }
+.preview-controls button, .preview-heading button { background: #304760; border: 1px solid #567492; min-height: 2rem; }
+#preview-entry { max-width: 100%; min-height: 2rem; }
+.preview-stage { display: grid; justify-items: center; direction: ltr; }
+#preview-frame { width: 100%; height: min(65dvh, 46rem); border: 0; border-radius: 7px; background: #fff; }
+#preview-frame[data-mobile] { width: min(100%, 390px); }
 
 @media (max-width: 440px) {
   .titlebar { grid-template-columns: auto minmax(0, 1fr) auto; }
@@ -314,6 +324,7 @@ svg:not(.symbols) { height: 17px; width: 17px; fill: none; stroke: currentColor;
     <symbol id="i-open" viewBox="0 0 24 24"><path d="M3 19V5h7l2 3h9v11H3zm0 0 3-7h15"/></symbol>
     <symbol id="i-panel" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 14h18"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><path d="M15 9a6 6 0 1 1-12 0 6 6 0 0 1 12 0Zm-1 5 6 6"/></symbol>
+    <symbol id="i-preview" viewBox="0 0 24 24"><path d="M3 4h18v15H3zM3 8h18m-10 3-3 3 3 3m2-6 3 3-3 3"/></symbol>
     <symbol id="i-guide" viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h7m-7 4h8m-4 4h5m-2-2 2 2-2 2"/></symbol>
   </svg>
   <main class="workspace" dir="ltr" data-mobile-query="(max-width: 720px)">
@@ -332,6 +343,7 @@ svg:not(.symbols) { height: 17px; width: 17px; fill: none; stroke: currentColor;
         <button id="explorer-toggle" type="button" aria-label="مستكشف الملفات" title="مستكشف الملفات" aria-controls="explorer" aria-expanded="true"><svg><use href="#i-files"/></svg></button>
         <button id="search-toggle" type="button" aria-label="البحث في المشروع" title="البحث في المشروع" aria-controls="project-search" aria-expanded="false"><svg><use href="#i-search"/></svg></button>
         <button id="notebook-toggle" type="button" aria-label="دفتر برهان" title="دفتر برهان" aria-controls="notebook-panel" aria-expanded="false"><svg><use href="#i-book"/></svg></button>
+        <button id="preview-open" type="button" aria-label="معاينة المشروع" title="معاينة المشروع" aria-haspopup="dialog" aria-controls="artifact-preview"><svg><use href="#i-preview"/></svg></button>
         <button id="guide-open" type="button" aria-label="دليل المحرّر المرئي" title="دليل المحرّر المرئي" aria-haspopup="dialog" aria-controls="workspace-guide"><svg><use href="#i-guide"/></svg></button>
         <button id="output-toggle" type="button" aria-label="لوحة التشغيل" title="لوحة التشغيل" aria-controls="console" aria-expanded="true"><svg><use href="#i-panel"/></svg></button>
       </nav>
@@ -380,6 +392,7 @@ svg:not(.symbols) { height: 17px; width: 17px; fill: none; stroke: currentColor;
             <pre id="output" class="output" dir="auto" tabindex="0" aria-live="polite">لا توجد مخرجات. شغّل الملف لعرض النتيجة.</pre>
             <button id="diagnostic-jump" type="button" hidden>انتقل إلى سطر الخطأ</button>
             <nav id="suite-diagnostic-jumps" aria-label="مواضع أخطاء الاختبارات" hidden></nav>
+            <button id="preview-output" type="button" hidden>عاين الناتج كصفحة HTML</button>
             <a id="download-wasm" download="program.wasm" hidden>نزّل program.wasm</a>
           </div>
           <section id="problems-pane" class="console-body" dir="rtl" aria-label="مشكلات الترجمة" hidden><p id="problems-status" role="status" tabindex="0">لا توجد مشكلات ترجمة معروفة. اضغط «تحقّق» لفحص الملف.</p><ul id="problems-list" aria-label="أخطاء المترجم"></ul></section>
@@ -458,7 +471,7 @@ svg:not(.symbols) { height: 17px; width: 17px; fill: none; stroke: currentColor;
       <div><span id="position">Ln 1, Col 1</span><span>UTF-8</span><span>Burhan</span><span id="offline" role="status" dir="rtl">تهيئة العمل بلا إنترنت…</span></div>
     </footer>
   </main>
-  <dialog id="quick-palette" dir="rtl" aria-labelledby="palette-title"><h2 id="palette-title">الفتح السريع</h2><div class="palette-tabs" role="group" aria-label="نوع البحث"><button id="palette-files" type="button" aria-pressed="true">الملفات</button><button id="palette-commands" type="button" aria-pressed="false">الأوامر</button><form method="dialog"><button type="submit">إغلاق</button></form></div><input id="palette-query" autofocus type="search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="palette-results" aria-label="بحث في الملفات أو الأوامر"><div id="palette-results" role="listbox" aria-label="النتائج"></div><p id="palette-status" role="status"></p><p class="palette-tips">↑ ↓ للتنقّل · Enter للاختيار · Esc للإغلاق</p><template id="palette-registry"><span data-command="run" data-terms="تشغيل Run Ctrl+Enter">شغّل الملف</span><span data-command="check" data-terms="ترجمة Check Diagnostics LSP">تحقّق من الملف دون تشغيل</span><span data-command="test-project" data-terms="اختبارات Test">اختبر المشروع</span><span data-command="outline-open" data-terms="رموز Outline Symbols">افتح فهرس دوال الملف</span><span data-command="open-folder" data-terms="ملفات Open Folder">افتح مجلد مشروع</span><span data-command="search-toggle" data-terms="بحث Search Find Ctrl Shift F">ابحث في ملفات المشروع</span><span data-command="show-output" data-terms="المخرجات Output">افتح لوحة النتائج</span><span data-command="show-problems" data-terms="أخطاء الترجمة Problems Diagnostics">افتح لوحة المشكلات</span><span data-command="nasaq-preview" data-terms="تنسيق Format Nasaq">عاين تنسيق نَسَق</span><span data-command="nasaq-lint" data-terms="تدقيق Lint Nasaq">دقّق الملف بنَسَق</span><span data-command="ecosystem-open" data-terms="موصلات Extensions Nasij LSP DAP Hazm">استكشف موصّلات منظومة برهان</span><span data-command="guide-open" data-terms="مساعدة Guide Help">افتح الدليل المرئي</span></template></dialog><dialog id="workspace-guide" dir="rtl" aria-labelledby="guide-title" aria-describedby="guide-lead"><div class="guide-header"><div><p class="guide-eyebrow">مساحة عمل برهان</p><h2 id="guide-title">من المشروع إلى النتيجة</h2></div><form method="dialog"><button autofocus class="guide-close">إغلاق</button></form></div><p id="guide-lead">ثلاث خطوات توضّح أين تبدأ، وأين تراجع الشيفرة، وأين تجد ما حدث.</p><ol class="guide-flow" aria-label="خطوات العمل"><li class="guide-stage" data-guide-stage="files"><span class="guide-number" aria-hidden="true">١</span><h3>جهّز المشروع</h3><p>افتح مجلدًا أو ابدأ من ملف. في المستكشف ستجد الأمثلة وفهرس الدوال.</p><button type="button" id="guide-files">أرني المستكشف</button></li><li class="guide-stage" data-guide-stage="editor"><span class="guide-number" aria-hidden="true">٢</span><h3>اكتب وراجع</h3><p>حرّر الشيفرة في التبويب المفتوح. أدوات نَسَق في «خيارات» للتنسيق والتدقيق.</p><button type="button" id="guide-editor">ارجع إلى المحرّر</button></li><li class="guide-stage" data-guide-stage="results"><span class="guide-number" aria-hidden="true">٣</span><h3>افحص واقرأ النتيجة</h3><p>«تحقّق» يترجم دون تشغيل. «اختبر المشروع» يعرض نتائج ملفات الاختبار في اللوحة السفلية.</p><button type="button" id="guide-results">أرني لوحة النتائج</button></li></ol><aside class="guide-feedback" aria-label="ماذا تفعل عند خطأ الترجمة"><strong>عند خطأ الترجمة</strong><p>اقرأ التشخيص في النتائج<span aria-hidden="true" class="guide-inline-arrow"> ← </span><span class="guide-next">ثم افتح موضعه في الشيفرة.</span></p></aside><div class="guide-footer"><p>أزرار الدليل تفتح اللوحات فقط؛ لا تشغّل الشيفرة ولا تغيّر مسودتك.</p><button id="guide-ecosystem" type="button">استكشف منظومة برهان</button></div></dialog>
+  <dialog id="quick-palette" dir="rtl" aria-labelledby="palette-title"><h2 id="palette-title">الفتح السريع</h2><div class="palette-tabs" role="group" aria-label="نوع البحث"><button id="palette-files" type="button" aria-pressed="true">الملفات</button><button id="palette-commands" type="button" aria-pressed="false">الأوامر</button><form method="dialog"><button type="submit">إغلاق</button></form></div><input id="palette-query" autofocus type="search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="palette-results" aria-label="بحث في الملفات أو الأوامر"><div id="palette-results" role="listbox" aria-label="النتائج"></div><p id="palette-status" role="status"></p><p class="palette-tips">↑ ↓ للتنقّل · Enter للاختيار · Esc للإغلاق</p><template id="palette-registry"><span data-command="run" data-terms="تشغيل Run Ctrl+Enter">شغّل الملف</span><span data-command="check" data-terms="ترجمة Check Diagnostics LSP">تحقّق من الملف دون تشغيل</span><span data-command="test-project" data-terms="اختبارات Test">اختبر المشروع</span><span data-command="outline-open" data-terms="رموز Outline Symbols">افتح فهرس دوال الملف</span><span data-command="open-folder" data-terms="ملفات Open Folder">افتح مجلد مشروع</span><span data-command="search-toggle" data-terms="بحث Search Find Ctrl Shift F">ابحث في ملفات المشروع</span><span data-command="show-output" data-terms="المخرجات Output">افتح لوحة النتائج</span><span data-command="preview-open" data-terms="معاينة Preview HTML تصدير ناتج">افتح معاينة المشروع المعزولة</span><span data-command="show-problems" data-terms="أخطاء الترجمة Problems Diagnostics">افتح لوحة المشكلات</span><span data-command="nasaq-preview" data-terms="تنسيق Format Nasaq">عاين تنسيق نَسَق</span><span data-command="nasaq-lint" data-terms="تدقيق Lint Nasaq">دقّق الملف بنَسَق</span><span data-command="ecosystem-open" data-terms="موصلات Extensions Nasij LSP DAP Hazm">استكشف موصّلات منظومة برهان</span><span data-command="guide-open" data-terms="مساعدة Guide Help">افتح الدليل المرئي</span></template></dialog><dialog id="artifact-preview" dir="rtl" aria-labelledby="artifact-preview-title"><header class="preview-heading"><h2 id="artifact-preview-title">معاينة المشروع</h2><form method="dialog"><button type="submit">إغلاق</button></form></header><p class="preview-policy">معاينة للعرض فقط: لا سكربتات ولا طلبات شبكة ولا إرسال للنماذج. التطبيقات التي تحتاج تشغيلًا أو خادمًا لا تعمل هنا.</p><div class="preview-controls"><button id="preview-choose-files" type="button" autofocus>اختر ملفات الناتج</button><button id="preview-choose-folder" type="button">اختر مجلد الناتج</button><input id="preview-files" type="file" multiple hidden><input id="preview-folder" type="file" webkitdirectory multiple hidden><select id="preview-entry" aria-label="ملف الدخول" hidden></select><button id="preview-render" type="button" disabled>اعرض</button><button id="preview-mobile" type="button" aria-pressed="false">عرض الهاتف</button></div><p id="preview-status" role="status"></p><div class="preview-stage"><iframe id="preview-frame" title="عرض الناتج داخل إطار معزول" sandbox="" referrerpolicy="no-referrer" hidden></iframe></div></dialog><dialog id="workspace-guide" dir="rtl" aria-labelledby="guide-title" aria-describedby="guide-lead"><div class="guide-header"><div><p class="guide-eyebrow">مساحة عمل برهان</p><h2 id="guide-title">من المشروع إلى النتيجة</h2></div><form method="dialog"><button autofocus class="guide-close">إغلاق</button></form></div><p id="guide-lead">ثلاث خطوات توضّح أين تبدأ، وأين تراجع الشيفرة، وأين تجد ما حدث.</p><ol class="guide-flow" aria-label="خطوات العمل"><li class="guide-stage" data-guide-stage="files"><span class="guide-number" aria-hidden="true">١</span><h3>جهّز المشروع</h3><p>افتح مجلدًا أو ابدأ من ملف. في المستكشف ستجد الأمثلة وفهرس الدوال.</p><button type="button" id="guide-files">أرني المستكشف</button></li><li class="guide-stage" data-guide-stage="editor"><span class="guide-number" aria-hidden="true">٢</span><h3>اكتب وراجع</h3><p>حرّر الشيفرة في التبويب المفتوح. أدوات نَسَق في «خيارات» للتنسيق والتدقيق.</p><button type="button" id="guide-editor">ارجع إلى المحرّر</button></li><li class="guide-stage" data-guide-stage="results"><span class="guide-number" aria-hidden="true">٣</span><h3>افحص واقرأ النتيجة</h3><p>«تحقّق» يترجم دون تشغيل. «اختبر المشروع» يعرض نتائج ملفات الاختبار في اللوحة السفلية.</p><button type="button" id="guide-results">أرني لوحة النتائج</button></li></ol><aside class="guide-feedback" aria-label="ماذا تفعل عند خطأ الترجمة"><strong>عند خطأ الترجمة</strong><p>اقرأ التشخيص في النتائج<span aria-hidden="true" class="guide-inline-arrow"> ← </span><span class="guide-next">ثم افتح موضعه في الشيفرة.</span></p></aside><div class="guide-footer"><p>أزرار الدليل تفتح اللوحات فقط؛ لا تشغّل الشيفرة ولا تغيّر مسودتك.</p><button id="guide-ecosystem" type="button">استكشف منظومة برهان</button></div></dialog>
   <dialog id="ecosystem" dir="rtl" aria-labelledby="ecosystem-title">
     <h2 id="ecosystem-title">منظومة برهان</h2>
     <p>دليل مشاريع نسيج من داخل محرّر برهان. فتح مثال أو أداة لا يشغّل الشيفرة ولا يرسلها لأي خدمة.</p>
@@ -741,6 +754,154 @@ async function formatSuite(results, total, note, plan) {
 
 return { formatSuite };
 })();
+const { indexPreviewFiles, buildStaticPreview } = (() => {
+// Render only a non-executable, freshly reconstructed document. Never assign raw HTML to srcdoc.
+const HTML_LIMIT = 256 * 1024;
+const ASSET_LIMIT = 3 * 1024 * 1024;
+const CSS_LIMIT = 128 * 1024;
+const htmlNS = "http://www.w3.org/1999/xhtml";
+const tags = new Set(("address article aside b blockquote br button caption code col colgroup dd del details div dl dt em figcaption figure footer h1 h2 h3 h4 h5 h6 header hr i img ins kbd li main mark nav ol p pre q s samp section small span strong sub summary sup table tbody td th thead tfoot time tr u ul var").split(" "));
+const drop = new Set(("script noscript iframe frame frameset object embed template textarea select input svg math audio video canvas").split(" "));
+const attrs = new Set(("class id dir lang title style role colspan rowspan scope width height alt open datetime hidden disabled").split(" "));
+const raster = new Map([["png","image/png"],["jpeg","image/jpeg"],["jpg","image/jpeg"],["webp","image/webp"],["gif","image/gif"]]);
+const esc = value => String(value).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+const fileExt = name => name.split(".").pop().toLowerCase();
+const htmlFile = path => /\.html?$/iu.test(path);
+const textFile = path => /\.(?:txt|log|json|csv)$/iu.test(path);
+function filePath(file) {
+  const supplied = file.webkitRelativePath ? file.webkitRelativePath.split("/").slice(1).join("/") : file.name;
+  const parts = supplied.split("/");
+  if (!supplied || supplied.length > 240 || /[\u0000-\u001f\u007f\\:?#]/u.test(supplied) ||
+      parts.some(p => !p || p === "." || p === "..")) throw new Error("اسم ملف غير صالح للمعاينة.");
+  return supplied;
+}
+function resolveAsset(base, raw) {
+  let path;
+  try { path = decodeURIComponent(raw.trim()); } catch { return ""; }
+  if (!path || path.startsWith("/") || /[\u0000-\u001f\u007f\\:?#]/u.test(path)) return "";
+  const folders = base.split("/").slice(0, -1);
+  for (const segment of path.split("/")) {
+    if (segment === "..") { if (!folders.length) return ""; folders.pop(); }
+    else if (segment && segment !== ".") folders.push(segment);
+  }
+  return folders.join("/");
+}
+function indexPreviewFiles(files) {
+  if (files.length > 200) throw new Error("اختر مجلدًا يحتوي حتى 200 ملف.");
+  const assets = new Map();
+  let total = 0;
+  for (const file of files) {
+    if (!htmlFile(file.name) && !textFile(file.name) && fileExt(file.name) !== "css" && !raster.has(fileExt(file.name))) continue;
+    const path = filePath(file);
+    if (assets.has(path)) throw new Error("يوجد اسمان متطابقان. اختر المجلد بدل الملفات المتفرقة.");
+    if (assets.size >= 32 || (total += file.size) > ASSET_LIMIT)
+      throw new Error("المعاينة تدعم حتى 32 ملفًا مدعومًا بإجمالي 3 ميغابايت.");
+    assets.set(path, file);
+  }
+  const entries = [...assets.keys()].filter(path => htmlFile(path) || textFile(path) || raster.has(fileExt(path))).sort((a,b)=>{
+    const rank = p => p === "index.html" ? 0 : htmlFile(p) ? 1 : 2;
+    return rank(a) - rank(b) || a.localeCompare(b,"ar");
+  });
+  return { assets, entries };
+}
+async function readText(file, limit) {
+  if (file.size > limit) throw new Error("حجم الملف أكبر من حد المعاينة.");
+  return new TextDecoder("utf-8", {fatal:true}).decode(await file.arrayBuffer());
+}
+async function imageData(file, type) {
+  const data = new Uint8Array(await file.arrayBuffer());
+  const at = (offset, signature) => signature.every((byte,i)=>data[offset+i]===byte);
+  const verified =
+    (type === "image/png" && at(0,[137,80,78,71,13,10,26,10])) ||
+    (type === "image/jpeg" && at(0,[255,216,255])) ||
+    (type === "image/gif" && (at(0,[71,73,70,56,55,97]) || at(0,[71,73,70,56,57,97]))) ||
+    (type === "image/webp" && at(0,[82,73,70,70]) && at(8,[87,69,66,80]));
+  if (!verified) throw new Error("محتوى الصورة لا يطابق الامتداد.");
+  let bytes = "";
+  for (let i = 0; i < data.length; i += 8192) bytes += String.fromCharCode(...data.subarray(i,i+8192));
+  return "data:" + type + ";base64," + btoa(bytes);
+}
+function frame(body) {
+  return '<!doctype html><html lang="ar" dir="auto"><head><meta charset="utf-8">' +
+    '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'">' +
+    '<meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<style>body{margin:1rem;font:16px/1.5 system-ui,sans-serif}img{max-width:100%;height:auto}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style>' +
+    '</he' + 'ad><body>' + body + '</bo' + 'dy></ht' + 'ml>';
+}
+async function buildStaticPreview(document, index, entry, output = null) {
+  const file = index.assets.get(entry);
+  const ext = fileExt(entry);
+  if (output === null && !file) throw new Error("اختر ملفًا للمعاينة.");
+  if (output === null && raster.has(ext))
+    return { srcdoc: frame('<img alt="' + esc(entry) + '" src="' + await imageData(file,raster.get(ext)) + '">'), removed:0 };
+  if (output === null && textFile(entry))
+    return { srcdoc: frame("<pre>" + esc(await readText(file,HTML_LIMIT)) + "</pre>"), removed:0 };
+  const html = output === null ? await readText(file,HTML_LIMIT) : output;
+  if (new TextEncoder().encode(html).length > HTML_LIMIT) throw new Error("صفحة HTML أكبر من 256 كيلوبايت.");
+  const detached = document.implementation.createHTMLDocument("");
+  // Template content is inert, even before policies are applied to the separate output frame.
+  const template = detached.createElement("template");
+  template.innerHTML = html;
+  const outputNodes = detached.createElement("div");
+  const cache = new Map();
+  let removed = 0, visited = 0, embedded = 0;
+  function budget(text) {
+    embedded += text.length;
+    if (embedded > 5 * 1024 * 1024) throw new Error("تجاوز تضمين أصول المعاينة حد الحجم.");
+    return text;
+  }
+  function makeStyle(css) {
+    const style=detached.createElement("style");
+    // HTML serializes style text verbatim; prevent local stylesheets from closing the tag.
+    style.textContent = budget(css).replaceAll("<","\\3c ");
+    return style;
+  }
+  async function build(node, parent, depth) {
+    if (++visited > 12000 || depth > 72) throw new Error("بنية الصفحة أكبر من حد المعاينة.");
+    if (node.nodeType === 3) { parent.append(detached.createTextNode(node.nodeValue)); return; }
+    if (node.nodeType !== 1) return;
+    const tag = node.localName;
+    if (node.namespaceURI !== htmlNS || drop.has(tag) || ["base","meta","title"].includes(tag)) { removed++; return; }
+    if (tag === "style") { parent.append(makeStyle(node.textContent)); return; }
+    if (tag === "link") {
+      const path = resolveAsset(entry, node.getAttribute("href") || "");
+      const stylesheet = index.assets.get(path);
+      if (node.getAttribute("rel")?.trim().toLowerCase() !== "stylesheet" || !stylesheet || fileExt(path) !== "css") {
+        removed++; return;
+      }
+      if (!cache.has(path)) cache.set(path,readText(stylesheet,CSS_LIMIT));
+      parent.append(makeStyle(await cache.get(path)));
+      return;
+    }
+    if (!tags.has(tag)) {
+      removed++;
+      for (const child of node.childNodes) await build(child,parent,depth+1);
+      return;
+    }
+    const item = detached.createElement(tag);
+    for (const attr of node.attributes) {
+      if (attrs.has(attr.name) && attr.value.length <= 8192) item.setAttribute(attr.name,attr.value);
+    }
+    if (tag === "button") item.type = "button";
+    if (tag === "img") {
+      const path = resolveAsset(entry,node.getAttribute("src") || "");
+      const asset = index.assets.get(path);
+      const type = raster.get(fileExt(path));
+      if (asset && type) {
+        if (!cache.has(path)) cache.set(path,imageData(asset,type));
+        item.setAttribute("src",budget(await cache.get(path)));
+      } else removed++;
+    }
+    parent.append(item);
+    for (const child of node.childNodes) await build(child,item,depth+1);
+  }
+  for (const node of template.content.childNodes) await build(node,outputNodes,0);
+  if (outputNodes.innerHTML.length > 6 * 1024 * 1024) throw new Error("المعاينة أطول من الحد بعد تضمين الصور.");
+  return { srcdoc: frame(outputNodes.innerHTML), removed };
+}
+
+return { indexPreviewFiles, buildStaticPreview };
+})();
 
 const get = id => document.getElementById(id);
 const program = get("program");
@@ -971,6 +1132,87 @@ palette.addEventListener("close", () => {
   paletteItems = [];
   paletteResults.replaceChildren();
   paletteQuery.value = "";
+});
+
+const previewDialog = get("artifact-preview");
+const previewFrame = get("preview-frame");
+const previewEntry = get("preview-entry");
+const previewStatus = get("preview-status");
+const previewRender = get("preview-render");
+const previewOutput = get("preview-output");
+let previewGeneration = 0;
+let previewIndex = indexPreviewFiles([]);
+let explicitOutput = null;
+function clearFrame() {
+  previewGeneration++;
+  previewFrame.hidden = true;
+  previewFrame.removeAttribute("srcdoc");
+  previewRender.disabled = !previewIndex.entries.length;
+}
+function resetPreview() {
+  previewIndex = indexPreviewFiles([]);
+  clearFrame();
+  previewEntry.hidden = true;
+  previewEntry.replaceChildren();
+  get("preview-files").value = get("preview-folder").value = "";
+  previewStatus.textContent = "اختر صفحة HTML وأصولها، أو صورة أو ملفًا نصيًا.";
+}
+function openPreview() {
+  resetPreview();
+  if (!previewDialog.open) previewDialog.showModal();
+}
+async function renderPreview(entry, text = null) {
+  clearFrame();
+  const ticket = previewGeneration;
+  previewStatus.textContent = "جارٍ تجهيز المعاينة محليًا…";
+  previewRender.disabled = true;
+  try {
+    const result = await buildStaticPreview(document, previewIndex, entry, text);
+    if (ticket !== previewGeneration || !previewDialog.open) return;
+    previewFrame.srcdoc = result.srcdoc;
+    previewFrame.hidden = false;
+    previewStatus.textContent = result.removed ?
+      "معاينة محلية مع تعطيل السكربتات والموارد غير المسموح بها." : "معاينة محلية للعرض فقط.";
+  } catch (error) {
+    if (ticket === previewGeneration && previewDialog.open)
+      previewStatus.textContent = error instanceof TypeError ? "تعذّرت قراءة الملف بصيغة UTF-8." :
+        (error.message || "تعذّرت المعاينة.");
+  } finally {
+    if (ticket === previewGeneration) previewRender.disabled = !previewIndex.entries.length;
+  }
+}
+function selectPreviewFiles(input) {
+  const selection = Array.from(input.files);
+  if (!selection.length) return;
+  resetPreview();
+  try {
+    previewIndex = indexPreviewFiles(selection);
+    previewEntry.replaceChildren(...previewIndex.entries.map(name => new Option(name,name)));
+    previewEntry.hidden = previewRender.disabled = !previewIndex.entries.length;
+    previewStatus.textContent = previewIndex.entries.length ? "اختر ملف الدخول ثم اضغط «اعرض»." :
+      "لم أجد صفحة HTML أو صورة أو ملفًا نصيًا مدعومًا.";
+  } catch (error) { previewStatus.textContent = error.message; }
+}
+get("preview-open").addEventListener("click", openPreview);
+get("preview-choose-files").addEventListener("click", () => get("preview-files").click());
+get("preview-choose-folder").addEventListener("click", () => get("preview-folder").click());
+for (const id of ["preview-files","preview-folder"])
+  get(id).addEventListener("change", event => selectPreviewFiles(event.currentTarget));
+previewEntry.addEventListener("change", () => {
+  clearFrame();
+  previewStatus.textContent = "اضغط «اعرض» لمعاينة الملف المحدد.";
+});
+previewRender.addEventListener("click", () => renderPreview(previewEntry.value));
+previewDialog.addEventListener("close", () => { if (!previewDialog.open) resetPreview(); });
+get("preview-mobile").addEventListener("click", event => {
+  const mobileWidth = !previewFrame.hasAttribute("data-mobile");
+  previewFrame.toggleAttribute("data-mobile",mobileWidth);
+  event.currentTarget.setAttribute("aria-pressed",String(mobileWidth));
+});
+previewOutput.addEventListener("click", () => {
+  if (explicitOutput === null) return;
+  openPreview();
+  renderPreview("output.html",explicitOutput);
 });
 
 const validMode = value => value === "asm" ? "asm" : "app";
@@ -1771,6 +2013,8 @@ function clearDownload() {
 }
 
 function write(text, isError = false, keepSuiteDiagnostics = false) {
+  explicitOutput = null;
+  previewOutput.hidden = true;
   jumpTarget = undefined;
   if (!keepSuiteDiagnostics && suiteTargets.size) {
     suiteJumps.replaceChildren();
@@ -1949,6 +2193,11 @@ function startWorker() {
       if (error) {
         jumpTarget = diagnosticTarget(data.location, pending, runWorkspace);
         refreshDiagnosticJump();
+      }
+      if (!error && pending?.mode === "app" && typeof data.text === "string" && data.text.trim() &&
+          data.text.length <= 256 * 1024 && /^\s*</u.test(data.text)) {
+        explicitOutput = data.text;
+        previewOutput.hidden = false;
       }
       if (!error && data.wasm instanceof Uint8Array) {
         downloadURL = URL.createObjectURL(new Blob([data.wasm], {type: "application/wasm"}));

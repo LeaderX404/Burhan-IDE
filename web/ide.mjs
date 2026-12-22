@@ -2,6 +2,7 @@ import { maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, vali
 
 import { runEditorCore } from "./sovereign-browser.mjs";
 import { formatSuite } from "./suite.mjs";
+import { indexPreviewFiles, buildStaticPreview } from "./preview.mjs";
 
 const get = id => document.getElementById(id);
 const program = get("program");
@@ -232,6 +233,87 @@ palette.addEventListener("close", () => {
   paletteItems = [];
   paletteResults.replaceChildren();
   paletteQuery.value = "";
+});
+
+const previewDialog = get("artifact-preview");
+const previewFrame = get("preview-frame");
+const previewEntry = get("preview-entry");
+const previewStatus = get("preview-status");
+const previewRender = get("preview-render");
+const previewOutput = get("preview-output");
+let previewGeneration = 0;
+let previewIndex = indexPreviewFiles([]);
+let explicitOutput = null;
+function clearFrame() {
+  previewGeneration++;
+  previewFrame.hidden = true;
+  previewFrame.removeAttribute("srcdoc");
+  previewRender.disabled = !previewIndex.entries.length;
+}
+function resetPreview() {
+  previewIndex = indexPreviewFiles([]);
+  clearFrame();
+  previewEntry.hidden = true;
+  previewEntry.replaceChildren();
+  get("preview-files").value = get("preview-folder").value = "";
+  previewStatus.textContent = "اختر صفحة HTML وأصولها، أو صورة أو ملفًا نصيًا.";
+}
+function openPreview() {
+  resetPreview();
+  if (!previewDialog.open) previewDialog.showModal();
+}
+async function renderPreview(entry, text = null) {
+  clearFrame();
+  const ticket = previewGeneration;
+  previewStatus.textContent = "جارٍ تجهيز المعاينة محليًا…";
+  previewRender.disabled = true;
+  try {
+    const result = await buildStaticPreview(document, previewIndex, entry, text);
+    if (ticket !== previewGeneration || !previewDialog.open) return;
+    previewFrame.srcdoc = result.srcdoc;
+    previewFrame.hidden = false;
+    previewStatus.textContent = result.removed ?
+      "معاينة محلية مع تعطيل السكربتات والموارد غير المسموح بها." : "معاينة محلية للعرض فقط.";
+  } catch (error) {
+    if (ticket === previewGeneration && previewDialog.open)
+      previewStatus.textContent = error instanceof TypeError ? "تعذّرت قراءة الملف بصيغة UTF-8." :
+        (error.message || "تعذّرت المعاينة.");
+  } finally {
+    if (ticket === previewGeneration) previewRender.disabled = !previewIndex.entries.length;
+  }
+}
+function selectPreviewFiles(input) {
+  const selection = Array.from(input.files);
+  if (!selection.length) return;
+  resetPreview();
+  try {
+    previewIndex = indexPreviewFiles(selection);
+    previewEntry.replaceChildren(...previewIndex.entries.map(name => new Option(name,name)));
+    previewEntry.hidden = previewRender.disabled = !previewIndex.entries.length;
+    previewStatus.textContent = previewIndex.entries.length ? "اختر ملف الدخول ثم اضغط «اعرض»." :
+      "لم أجد صفحة HTML أو صورة أو ملفًا نصيًا مدعومًا.";
+  } catch (error) { previewStatus.textContent = error.message; }
+}
+get("preview-open").addEventListener("click", openPreview);
+get("preview-choose-files").addEventListener("click", () => get("preview-files").click());
+get("preview-choose-folder").addEventListener("click", () => get("preview-folder").click());
+for (const id of ["preview-files","preview-folder"])
+  get(id).addEventListener("change", event => selectPreviewFiles(event.currentTarget));
+previewEntry.addEventListener("change", () => {
+  clearFrame();
+  previewStatus.textContent = "اضغط «اعرض» لمعاينة الملف المحدد.";
+});
+previewRender.addEventListener("click", () => renderPreview(previewEntry.value));
+previewDialog.addEventListener("close", () => { if (!previewDialog.open) resetPreview(); });
+get("preview-mobile").addEventListener("click", event => {
+  const mobileWidth = !previewFrame.hasAttribute("data-mobile");
+  previewFrame.toggleAttribute("data-mobile",mobileWidth);
+  event.currentTarget.setAttribute("aria-pressed",String(mobileWidth));
+});
+previewOutput.addEventListener("click", () => {
+  if (explicitOutput === null) return;
+  openPreview();
+  renderPreview("output.html",explicitOutput);
 });
 
 const validMode = value => value === "asm" ? "asm" : "app";
@@ -1037,6 +1119,8 @@ function clearDownload() {
 }
 
 function write(text, isError = false, keepSuiteDiagnostics = false) {
+  explicitOutput = null;
+  previewOutput.hidden = true;
   jumpTarget = undefined;
   if (!keepSuiteDiagnostics && suiteTargets.size) {
     suiteJumps.replaceChildren();
@@ -1215,6 +1299,11 @@ function startWorker() {
       if (error) {
         jumpTarget = diagnosticTarget(data.location, pending, runWorkspace);
         refreshDiagnosticJump();
+      }
+      if (!error && pending?.mode === "app" && typeof data.text === "string" && data.text.trim() &&
+          data.text.length <= 256 * 1024 && /^\s*</u.test(data.text)) {
+        explicitOutput = data.text;
+        previewOutput.hidden = false;
       }
       if (!error && data.wasm instanceof Uint8Array) {
         downloadURL = URL.createObjectURL(new Blob([data.wasm], {type: "application/wasm"}));
@@ -1615,7 +1704,7 @@ async function installOffline() {
     const assets = [
       new URL("./", import.meta.url).href,
       ...["index.html", "core.mjs", "ide.mjs", "runner.mjs", "sw.js",
-        "runtime.mjs", "transport.mjs", "linker.mjs", "highlight.mjs", "search.mjs", "ide-core.wasm", "ide-notebook.wasm", "text.burhan", "csv.burhan", "money.burhan", "istidlal.burhan",
+        "runtime.mjs", "transport.mjs", "linker.mjs", "highlight.mjs", "search.mjs", "preview.mjs", "ide-core.wasm", "ide-notebook.wasm", "text.burhan", "csv.burhan", "money.burhan", "istidlal.burhan",
         ...[...samples.keys()].map(name => `${name}.burhan`)]
         .map(name => new URL(`./${name}`, import.meta.url).href),
       ...Array.from(document.querySelectorAll('link[rel="stylesheet"]'), link => link.href),

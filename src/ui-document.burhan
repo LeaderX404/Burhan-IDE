@@ -98,6 +98,7 @@
         ["open-folder"، "افتح مجلد مشروع"، "ملفات Open Folder"]،
         ["search-toggle"، "ابحث في ملفات المشروع"، "بحث Search Find Ctrl Shift F"]،
         ["show-output"، "افتح لوحة النتائج"، "المخرجات Output"]،
+        ["preview-open"، "افتح معاينة المشروع المعزولة"، "معاينة Preview HTML تصدير ناتج"]،
         ["show-problems"، "افتح لوحة المشكلات"، "أخطاء الترجمة Problems Diagnostics"]،
         ["nasaq-preview"، "عاين تنسيق نَسَق"، "تنسيق Format Nasaq"]،
         ["nasaq-lint"، "دقّق الملف بنَسَق"، "تدقيق Lint Nasaq"]،
@@ -336,6 +337,8 @@
                                     ]]،
                                     ["text"، "\n            "]،
                                     ["element"، "nav"، [["id"، "suite-diagnostic-jumps"]، ["aria-label"، "مواضع أخطاء الاختبارات"]، ["hidden"]]، []]،
+                                    ["text"، "\n            "]،
+                                    ["element"، "button"، [["id"، "preview-output"]، ["type"، "button"]، ["hidden"]]، [["text"، "عاين الناتج كصفحة HTML"]]]،
                                     ["text"، "\n            "]،
                                     ["element"، "a"، [["id"، "download-wasm"]، ["download"، "program.wasm"]، ["hidden"]]، [
                                         ["text"، "نزّل program.wasm"]
@@ -578,6 +581,28 @@
                 ]]،
                 ["text"، "\n  "]،
                 لوحة_الأوامر()،
+                ["element"، "dialog"، [["id"، "artifact-preview"]، ["dir"، "rtl"]، ["aria-labelledby"، "artifact-preview-title"]]، [
+                    ["element"، "header"، [["class"، "preview-heading"]]، [
+                        ["element"، "h2"، [["id"، "artifact-preview-title"]]، [["text"، "معاينة المشروع"]]]،
+                        ["element"، "form"، [["method"، "dialog"]]، [
+                            ["element"، "button"، [["type"، "submit"]]، [["text"، "إغلاق"]]]
+                        ]]
+                    ]]،
+                    ["element"، "p"، [["class"، "preview-policy"]]، [["text"، "معاينة للعرض فقط: لا سكربتات ولا طلبات شبكة ولا إرسال للنماذج. التطبيقات التي تحتاج تشغيلًا أو خادمًا لا تعمل هنا."]]]،
+                    ["element"، "div"، [["class"، "preview-controls"]]، [
+                        ["element"، "button"، [["id"، "preview-choose-files"]، ["type"، "button"]، ["autofocus"]]، [["text"، "اختر ملفات الناتج"]]]،
+                        ["element"، "button"، [["id"، "preview-choose-folder"]، ["type"، "button"]]، [["text"، "اختر مجلد الناتج"]]]،
+                        ["void"، "input"، [["id"، "preview-files"]، ["type"، "file"]، ["multiple"]، ["hidden"]]]،
+                        ["void"، "input"، [["id"، "preview-folder"]، ["type"، "file"]، ["webkitdirectory"]، ["multiple"]، ["hidden"]]]،
+                        ["element"، "select"، [["id"، "preview-entry"]، ["aria-label"، "ملف الدخول"]، ["hidden"]]، []]،
+                        ["element"، "button"، [["id"، "preview-render"]، ["type"، "button"]، ["disabled"]]، [["text"، "اعرض"]]]،
+                        ["element"، "button"، [["id"، "preview-mobile"]، ["type"، "button"]، ["aria-pressed"، "false"]]، [["text"، "عرض الهاتف"]]]
+                    ]]،
+                    ["element"، "p"، [["id"، "preview-status"]، ["role"، "status"]]، []]،
+                    ["element"، "div"، [["class"، "preview-stage"]]، [
+                        ["element"، "iframe"، [["id"، "preview-frame"]، ["title"، "عرض الناتج داخل إطار معزول"]، ["sandbox"، ""]، ["referrerpolicy"، "no-referrer"]، ["hidden"]]، []]
+                    ]]
+                ]]،
                 دليل_المحرر_المرئي()،
                 ["text"، "\n  "]،
                 ["element"، "dialog"، [["id"، "ecosystem"]، ["dir"، "rtl"]، ["aria-labelledby"، "ecosystem-title"]]، [
