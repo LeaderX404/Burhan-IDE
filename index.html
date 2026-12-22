@@ -213,7 +213,8 @@ svg:not(.symbols) { height: 17px; width: 17px; fill: none; stroke: currentColor;
 }
 #ecosystem::backdrop { background: #0009; }
 #ecosystem a { color: #9fd4ff; }
-#ecosystem li { margin-block: .5rem; }
+#ecosystem li { margin-block: .65rem; }
+#ecosystem .ecosystem-action { display: block; background: #303030; margin-block-start: .25rem; }
 
 @media (max-width: 440px) {
   .titlebar { grid-template-columns: auto minmax(0, 1fr) auto; }
@@ -269,7 +270,7 @@ svg:not(.symbols) { height: 17px; width: 17px; fill: none; stroke: currentColor;
             <option value="masfufa-demo" data-input="">masfufa-demo</option>
           </select>
         </details>
-        <button id="ecosystem-open" type="button" aria-haspopup="dialog">المكتبات وأدوات المطوّر</button>
+        <button id="ecosystem-open" type="button" aria-haspopup="dialog">منظومة برهان</button>
         <div class="explorer-foot"><span>WASM</span><span dir="rtl">مساحة عمل محلية</span></div>
       </aside>
       <section class="editor" id="program-workbench" aria-label="محرر شيفرة برهان">
@@ -371,20 +372,29 @@ svg:not(.symbols) { height: 17px; width: 17px; fill: none; stroke: currentColor;
   </main>
   <dialog id="ecosystem" dir="rtl" aria-labelledby="ecosystem-title">
     <h2 id="ecosystem-title">منظومة برهان</h2>
+    <p>دليل مشاريع نسيج من داخل محرّر برهان. فتح مثال أو أداة لا يشغّل الشيفرة ولا يرسلها لأي خدمة.</p>
     <h3>يعمل داخل المحرّر</h3>
+    <p>المكتبات المضمّنة: برهان/نصوص، برهان/جداول، برهان/مال، برهان/منطق.</p>
     <ul>
-      <li><bdi>برهان/نصوص</bdi>، <bdi>برهان/جداول</bdi>، <bdi>برهان/مال</bdi>، <bdi>برهان/منطق</bdi></li>
-      <li><a href="https://github.com/LeaderX404/Marsum" target="_blank" rel="noopener noreferrer">مَرسوم</a>: تحليل وسائط سطر الأوامر من قائمة؛ جرّب <bdi>marsum-demo.burhan</bdi>.</li>
+      <li data-component="burhan" data-availability="embedded"><a href="https://github.com/LeaderX404/Burhan" target="_blank" rel="noopener noreferrer">برهان</a>: المترجمان يعملان محليًا داخل المتصفح. <button class="ecosystem-action" type="button" id="ecosystem-burhan">اختر المترجم</button></li>
+      <li data-component="nasaq" data-availability="embedded"><a href="https://github.com/LeaderX404/nasaq" target="_blank" rel="noopener noreferrer">نَسَق</a>: عاين التنسيق أو دقّق الملف دون تشغيله؛ نسخة سطر الأوامر منفصلة. <button class="ecosystem-action" type="button" id="ecosystem-nasaq">افتح أدوات نَسَق</button></li>
+      <li data-component="marsum" data-availability="embedded"><a href="https://github.com/LeaderX404/Marsum" target="_blank" rel="noopener noreferrer">مَرسوم</a>: مكتبة مضمّنة لتحليل الوسائط من قائمة. <button class="ecosystem-action" type="button" id="ecosystem-marsum">افتح مثال مَرسوم</button></li>
     </ul>
-    <h3>أدوات محلية خارج المتصفح</h3>
+    <h3>يعمل خارج المحرّر</h3>
     <ul>
-      <li><a href="https://github.com/LeaderX404/nasaq" target="_blank" rel="noopener noreferrer">نَسَق</a>: نسخة سطر الأوامر على Linux x86-64.</li>
-      <li><a href="https://github.com/LeaderX404/Hazm" target="_blank" rel="noopener noreferrer">حَزْم</a>: إدارة حزم المصدر وقفلها محليًا.</li>
-      <li><a href="https://github.com/LeaderX404/Mirsad" target="_blank" rel="noopener noreferrer">مِرصاد</a>: مصحّح تجريبي عبر DAP على Linux.</li>
-      <li><a href="https://github.com/LeaderX404/Burhan-Diagnostics" target="_blank" rel="noopener noreferrer">تشخيص برهان</a>: تسجيل وأخطاء متوقعة، يتطلب بذرة Linux متوافقة.</li>
-      <li><a href="https://github.com/LeaderX404/Burhan-LSP" target="_blank" rel="noopener noreferrer">Burhan-LSP</a>: نواة خادم اللغة؛ الربط مؤجّل.</li>
+      <li data-component="hazm" data-availability="local"><a href="https://github.com/LeaderX404/Hazm" target="_blank" rel="noopener noreferrer">حَزْم</a>: قفل حزم المصدر وإدارتها محليًا؛ ليس متصلًا بالمحرّر بعد.</li>
+      <li data-component="lsp" data-availability="local"><a href="https://github.com/LeaderX404/Burhan-LSP" target="_blank" rel="noopener noreferrer">خادم لغة برهان</a>: نواة جلسة خادم اللغة؛ لا اتصال بالمحرّر بعد.</li>
+      <li data-component="mirsad" data-availability="local"><a href="https://github.com/LeaderX404/Mirsad" target="_blank" rel="noopener noreferrer">مِرصاد</a>: مصحّح DAP تجريبي على Linux؛ ليس مصحّحًا داخل المتصفح.</li>
+      <li data-component="diagnostics" data-availability="local"><a href="https://github.com/LeaderX404/Burhan-Diagnostics" target="_blank" rel="noopener noreferrer">تشخيص برهان</a>: مكتبة تسجيل أصلية تحتاج بذرة Linux متوافقة؛ منفصلة عن رسائل المترجم هنا.</li>
+      <li data-component="db" data-availability="local"><a href="https://github.com/LeaderX404/Burhan-DB" target="_blank" rel="noopener noreferrer">قاعدة برهان</a>: معاينة لمحرك الادعاءات ورسم البرهان على Linux؛ لا تُشغّل هنا.</li>
+      <li data-component="rukn" data-availability="local"><a href="https://github.com/LeaderX404/Rukn-OS" target="_blank" rel="noopener noreferrer">رُكْن</a>: معاينة لنظام مستقل ومسار إقلاع BIOS؛ لا تُشغّل هنا.</li>
     </ul>
-    <p>المحرّر لا يشغّل أدوات Linux ولا يتصل بها. الروابط للمراجع فقط.</p>
+    <h3>لقطات ومشاريع مخطّطة</h3>
+    <ul>
+      <li data-component="gui" data-availability="snapshot"><a href="https://github.com/LeaderX404/Burhan-GUI" target="_blank" rel="noopener noreferrer">واجهات برهان</a>: لقطة للمكتبة القياسية، لا إطار واجهات مدمج.</li>
+      <li data-component="web" data-availability="planned"><a href="https://github.com/LeaderX404/Burhan-Web" target="_blank" rel="noopener noreferrer">برهان للويب</a>: مشروع مخطّط، لا قدرة تشغيل متاحة بعد.</li>
+      <li data-component="tayf" data-availability="planned"><a href="https://github.com/LeaderX404/Tayf" target="_blank" rel="noopener noreferrer">طيف</a>: مشروع مخطّط للآلات الافتراضية، وليس مشغّلًا للمحرّر.</li>
+    </ul>
     <form method="dialog"><button autofocus>إغلاق</button></form>
   </dialog>
   <script>
@@ -671,7 +681,20 @@ function visibility(button, pane, show) {
   pane.hidden = !show;
   button.setAttribute("aria-expanded", String(show));
 }
-get("ecosystem-open").addEventListener("click", () => get("ecosystem").showModal());
+const ecosystem = get("ecosystem");
+get("ecosystem-open").addEventListener("click", () => ecosystem.showModal());
+function showEcosystemOption(target) {
+  ecosystem.close();
+  showConsole("options");
+  get(target).focus();
+}
+get("ecosystem-burhan").addEventListener("click", () => showEcosystemOption("backend"));
+get("ecosystem-nasaq").addEventListener("click", () => showEcosystemOption("nasaq-preview"));
+get("ecosystem-marsum").addEventListener("click", () => {
+  ecosystem.close();
+  examples.value = "marsum-demo";
+  examples.dispatchEvent(new Event("change"));
+});
 const showExplorer = open => visibility(get("explorer-toggle"), explorer, open);
 const showNotebook = open => visibility(get("notebook-toggle"), notebook, open);
 showExplorer(!mobile.matches);

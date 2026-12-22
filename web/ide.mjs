@@ -32,7 +32,20 @@ function visibility(button, pane, show) {
   pane.hidden = !show;
   button.setAttribute("aria-expanded", String(show));
 }
-get("ecosystem-open").addEventListener("click", () => get("ecosystem").showModal());
+const ecosystem = get("ecosystem");
+get("ecosystem-open").addEventListener("click", () => ecosystem.showModal());
+function showEcosystemOption(target) {
+  ecosystem.close();
+  showConsole("options");
+  get(target).focus();
+}
+get("ecosystem-burhan").addEventListener("click", () => showEcosystemOption("backend"));
+get("ecosystem-nasaq").addEventListener("click", () => showEcosystemOption("nasaq-preview"));
+get("ecosystem-marsum").addEventListener("click", () => {
+  ecosystem.close();
+  examples.value = "marsum-demo";
+  examples.dispatchEvent(new Event("change"));
+});
 const showExplorer = open => visibility(get("explorer-toggle"), explorer, open);
 const showNotebook = open => visibility(get("notebook-toggle"), notebook, open);
 showExplorer(!mobile.matches);

@@ -150,7 +150,7 @@
                             ]]،
                             ["text"، "\n        "]،
                             ["element"، "button"، [["id"، "ecosystem-open"]، ["type"، "button"]، ["aria-haspopup"، "dialog"]]، [
-                                ["text"، "المكتبات وأدوات المطوّر"]
+                                ["text"، "منظومة برهان"]
                             ]]،
                             ["text"، "\n        "]،
                             ["element"، "div"، [["class"، "explorer-foot"]]، [
@@ -476,56 +476,25 @@
                         ["text"، "منظومة برهان"]
                     ]]،
                     ["text"، "\n    "]،
-                    ["element"، "h3"، []، [
-                        ["text"، "يعمل داخل المحرّر"]
+                    ["element"، "p"، []، [
+                        ["text"، "دليل مشاريع نسيج من داخل محرّر برهان. فتح مثال أو أداة لا يشغّل الشيفرة ولا يرسلها لأي خدمة."]
                     ]]،
                     ["text"، "\n    "]،
-                    ["element"، "ul"، []، [
-                        ["text"، "\n      "]،
-                        ["element"، "li"، []، [
-                            ["element"، "bdi"، []، [
-                                ["text"، "برهان/نصوص"]
-                            ]]،
-                            ["text"، "، "]،
-                            ["element"، "bdi"، []، [
-                                ["text"، "برهان/جداول"]
-                            ]]،
-                            ["text"، "، "]،
-                            ["element"، "bdi"، []، [
-                                ["text"، "برهان/مال"]
-                            ]]،
-                            ["text"، "، "]،
-                            ["element"، "bdi"، []، [
-                                ["text"، "برهان/منطق"]
-                            ]]
-                        ]]،
-                        ["text"، "\n      "]،
-                        ["element"، "li"، []، [
-                            ["element"، "a"، [["href"، "https://github.com/LeaderX404/Marsum"]، ["target"، "_blank"]، ["rel"، "noopener noreferrer"]]، [
-                                ["text"، "مَرسوم"]
-                            ]]،
-                            ["text"، ": تحليل وسائط سطر الأوامر من قائمة؛ جرّب "]،
-                            ["element"، "bdi"، []، [
-                                ["text"، "marsum-demo.burhan"]
-                            ]]،
-                            ["text"، "."]
-                        ]]،
-                        ["text"، "\n    "]
-                    ]]،
-                    ["text"، "\n    "]،
-                    ["element"، "h3"، []، [
-                        ["text"، "أدوات محلية خارج المتصفح"]
-                    ]]،
-                    ["text"، "\n    "]،
-                    ["element"، "ul"، []، [
-                        ["text"، "\n"]،
-                        ["component"، "local-tools"]،
-                        ["text"، "\n    "]
-                    ]]،
+                    ["element"، "h3"، []، [["text"، "يعمل داخل المحرّر"]]]،
                     ["text"، "\n    "]،
                     ["element"، "p"، []، [
-                        ["text"، "المحرّر لا يشغّل أدوات Linux ولا يتصل بها. الروابط للمراجع فقط."]
+                        ["text"، "المكتبات المضمّنة: برهان/نصوص، برهان/جداول، برهان/مال، برهان/منطق."]
                     ]]،
+                    ["text"، "\n    "]،
+                    ["element"، "ul"، []، [["text"، "\n"]، ["component"، "ecosystem-embedded"]، ["text"، "\n    "]]]،
+                    ["text"، "\n    "]،
+                    ["element"، "h3"، []، [["text"، "يعمل خارج المحرّر"]]]،
+                    ["text"، "\n    "]،
+                    ["element"، "ul"، []، [["text"، "\n"]، ["component"، "local-tools"]، ["text"، "\n    "]]]،
+                    ["text"، "\n    "]،
+                    ["element"، "h3"، []، [["text"، "لقطات ومشاريع مخطّطة"]]]،
+                    ["text"، "\n    "]،
+                    ["element"، "ul"، []، [["text"، "\n"]، ["component"، "ecosystem-upcoming"]، ["text"، "\n    "]]]،
                     ["text"، "\n    "]،
                     ["element"، "form"، [["method"، "dialog"]]، [
                         ["element"، "button"، [["autofocus"]]، [

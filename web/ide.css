@@ -158,7 +158,8 @@ svg:not(.symbols) { height: 17px; width: 17px; fill: none; stroke: currentColor;
 }
 #ecosystem::backdrop { background: #0009; }
 #ecosystem a { color: #9fd4ff; }
-#ecosystem li { margin-block: .5rem; }
+#ecosystem li { margin-block: .65rem; }
+#ecosystem .ecosystem-action { display: block; background: #303030; margin-block-start: .25rem; }
 
 @media (max-width: 440px) {
   .titlebar { grid-template-columns: auto minmax(0, 1fr) auto; }

@@ -70,15 +70,30 @@ test("sovereign template transforms keep large UTF-8 bundles unchanged outside t
     prefix + "<!-- الإصدار -->" + suffix);
 });
 
-test("generated notebook samples preserve direction and external tools remain reference links", async () => {
-  const render = section => spliceBundle("ui", "@section", section, "@section");
-  const samples = await render("dialog-examples");
+test("generated notebook samples preserve direction", async () => {
+  const samples = await spliceBundle("ui", "@section", "dialog-examples", "@section");
   assert.equal([...samples.matchAll(/data-example=/gu)].length, 5);
   assert.match(samples,/data-example="احسب 3 \+ 5"/u);
   assert.match(samples,/<bdi>احسب <bdi dir="ltr">3 \+ 5<\/bdi><\/bdi>/u);
-  const links = await render("local-tools");
-  assert.equal([...links.matchAll(/target="_blank" rel="noopener noreferrer"/gu)].length,5);
-  assert.match(links,/href="https:\/\/github\.com\/LeaderX404\/nasaq"/u);
+});
+
+test("ecosystem covers twelve sibling projects with actions only for embedded features", async () => {
+  const render = section => spliceBundle("ui", "@section", section, "@section");
+  const groups = await Promise.all(["ecosystem-embedded", "local-tools", "ecosystem-upcoming"].map(render));
+  const [inside, local, upcoming] = groups;
+  const extract = html => [...html.matchAll(/data-component="([^"]+)"/gu)].map(row=>row[1]);
+  assert.deepEqual(extract(inside), ["burhan","nasaq","marsum"]);
+  assert.deepEqual(extract(local), ["hazm","lsp","mirsad","diagnostics","db","rukn"]);
+  assert.deepEqual(extract(upcoming), ["gui","web","tayf"]);
+  const full = groups.join("\n");
+  assert.equal(new Set(extract(full)).size, 12);
+  assert.equal([...full.matchAll(/target="_blank" rel="noopener noreferrer"/gu)].length, 12);
+  assert.equal([...inside.matchAll(/class="ecosystem-action"/gu)].length, 3);
+  assert.doesNotMatch(local + upcoming, /<button/u);
+  assert.match(upcoming,/data-component="gui" data-availability="snapshot"/u);
+  assert.match(upcoming,/data-component="web" data-availability="planned"/u);
+  assert.match(upcoming,/data-component="tayf" data-availability="planned"/u);
+  assert.match(inside,/href="https:\/\/github\.com\/LeaderX404\/nasaq"/u);
 });
 
 test("structured control styles keep disabled and keyboard focus cues", async () => {

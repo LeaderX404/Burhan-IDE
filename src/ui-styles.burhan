@@ -127,7 +127,8 @@
     أرجع أنماط_منظمة([
         ["#ecosystem::backdrop"، [["background"، "#0009"]]]،
         ["#ecosystem a"، [["color"، "#9fd4ff"]]]،
-        ["#ecosystem li"، [["margin-block"، ".5rem"]]]
+        ["#ecosystem li"، [["margin-block"، ".65rem"]]]،
+        ["#ecosystem .ecosystem-action"، [["display"، "block"]، ["background"، "#303030"]، ["margin-block-start"، ".25rem"]]]
     ])
 نهاية
 
