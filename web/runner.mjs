@@ -21,11 +21,12 @@ async function answerRun(data, response) {
   if (!data.test) { self.postMessage(response); return; }
   try {
     const kind = response.kind === "output" ? "output" : "error";
-    const [status, passed, failed] = (await runModule(ideCore,
-      ["classify-v1", kind, response.text].join("\n"))).trimEnd().split("\n");
-    if (!["passed", "failed", "unreported"].includes(status) ||
-        !/^\d+$/u.test(passed) || !/^\d+$/u.test(failed)) throw new Error("رد غير صالح");
-    self.postMessage({ kind: "test-result", status, passed: Number(passed), failed: Number(failed), text: response.text });
+    const report = await runModule(ideCore, ["test-report-v1", kind, response.text].join("\n"));
+    const match = /^(passed|failed|unreported)\n(\d+)\n(\d+)\n/u.exec(report);
+    if (!match) throw new Error("رد غير صالح");
+    const [, status, passed, failed] = match;
+    self.postMessage({ kind: "test-result", status, passed: Number(passed), failed: Number(failed),
+      text: report.slice(match[0].length) });
   } catch {
     self.postMessage({ kind: "test-result", status: "failed", text: "تعذّر تصنيف مخرجات الاختبار بنواة برهان." });
   }

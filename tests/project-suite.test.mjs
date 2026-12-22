@@ -19,8 +19,22 @@ test("Burhan core separates success, failure and unreported output", async () =>
   assert.deepEqual(await call("classify-v1","output","نجح: واحد\r\nنجح: اثنان"), ["passed","2","0"]);
   const text = "نجح: جمع\n" + "س".repeat(4000) + "\nفشل: ناتج غير متوقع";
   assert.deepEqual(await call("classify-v1","output",text), ["failed","1","1"]);
-  assert.match(formatSuite([{status:"failed",name:"مثال.burhan",text}],1), /فشل: ناتج غير متوقع/);
+  const [status, , , ...display] = await call("test-report-v1", "output", text);
+  const report = formatSuite([{status,name:"مثال.burhan",text:display.join("\n")}],1);
+  assert.match(report, /اقتُطعت بقية المخرجات/);
+  assert.match(report, /فشل: ناتج غير متوقع$/u);
   assert.deepEqual(await call("classify-v1","error","نجح: قبل التوقف"), ["failed","1","0"]);
+});
+test("Burhan reports bound retained failure details and preserve code point boundaries", async () => {
+  const short = await call("test-report-v1", "output", "  نجح: موجز  \r\n");
+  assert.deepEqual(short, ["passed", "1", "0", "نجح: موجز"]);
+  const long = await call("test-report-v1", "error", "س".repeat(2999) + "😀".repeat(8) +
+    "\nFAIL: " + "ب".repeat(1100) + "\nFAIL: ثان");
+  assert.deepEqual(long.slice(0, 3), ["failed","0","2"]);
+  assert.equal(long[3], "س".repeat(2999) + "😀");
+  assert.equal(long[4], "[اقتُطعت بقية المخرجات]");
+  assert.equal(long[5].length, 1000);
+  assert.equal(long.length, 6);
 });
 test("Burhan core resolves nested imports and rejects escapes and absolute names", async () => {
   assert.deepEqual(await call("resolve-v1","تطبيق/ملف.burhan","../مشترك/وحدة.burhan"), ["مشترك/وحدة.burhan"]);
