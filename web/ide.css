@@ -209,6 +209,14 @@ svg:not(.symbols) { height: 17px; width: 17px; fill: none; stroke: currentColor;
 #palette-results [role=option] { padding: .46rem .55rem; border-radius: 4px; overflow-wrap: anywhere; cursor: pointer; }
 #palette-results [aria-selected=true], #palette-results [role=option]:hover { background: #355473; }
 #palette-status, .palette-tips { color: #bbcee5; font-size: .8rem; }
+#project-search form { padding: .55rem .65rem; }
+#project-search-query { display: block; margin-block: .28rem .45rem; width: 100%; min-height: 2rem; padding: .25rem .4rem; }
+#project-search-status { padding: .2rem .65rem; color: var(--muted); }
+#project-search-results { padding: 0; margin: 0; list-style: none; }
+#project-search-results button { width: 100%; min-height: 2.35rem; padding: .3rem .65rem; text-align: start; border-block-end: 1px solid var(--line); overflow-wrap: anywhere; }
+#project-search-results button > span { display: block; }
+.search-path { color: #a6d4ff; font-size: .78rem; }
+#project-search-results mark { background: #e3b76a; color: #191919; }
 
 @media (max-width: 440px) {
   .titlebar { grid-template-columns: auto minmax(0, 1fr) auto; }

@@ -71,6 +71,7 @@
 
 دالة شريط_اللوحات()
     اجعل صفوف = [["explorer-toggle"، "مستكشف الملفات"، "explorer"، "true"، "i-files"]،
+        ["search-toggle"، "البحث في المشروع"، "project-search"، "false"، "i-search"]،
         ["notebook-toggle"، "دفتر برهان"، "notebook-panel"، "false"، "i-book"]،
         ["output-toggle"، "لوحة التشغيل"، "console"، "true"، "i-panel"]]
     اجعل أزرار = []
@@ -297,6 +298,7 @@
         ["i-close"، "m6 6 12 12M18 6 6 18"]،
         ["i-open"، "M3 19V5h7l2 3h9v11H3zm0 0 3-7h15"]،
         ["i-panel"، "M3 4h18v16H3zM3 14h18"]،
+        ["i-search"، "M15 9a6 6 0 1 1-12 0 6 6 0 0 1 12 0Zm-1 5 6 6"]،
         ["i-guide"، "M5 4h14v16H5zM8 8h7m-7 4h8m-4 4h5m-2-2 2 2-2 2"]
     ]
     اجعل عناصر = []

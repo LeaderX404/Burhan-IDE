@@ -96,6 +96,7 @@
         ["test-project"، "اختبر المشروع"، "اختبارات Test"]،
         ["outline-open"، "افتح فهرس دوال الملف"، "رموز Outline Symbols"]،
         ["open-folder"، "افتح مجلد مشروع"، "ملفات Open Folder"]،
+        ["search-toggle"، "ابحث في ملفات المشروع"، "بحث Search Find Ctrl Shift F"]،
         ["show-output"، "افتح لوحة النتائج"، "المخرجات Output"]،
         ["show-problems"، "افتح لوحة المشكلات"، "أخطاء الترجمة Problems Diagnostics"]،
         ["nasaq-preview"، "عاين تنسيق نَسَق"، "تنسيق Format Nasaq"]،
@@ -242,6 +243,20 @@
                                 ]]
                             ]]،
                             ["text"، "\n      "]
+                        ]]،
+                        ["text"، "\n      "]،
+                        ["element"، "aside"، [["id"، "project-search"]، ["class"، "explorer"]، ["dir"، "rtl"]، ["aria-labelledby"، "project-search-title"]، ["hidden"]]، [
+                            ["element"، "div"، [["class"، "side-title"]]، [
+                                ["element"، "h2"، [["id"، "project-search-title"]]، [["text"، "البحث في المشروع"]]]
+                            ]]،
+                            ["element"، "form"، [["id"، "project-search-form"]]، [
+                                ["element"، "label"، [["for"، "project-search-query"]]، [["text"، "نص حرفي"]]]،
+                                ["void"، "input"، [["id"، "project-search-query"]، ["type"، "search"]، ["dir"، "auto"]، ["maxlength"، "256"]، ["autocomplete"، "off"]]]،
+                                ["element"، "button"، [["id"، "project-search-start"]، ["type"، "submit"]]، [["text"، "ابحث"]]]،
+                                ["element"، "button"، [["id"، "project-search-cancel"]، ["type"، "button"]، ["hidden"]]، [["text"، "أوقف البحث"]]]
+                            ]]،
+                            ["element"، "p"، [["id"، "project-search-status"]، ["role"، "status"]]، [["text"، "اكتب عبارة وابحث في الملفات المفتوحة والمستوردة."]]]،
+                            ["element"، "ul"، [["id"، "project-search-results"]، ["aria-label"، "نتائج البحث"]]، []]
                         ]]،
                         ["text"، "\n      "]،
                         ["element"، "section"، [["class"، "editor"]، ["id"، "program-workbench"]، ["aria-label"، "محرر شيفرة برهان"]]، [

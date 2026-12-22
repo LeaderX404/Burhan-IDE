@@ -28,6 +28,8 @@ const initial = `# أول برنامج بلغة برهان
 const mobile = matchMedia(program.closest(".workspace").dataset.mobileQuery);
 const explorer = get("explorer");
 const notebook = get("notebook-panel");
+const searchPanel = get("project-search");
+const searchField = get("project-search-query");
 function visibility(button, pane, show) {
   pane.hidden = !show;
   button.setAttribute("aria-expanded", String(show));
@@ -46,11 +48,25 @@ get("ecosystem-marsum").addEventListener("click", () => {
   examples.value = "marsum-demo";
   examples.dispatchEvent(new Event("change"));
 });
-const showExplorer = open => visibility(get("explorer-toggle"), explorer, open);
+const showExplorer = open => {
+  if (open) visibility(get("search-toggle"), searchPanel, false);
+  visibility(get("explorer-toggle"), explorer, open);
+};
+function showSearch(open, focus = true) {
+  if (open) {
+    showExplorer(false);
+    if (mobile.matches) showNotebook(false);
+  }
+  visibility(get("search-toggle"), searchPanel, open);
+  if (open && focus) searchField.focus();
+}
+get("search-toggle").addEventListener("click", () => showSearch(searchPanel.hidden));
+get("search-toggle").setAttribute("aria-keyshortcuts", "Control+Shift+F Meta+Shift+F");
 const showNotebook = open => visibility(get("notebook-toggle"), notebook, open);
 showExplorer(!mobile.matches);
 mobile.addEventListener("change", event => {
-  showExplorer(!event.matches);
+  if (searchPanel.hidden) showExplorer(!event.matches);
+  else if (event.matches) showNotebook(false);
   requestAnimationFrame(() => get("tabs").querySelector("[data-active]")?.scrollIntoView({ block: "nearest", inline: "nearest" }));
 });
 get("explorer-toggle").addEventListener("click", () => {
@@ -59,7 +75,7 @@ get("explorer-toggle").addEventListener("click", () => {
 });
 get("notebook-toggle").addEventListener("click", () => {
   showNotebook(notebook.hidden);
-  if (mobile.matches && !notebook.hidden) showExplorer(false);
+  if (mobile.matches && !notebook.hidden) { showExplorer(false); showSearch(false); }
 });
 const consoles = ["output", "input", "options", "problems"];
 function showConsole(name) {
@@ -156,6 +172,7 @@ function choosePalette(index) {
     if (files.includes(item.file)) openFile(item.file.name,true);
     return;
   }
+  if (item.id === "search-toggle") { showSearch(true); return; }
   if (item.id === "outline-open" || item.id === "open-folder") {
     if (mobile.matches) showNotebook(false);
     showExplorer(true);
@@ -192,6 +209,12 @@ paletteQuery.addEventListener("keydown", event => {
 document.addEventListener("keydown", event => {
   if (event.isComposing || event.altKey || event.defaultPrevented || event.repeat) return;
   if (document.querySelector("dialog[open]:not(#quick-palette)")) return;
+  if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === "f") {
+    event.preventDefault();
+    if (palette.open) palette.close();
+    showSearch(true);
+    return;
+  }
   if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === "m") {
     event.preventDefault();
     if (palette.open) palette.close();
@@ -263,6 +286,7 @@ function scheduleTokens() {
 }
 function render() {
   refreshDiagnosticJump();
+  refreshProjectSearch();
   invalidateNasaq();
   invalidateOutline();
   const source = program.value;
@@ -314,6 +338,7 @@ function fileLabel(button, name) {
 }
 function renderFiles() {
   refreshDiagnosticJump();
+  refreshProjectSearch();
   const list = get("files");
   const strip = get("tabs");
   list.replaceChildren();
@@ -1299,6 +1324,97 @@ outlineButton.addEventListener("click", () => {
   }
 });
 
+const searchResults = get("project-search-results");
+const searchStatus = get("project-search-status");
+const searchCancel = get("project-search-cancel");
+let searchJob;
+let searchSnapshot;
+function clearProjectSearch(message) {
+  if (searchJob) {
+    searchJob.worker.terminate();
+    clearTimeout(searchJob.timer);
+    searchJob = undefined;
+  }
+  searchSnapshot = undefined;
+  searchCancel.hidden = true;
+  searchResults.replaceChildren();
+  searchStatus.textContent = message;
+}
+function validSearch(snapshot) {
+  return snapshot?.length === files.length && snapshot.every(diagnosticFile);
+}
+function refreshProjectSearch() {
+  if (searchSnapshot && !validSearch(searchSnapshot))
+    clearProjectSearch("تغيّرت ملفات المشروع. أعد البحث لتحديث النتائج.");
+}
+searchField.addEventListener("input", () => clearProjectSearch("اضغط Enter للبحث."));
+searchCancel.addEventListener("click", () => clearProjectSearch("أُوقف البحث."));
+get("project-search-form").addEventListener("submit", event => {
+  event.preventDefault();
+  const query = searchField.value;
+  clearProjectSearch("اكتب نصًا للبحث.");
+  if (!query) return;
+  const snapshot = files.map(file => ({ workspace: files, file, name: file.name,
+    source: file.name === current ? program.value : file.source }));
+  searchSnapshot = snapshot;
+  let active;
+  try {
+    const worker = makeWorker();
+    active = searchJob = {worker};
+    searchStatus.textContent = "جارٍ البحث في المشروع…";
+    searchCancel.hidden = false;
+    worker.onerror = event => {
+      event.preventDefault();
+      if (searchJob === active) clearProjectSearch("تعذّر بدء البحث.");
+    };
+    worker.onmessage = ({data}) => {
+      if (searchJob !== active) return;
+      if (!validSearch(snapshot)) return refreshProjectSearch();
+      if (data.kind !== "project-search") return clearProjectSearch(data.text || "تعذّر البحث.");
+      clearTimeout(active.timer);
+      worker.terminate();
+      searchJob = undefined;
+      searchCancel.hidden = true;
+      searchStatus.textContent = data.truncated ? "أول 100 مطابقة. ضيّق عبارة البحث." :
+        data.matches.length ? "المطابقات: " + data.matches.length : "لا توجد مطابقات.";
+      for (const match of data.matches) {
+        const target = snapshot[match.file];
+        const row = document.createElement("li");
+        const button = document.createElement("button");
+        button.type = "button";
+        const name = document.createElement("span");
+        name.className = "search-path";
+        name.dir = "auto";
+        name.textContent = target.name + "، السطر " + match.line + "، العمود " + match.column;
+        const preview = document.createElement("span");
+        preview.dir = "auto";
+        const hit = document.createElement("mark");
+        hit.textContent = query;
+        preview.append(match.before, hit, match.after);
+        button.append(name, preview);
+        button.addEventListener("click", () => {
+          if (!validSearch(snapshot) || target.source.slice(match.start, match.end) !== query)
+            return refreshProjectSearch();
+          openFile(target.name, true);
+          if (mobile.matches) showSearch(false);
+          selectSourceLine(match.line);
+          program.setSelectionRange(match.start, match.end);
+          syncScroll();
+          updatePosition();
+        });
+        row.append(button);
+        searchResults.append(row);
+      }
+    };
+    active.timer = setTimeout(() => {
+      if (searchJob === active) clearProjectSearch("تأخّر البحث. جرّب عبارة أضيق.");
+    }, 12000);
+    postWithWorkspaceCore(worker, {type:"project-search", query, documents:snapshot.map(item => item.source)});
+  } catch {
+    if (searchJob === active) clearProjectSearch("تعذّر بدء البحث.");
+  }
+});
+
 // The notebook relays opaque state to the Burhan program. It never evaluates
 // proposed code, alters the session state, or forwards it to the source editor.
 (() => {
@@ -1499,7 +1615,7 @@ async function installOffline() {
     const assets = [
       new URL("./", import.meta.url).href,
       ...["index.html", "core.mjs", "ide.mjs", "runner.mjs", "sw.js",
-        "runtime.mjs", "transport.mjs", "linker.mjs", "highlight.mjs", "ide-core.wasm", "ide-notebook.wasm", "text.burhan", "csv.burhan", "money.burhan", "istidlal.burhan",
+        "runtime.mjs", "transport.mjs", "linker.mjs", "highlight.mjs", "search.mjs", "ide-core.wasm", "ide-notebook.wasm", "text.burhan", "csv.burhan", "money.burhan", "istidlal.burhan",
         ...[...samples.keys()].map(name => `${name}.burhan`)]
         .map(name => new URL(`./${name}`, import.meta.url).href),
       ...Array.from(document.querySelectorAll('link[rel="stylesheet"]'), link => link.href),

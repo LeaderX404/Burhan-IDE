@@ -47,9 +47,9 @@ test("Burhan generates the toolbar and accessible panel navigation without chang
   assert.match(toolbar,/aria-keyshortcuts="Control\+Enter Meta\+Enter"/u);
   assert.match(toolbar,/<button id="cancel" type="button" hidden>/u);
   const panels = await render("activity-bar");
-  assert.deepEqual(ids(panels), ["explorer-toggle", "notebook-toggle", "guide-open", "output-toggle"]);
+  assert.deepEqual(ids(panels), ["explorer-toggle", "search-toggle", "notebook-toggle", "guide-open", "output-toggle"]);
   assert.match(panels,/aria-controls="notebook-panel" aria-expanded="false"/u);
-  assert.equal([...panels.matchAll(/<svg><use href="#i-[^"]*"/gu)].length,4);
+  assert.equal([...panels.matchAll(/<svg><use href="#i-[^"]*"/gu)].length,5);
 });
 
 test("one Burhan example catalog defines packaging, browser visibility and sample inputs", async () => {

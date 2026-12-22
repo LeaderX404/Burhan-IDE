@@ -1,3 +1,4 @@
+import { searchDocuments } from "./search.mjs";
 import { linkProgram, sourceError, sourceDiagnostic } from "./linker.mjs";
 import { runBrowser, runEditorCore } from "./sovereign-browser.mjs";
 import { highlightDocument, outlineDocument } from "./highlight.mjs";
@@ -124,6 +125,12 @@ self.onmessage = async ({ data }) => {
   let compiled = false;
   let dependencies = [];
   try {
+    if (data.type === "project-search") {
+      const out = await searchDocuments(data.query, data.documents,
+        async request => runEditorCore(await getIdeCore(data.core), request));
+      self.postMessage({ kind: "project-search", ...out });
+      return;
+    }
     if (data.type === "outline") {
       const result = await outlineDocument(data.source,
         async request => runEditorCore(await getIdeCore(data.core), request));

@@ -10,6 +10,7 @@ import { runEditorCore } from "../wasm/sovereign/browser.mjs";
 import { spliceBundle } from "../wasm/bundle-core.mjs";
 
 import { outlineDocument } from "../web/highlight.mjs";
+import { searchDocuments } from "../web/search.mjs";
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 const load = name => read("web/" + name);
@@ -369,4 +370,22 @@ test("native outline returns ordered definitions and ignores comments and string
   assert.deepEqual(await outlineDocument("😀".repeat(8193), () => assert.fail("compiled oversize input")),
     {limited: true, definitions: []});
   await assert.rejects(outlineDocument("دالة اسم()", async () => "0 0 99\n"));
+});
+
+test("native project matching preserves literal Unicode, CRLF, and UTF-16 offsets", async () => {
+  const docs = ["😀 برهان.+ برهان.+\r\nنهاية","برهان.+","برهانZZ"];
+  const result = await searchDocuments("برهان.+",docs,planWorkspace);
+  assert.equal(result.truncated,false);
+  assert.deepEqual(result.matches.map(hit=>[hit.file,hit.line,hit.column,hit.start,hit.end]),
+    [[0,1,3,3,10],[0,1,11,11,18],[1,1,1,0,7]]);
+  result.matches.forEach(hit=>assert.equal(docs[hit.file].slice(hit.start,hit.end),"برهان.+"));
+  const exact = await searchDocuments("س",["س".repeat(100)],planWorkspace);
+  assert.equal(exact.matches.length,100);
+  assert.equal(exact.truncated,false);
+  const limited = await searchDocuments("س",["س".repeat(100),"سس"],planWorkspace);
+  assert.equal(limited.matches.length,100);
+  assert.equal(limited.truncated,true);
+  assert.deepEqual(await searchDocuments("مفقود",["سطر"],planWorkspace),{matches:[],truncated:false});
+  await assert.rejects(searchDocuments("أ",["أ".repeat(16385)],async()=>assert.fail("must not inspect oversized source")));
+  await assert.rejects(searchDocuments("أ",["أ"],async()=> "1 0 99\n"));
 });
