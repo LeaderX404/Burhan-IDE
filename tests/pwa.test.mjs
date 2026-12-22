@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
+import { webcrypto } from "node:crypto";
 
 const swCode = await readFile(new URL("../sw.js", import.meta.url), "utf8");
 const base = "https://leaderx404.github.io/Burhan-IDE/";
@@ -35,6 +36,8 @@ test("manifest starts the root editor in a standalone Arabic window with valid P
   }
 });
 
+const bodies = new Map(await Promise.all(assets.map(async url => [url, await readFile(new URL("../" + url.slice(base.length), import.meta.url))])));
+
 function harness({ optionalMissing = false, invalidAsset = false } = {}) {
   const caches = new Map([[marker + "old", new Map()], ["unrelated-cache", new Map()]]);
   const listeners = new Map(), downloads = [];
@@ -44,9 +47,9 @@ function harness({ optionalMissing = false, invalidAsset = false } = {}) {
       registration: { scope: base },
       addEventListener: (type, fn) => listeners.set(type, fn),
       skipWaiting: () => { skipped = true; },
-      clients: { claim: () => { claimed = true; } },
+      clients: { claim: () => { claimed = true; }, matchAll: async () => [] },
     },
-    URL,
+    URL, Response, Headers, crypto: webcrypto, Uint8Array,
     async fetch(request, options) {
       if (!online) throw Error("offline");
       if (typeof request !== "string") return new Response("live", { status: liveStatus });
@@ -55,7 +58,7 @@ function harness({ optionalMissing = false, invalidAsset = false } = {}) {
       let type = request.endsWith(".png") ? "image/png"
         : request.endsWith(".json") ? "application/manifest+json" : "text/html";
       if (invalidAsset && request.endsWith("icon-192.png")) type = "text/html";
-      return new Response("cached " + request, { headers: { "content-type": type } });
+      return new Response(bodies.get(request), { headers: { "content-type": type } });
     },
     caches: {
       async open(name) {
@@ -100,11 +103,11 @@ test("PWA precaches only static same-origin names and launches offline from a ne
   assert(!h.caches.has(marker + "old"));
   assert(h.caches.has("unrelated-cache"));
   h.liveStatus = 403;
-  assert.equal((await h.request(root)).status, 403);
+  assert.equal((await h.request(root)).status, 200); // selected release stays pinned online
   h.online = false;
-  for (const path of assets) assert.equal(await (await h.request(path)).text(), "cached " + path);
-  assert.equal(h.request(root + "?source=private"), undefined);
-  assert.equal(h.request(root + "#code=private"), undefined);
+  for (const path of assets) assert.deepEqual(Buffer.from(await (await h.request(path)).arrayBuffer()), bodies.get(path));
+  assert.deepEqual(Buffer.from(await (await h.request(root + "?source=private")).arrayBuffer()), bodies.get(root));
+  assert.deepEqual(Buffer.from(await (await h.request(root + "#code=private")).arrayBuffer()), bodies.get(root));
   assert.equal(h.request(root, { method: "POST", body: "private" }), undefined);
   assert.equal(h.request(root, { headers: { Range: "bytes=0-50" } }), undefined);
   assert.equal(h.request("https://example.org/Burhan-Editor.html"), undefined);
@@ -113,12 +116,13 @@ test("PWA precaches only static same-origin names and launches offline from a ne
 test("root-only releases install; MIME mistakes reject an incomplete required snapshot", async () => {
   const rootOnly = harness({ optionalMissing: true });
   await rootOnly.lifecycle("install");
+  await rootOnly.lifecycle("activate");
   rootOnly.online = false;
-  assert.equal(await (await rootOnly.request(root)).text(), "cached " + root);
-  await assert.rejects(rootOnly.request(web), /offline/);
+  assert.deepEqual(Buffer.from(await (await rootOnly.request(root)).arrayBuffer()), bodies.get(root));
+  assert.equal((await rootOnly.request(web)).status, 404);
 
   const mislabeled = harness({ invalidAsset: true });
-  await assert.rejects(mislabeled.lifecycle("install"), /تعذّر حفظ ملف التثبيت/);
+  await assert.rejects(mislabeled.lifecycle("install"), /تعذّر تنزيل ملفات الإصدار/);
   assert(!mislabeled.skipped);
   assert.deepEqual([...mislabeled.caches.keys()], [marker + "old", "unrelated-cache"]);
 });

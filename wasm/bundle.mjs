@@ -141,7 +141,6 @@ ide = await replace(ide, 'import { maxSourceBytes, shareDecode, shareEncode, rea
   'const workerURL = URL.createObjectURL(new Blob(["const embeddedCoreWasm = ", JSON.stringify(embeddedCoreWasm), ";\\n", workerCode], { type: "text/javascript" }));');
 ide = await replaceBlock(ide, "    const response = await fetch(new URL(", "    const text = await response.text();",
   "    const text = embeddedExamples[sample];");
-ide = await replace(ide, 'const compilerURL = new URL("./compiler.wasm", import.meta.url).href;\n', "");
 ide = await replace(ide, 'const makeWorker = () => new Worker(new URL("./runner.mjs", import.meta.url), { type: "module" });',
   "const makeWorker = () => new Worker(workerURL);");
 if (!ide.trimEnd().endsWith("installOffline();")) throw new Error("Unexpected offline adapter.");
@@ -286,4 +285,33 @@ if (workerSource !== null) {
     if (checking) throw new Error("sw.js has a stale generated-bundle-revision.");
     await writeFile(workerPath, updated);
   }
+}
+
+// Same native catalog, but a separate immutable modular scope. Hash the actual
+// mirrored/generated files; never include project data or the worker itself.
+const modularAnchor = "@@MODULAR_ASSETS@@";
+const modularRows = (await spliceBundle("ui", modularAnchor, "modular-assets", modularAnchor)).split("\n");
+const modularPatterns = {html:/\.html$/u, css:/\.css$/u, js:/\.mjs$/u, wasm:/\.wasm$/u, text:/\.burhan$/u};
+const modularAssets = {};
+for (const row of modularRows) {
+  const [name, kind, extra] = row.split(" ");
+  if (extra !== undefined || !/^[a-z][a-z0-9.-]*$/u.test(name) || Object.hasOwn(modularAssets, name) ||
+      !Object.hasOwn(modularPatterns, kind) || !modularPatterns[kind].test(name)) throw new Error("Invalid modular asset: " + row);
+  const bytes = await readFile(url(name));
+  if (!bytes.length || bytes.length > 1024 * 1024) throw new Error("Modular asset size: " + name);
+  modularAssets[name] = {kind, size:bytes.length, sha256:createHash("sha256").update(bytes).digest("hex")};
+}
+const modularPath = url("sw.js");
+const modularWorker = await readFile(modularPath, "utf8");
+const modularMarker = /^const assets = .*; \/\/ generated-modular-assets$/gm;
+const revisionMarker = /^const cacheName = prefix \+ "v1(?:-[a-f0-9]{16})?"; \/\/ generated-modular-revision$/gm;
+if ([...modularWorker.matchAll(modularMarker)].length !== 1 || [...modularWorker.matchAll(revisionMarker)].length !== 1)
+  throw new Error("Missing modular service worker markers.");
+const modularCanonical = modularWorker.replace(modularMarker, "const assets = " + JSON.stringify(modularAssets) + "; // generated-modular-assets")
+  .replace(revisionMarker, 'const cacheName = prefix + "v1"; // generated-modular-revision');
+const modularVersion = "v1-" + createHash("sha256").update(modularCanonical).digest("hex").slice(0,16);
+const modularUpdated = modularCanonical.replace(revisionMarker, 'const cacheName = prefix + ' + JSON.stringify(modularVersion) + '; // generated-modular-revision');
+if (modularUpdated !== modularWorker) {
+  if (checking) throw new Error("web/sw.js has stale modular integrity data.");
+  await writeFile(modularPath, modularUpdated);
 }

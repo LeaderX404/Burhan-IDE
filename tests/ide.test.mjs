@@ -7,13 +7,15 @@ import { fileURLToPath } from "node:url";
 import { linkProgram } from "../web/linker.mjs";
 import { packTransport } from "../web/transport.mjs";
 import { runModule } from "../web/runtime.mjs";
+import { runEditorCore } from "../web/sovereign-browser.mjs";
 
 const asset = name => new URL("../web/" + name, import.meta.url);
 const seed = await readFile(asset("compiler.wasm"));
 const compiler = await WebAssembly.compile(seed);
+const core = await WebAssembly.compile(await readFile(asset("ide-core.wasm")));
 const source = name => readFile(asset(name), "utf8");
 async function run(code, input = "") {
-  const linked = await linkProgram(code, source);
+  const linked = await linkProgram(code, source, new Map(), "", request => runEditorCore(core, request));
   return runModule(packTransport(await runModule(compiler, linked.source)), input);
 }
 
@@ -21,7 +23,17 @@ test("standalone file is deterministic and contains exactly the pinned native co
   execFileSync(process.execPath, [fileURLToPath(new URL("../scripts/build-file.mjs", import.meta.url)), "--check"]);
   const manifest = await readFile(new URL("../SHA256SUMS", import.meta.url), "utf8");
   const pinned = createHash("sha256").update(seed).digest("hex");
-  assert.equal(pinned + "  compiler.wasm\n" + pinned + "  web/compiler.wasm\n", manifest);
+  const entries = new Map();
+  for (const row of manifest.trimEnd().split("\n")) {
+    const [digest, path] = row.split("  ");
+    assert.match(digest, /^[a-f0-9]{64}$/u);
+    assert(!entries.has(path));
+    entries.set(path, digest);
+    assert.equal(createHash("sha256").update(await readFile(new URL("../" + path, import.meta.url))).digest("hex"), digest, path);
+  }
+  assert.equal(entries.size, 12);
+  assert.equal(entries.get("compiler.wasm"), pinned);
+  assert.equal(entries.get("web/compiler.wasm"), pinned);
   assert.deepEqual(await readFile(new URL("../compiler.wasm", import.meta.url)), seed);
   assert(WebAssembly.validate(seed));
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
@@ -42,5 +54,5 @@ test("IDE examples run through the vendored native compiler, including imports",
   assert.equal(generated, "اجعل النتيجة = 6 * 7\nاطبع النتيجة\n");
   assert.equal(await run(generated), "42");
   await assert.rejects(run(await source("daftar.burhan"), 'أضف "تجربة"\nاحفظ\n'), /BFS/u);
-  await assert.rejects(run('استورد "برهان/../نص"\n'), /استورد وحدة/u);
+  await assert.rejects(run('استورد "برهان/../نص"\n'), /لا توجد وحدة محلية|استيراد غير صالح/u);
 });

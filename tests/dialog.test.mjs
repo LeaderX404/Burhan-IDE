@@ -41,7 +41,11 @@ test("dialog runner speaks plain-state v1 to the real bundled Burhan program", a
     assert.equal((await approved("كرر 3 مرات: اطبع مرحبا")).output.trim(), "مرحبا\nمرحبا\nمرحبا");
     assert.match((await approved("كل إنسان فان. سقراط إنسان.")).output, /سقراط فان/u);
 
-    assert.equal((await say("command", "اكتوب مرحبا")).kind, "repair");
+    const typo = await say("command", "اكتوب مرحبا");
+    assert.equal(typo.kind, "repair");
+    const choice = typo.options.find(item => /اكتب|اطبع/u.test(item.label));
+    assert.ok(choice, JSON.stringify(typo.options));
+    assert.equal((await say("reply", choice.id)).kind, "confirm");
     assert.match((await say("reply", "نعم")).output, /مرحبا/u);
     await say("reset", "");
     assert.equal((await say("command", "اكتوب مرحبا")).kind, "repair");
