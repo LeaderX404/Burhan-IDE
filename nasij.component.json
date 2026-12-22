@@ -38,6 +38,12 @@
       "capability": "source-lint",
       "relation": "embed",
       "revision": "75be877e48dc9be8076262fdead1b2836f1e246e"
+    },
+    {
+      "provider": "hazm",
+      "capability": "module-lock",
+      "relation": "embed",
+      "revision": "ec2c8609d0e32168081fa4d086bab4027790ece7"
     }
   ],
   "proof_path": "UPSTREAM"
