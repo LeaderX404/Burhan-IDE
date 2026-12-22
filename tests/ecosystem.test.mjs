@@ -7,6 +7,7 @@ import { linkProgram as link, sourceError } from "../wasm/linker.mjs";
 import { packTransport } from "../wasm/transport.mjs";
 import { runModule } from "../wasm/runtime.mjs";
 import { runEditorCore } from "../wasm/sovereign/browser.mjs";
+import { spliceBundle } from "../wasm/bundle-core.mjs";
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 const load = name => read("web/" + name);
@@ -239,4 +240,25 @@ test("native linker checks headers, built-in versions and deduplicates dependenc
   await assert.rejects(linkProgram('اطبع_سطر 1\nاستورد "برهان/نصوص"', deny), /السطر 2.*بداية الملف/);
   await assert.rejects(linkProgram('استورد "برهان@9/نصوص"', deny), /لا تطابق/);
   await assert.rejects(linkProgram('استورد "برهان/غير_معروف"', deny), /وحدة مكتبة غير معروفة/);
+});
+
+test("built-in linking and packaged library files share one Burhan catalog", async () => {
+  const actual = await planWorkspace("library-catalog-v1");
+  assert.equal(actual, await spliceBundle("ui", "@libs", "builtin-libraries", "@libs"));
+  let registryReads = 0;
+  const hostPlan = request => {
+    if (request === "library-catalog-v1") registryReads++;
+    return planWorkspace(request);
+  };
+  for (const row of actual.split("\n")) {
+    const [alias, filename] = row.split(" ");
+    const fetched = [];
+    await link('استورد "برهان/' + alias + '"', async name => {
+      fetched.push(name);
+      return load(name);
+    }, new Map(), "main.burhan", hostPlan);
+    assert.ok(fetched.includes(filename), alias);
+    assert.equal(await read("stdlib/" + filename), await load(filename));
+  }
+  assert.equal(registryReads, 1);
 });

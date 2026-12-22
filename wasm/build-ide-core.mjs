@@ -5,7 +5,7 @@ import {linkProgram} from "./linker.mjs";
 
 const checking = process.argv.includes("--check");
 const local = path => new URL(path, import.meta.url);
-const pieces = await Promise.all(["highlight", "suite-report", "file-names", "diagnostics", "tabs", "ide-core"].map(name =>
+const pieces = await Promise.all(["highlight", "suite-report", "file-names", "diagnostics", "tabs", "library-catalog", "ide-core"].map(name =>
   readFile(local("../src/" + name + ".burhan"), "utf8")));
 const seed = await readFile(local("./sovereign/seed1.wasm"));
 

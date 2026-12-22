@@ -10,7 +10,14 @@ const examples = (await spliceBundle("ui", catalogAnchor, "example-files", catal
 // The catalog is build-time data, but it must not resolve outside examples/.
 if (!examples.length || new Set(examples).size !== examples.length ||
     examples.some(name => !/^[a-z][a-z0-9-]*$/u.test(name))) throw new Error("Invalid Burhan example IDs.");
-const libraries = ["text", "istidlal", "csv", "money", "marsum"];
+const libraryAnchor = "@@BUILTIN_LIBRARIES@@";
+const catalog = (await spliceBundle("ui", libraryAnchor, "builtin-libraries", libraryAnchor)).split("\n");
+const libraries = catalog.map(row => {
+  const match = /^[\p{L}\p{M}]+ ([a-z][a-z0-9-]*)\.burhan$/u.exec(row);
+  if (!match) throw new Error("Invalid built-in library record: " + row);
+  return match[1];
+});
+if (new Set(libraries).size !== libraries.length) throw new Error("Duplicate built-in library files.");
 const fromRoot = name => new URL("../" + name, import.meta.url);
 const checking = process.argv.includes("--check");
 // Keep the HTTP root flat for static hosting and caching, while the root

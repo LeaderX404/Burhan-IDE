@@ -1,9 +1,22 @@
 // Browser boundary: frame inputs for the Burhan planner and assemble its plan.
 // Source-provided paths never become URLs; only these built-ins can be fetched.
-const builtins = new Map([
-  ["نصوص", "text.burhan"], ["جداول", "csv.burhan"], ["مال", "money.burhan"],
-  ["منطق", "istidlal.burhan"], ["مرسوم", "marsum.burhan"],
-]);
+const catalogs = new WeakMap();
+async function builtinCatalog(plan) {
+  if (!catalogs.has(plan)) {
+    const rows = (await plan("library-catalog-v1")).split("\n");
+    if (!rows.length || rows.length > 32) throw new Error("سجل المكتبات غير صالح.");
+    const catalog = new Map();
+    const files = new Set();
+    for (const row of rows) {
+      const match = /^([\p{L}\p{M}]+) ([a-z][a-z0-9-]*\.burhan)$/u.exec(row);
+      if (!match || catalog.has(match[1]) || files.has(match[2])) throw new Error("سجل المكتبات غير صالح.");
+      catalog.set(match[1], match[2]);
+      files.add(match[2]);
+    }
+    catalogs.set(plan, catalog);
+  }
+  return catalogs.get(plan);
+}
 const bytes = new TextEncoder();
 
 export async function linkProgram(source, load, workspace = new Map(), entry = "", plan) {
@@ -38,7 +51,7 @@ export async function linkProgram(source, load, workspace = new Map(), entry = "
     const [kind, key, ...args] = step.trimEnd().split(" ");
     if (emitted.has(kind + key)) throw new Error("خطة ربط غير صالحة من نواة برهان.");
     emitted.add(kind + key);
-    if (kind === "B" && args.length === 1 && builtins.get(key) === args[0]) {
+    if (kind === "B" && args.length === 1 && (await builtinCatalog(plan)).get(key) === args[0]) {
       emit("برهان/" + key, (await load(args[0])).trimEnd().split(/\r?\n/u));
     } else if (kind === "F" && /^\d+$/u.test(key) && files[Number(key)]) {
       const file = files[Number(key)];
