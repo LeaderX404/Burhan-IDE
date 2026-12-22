@@ -96,6 +96,8 @@
         ["test-project"، "اختبر المشروع"، "اختبارات Test"]،
         ["outline-open"، "افتح فهرس دوال الملف"، "رموز Outline"]،
         ["local-definition"، "انتقل إلى تعريف أو ملف مستورد"، "F12 Definition تعريف دالة استيراد"]،
+        ["navigation-back"، "ارجع إلى الموضع السابق"، "Go Back Navigation رجوع"]،
+        ["navigation-forward"، "تقدّم إلى الموضع التالي"، "Go Forward Navigation تقدم"]،
         ["palette-lines"، "انتقل إلى السطر والعمود"، "Go to Line Ctrl G"]،
         ["palette-symbols"، "انتقل إلى دالة في الملف"، "Go to Symbol Ctrl Shift O"]،
         ["open-folder"، "افتح مجلد مشروع"، "ملفات Open Folder"]،

@@ -489,7 +489,7 @@ svg:not(.symbols) { height: 17px; width: 17px; fill: none; stroke: currentColor;
       </section>
     </footer>
   </main>
-  <dialog id="quick-palette" dir="rtl" aria-labelledby="palette-title"><h2 id="palette-title">الفتح السريع</h2><div class="palette-tabs" role="group" aria-label="نوع البحث"><button id="palette-files" type="button" aria-pressed="true">الملفات</button><button id="palette-commands" type="button" aria-pressed="false">الأوامر</button><button id="palette-lines" type="button" aria-pressed="false" aria-keyshortcuts="Control+G Meta+G">سطر</button><button id="palette-symbols" type="button" aria-pressed="false" aria-keyshortcuts="Control+Shift+O Meta+Shift+O">الدوال</button><form method="dialog"><button type="submit">إغلاق</button></form></div><input id="palette-query" autofocus type="search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="palette-results" aria-label="بحث في الملفات أو الأوامر"><div id="palette-results" role="listbox" aria-label="النتائج"></div><p id="palette-status" role="status"></p><p class="palette-tips">↑ ↓ للتنقّل · Enter للاختيار · Esc للإغلاق</p><template id="palette-registry"><span data-command="run" data-terms="تشغيل Run Ctrl+Enter">شغّل الملف</span><span data-command="check" data-terms="ترجمة Check Diagnostics LSP">تحقّق من الملف دون تشغيل</span><span data-command="test-project" data-terms="اختبارات Test">اختبر المشروع</span><span data-command="outline-open" data-terms="رموز Outline">افتح فهرس دوال الملف</span><span data-command="local-definition" data-terms="F12 Definition تعريف دالة استيراد">انتقل إلى تعريف أو ملف مستورد</span><span data-command="palette-lines" data-terms="Go to Line Ctrl G">انتقل إلى السطر والعمود</span><span data-command="palette-symbols" data-terms="Go to Symbol Ctrl Shift O">انتقل إلى دالة في الملف</span><span data-command="open-folder" data-terms="ملفات Open Folder">افتح مجلد مشروع</span><span data-command="search-toggle" data-terms="بحث Search Find Ctrl Shift F">ابحث في ملفات المشروع</span><span data-command="show-output" data-terms="المخرجات Output">افتح لوحة النتائج</span><span data-command="preview-open" data-terms="معاينة Preview HTML تصدير ناتج">افتح معاينة المشروع المعزولة</span><span data-command="show-problems" data-terms="أخطاء الترجمة Problems Diagnostics">افتح لوحة المشكلات</span><span data-command="nasaq-preview" data-terms="تنسيق Format Nasaq">عاين تنسيق نَسَق</span><span data-command="nasaq-lint" data-terms="تدقيق Lint Nasaq">دقّق الملف بنَسَق</span><span data-command="ecosystem-open" data-terms="موصلات Extensions Nasij LSP DAP Hazm">استكشف موصّلات منظومة برهان</span><span data-command="guide-open" data-terms="مساعدة Guide Help">افتح الدليل المرئي</span></template></dialog><dialog id="artifact-preview" dir="rtl" aria-labelledby="artifact-preview-title"><header class="preview-heading"><h2 id="artifact-preview-title">معاينة المشروع</h2><form method="dialog"><button type="submit">إغلاق</button></form></header><p class="preview-policy">معاينة للعرض فقط: لا سكربتات ولا طلبات شبكة ولا إرسال للنماذج. التطبيقات التي تحتاج تشغيلًا أو خادمًا لا تعمل هنا.</p><div class="preview-controls"><button id="preview-choose-files" type="button" autofocus>اختر ملفات الناتج</button><button id="preview-choose-folder" type="button">اختر مجلد الناتج</button><input id="preview-files" type="file" multiple hidden><input id="preview-folder" type="file" webkitdirectory multiple hidden><select id="preview-entry" aria-label="ملف الدخول" hidden></select><button id="preview-render" type="button" disabled>اعرض</button><button id="preview-mobile" type="button" aria-pressed="false">عرض الهاتف</button></div><p id="preview-status" role="status"></p><div class="preview-stage"><iframe id="preview-frame" title="عرض الناتج داخل إطار معزول" sandbox="" referrerpolicy="no-referrer" hidden></iframe></div></dialog><dialog id="workspace-guide" dir="rtl" aria-labelledby="guide-title" aria-describedby="guide-lead"><div class="guide-header"><div><p class="guide-eyebrow">مساحة عمل برهان</p><h2 id="guide-title">من المشروع إلى النتيجة</h2></div><form method="dialog"><button autofocus class="guide-close">إغلاق</button></form></div><p id="guide-lead">ثلاث خطوات توضّح أين تبدأ، وأين تراجع الشيفرة، وأين تجد ما حدث.</p><ol class="guide-flow" aria-label="خطوات العمل"><li class="guide-stage" data-guide-stage="files"><span class="guide-number" aria-hidden="true">١</span><h3>جهّز المشروع</h3><p>افتح مجلدًا أو ابدأ من ملف. في المستكشف ستجد الأمثلة وفهرس الدوال.</p><button type="button" id="guide-files">أرني المستكشف</button></li><li class="guide-stage" data-guide-stage="editor"><span class="guide-number" aria-hidden="true">٢</span><h3>اكتب وراجع</h3><p>حرّر الشيفرة في التبويب المفتوح. أدوات نَسَق في «خيارات» للتنسيق والتدقيق.</p><button type="button" id="guide-editor">ارجع إلى المحرّر</button></li><li class="guide-stage" data-guide-stage="results"><span class="guide-number" aria-hidden="true">٣</span><h3>افحص واقرأ النتيجة</h3><p>«تحقّق» يترجم دون تشغيل. «اختبر المشروع» يعرض نتائج ملفات الاختبار في اللوحة السفلية.</p><button type="button" id="guide-results">أرني لوحة النتائج</button></li></ol><aside class="guide-feedback" aria-label="ماذا تفعل عند خطأ الترجمة"><strong>عند خطأ الترجمة</strong><p>اقرأ التشخيص في النتائج<span aria-hidden="true" class="guide-inline-arrow"> ← </span><span class="guide-next">ثم افتح موضعه في الشيفرة.</span></p></aside><div class="guide-footer"><p>أزرار الدليل تفتح اللوحات فقط؛ لا تشغّل الشيفرة ولا تغيّر مسودتك.</p><button id="guide-ecosystem" type="button">استكشف منظومة برهان</button></div></dialog>
+  <dialog id="quick-palette" dir="rtl" aria-labelledby="palette-title"><h2 id="palette-title">الفتح السريع</h2><div class="palette-tabs" role="group" aria-label="نوع البحث"><button id="palette-files" type="button" aria-pressed="true">الملفات</button><button id="palette-commands" type="button" aria-pressed="false">الأوامر</button><button id="palette-lines" type="button" aria-pressed="false" aria-keyshortcuts="Control+G Meta+G">سطر</button><button id="palette-symbols" type="button" aria-pressed="false" aria-keyshortcuts="Control+Shift+O Meta+Shift+O">الدوال</button><form method="dialog"><button type="submit">إغلاق</button></form></div><input id="palette-query" autofocus type="search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="palette-results" aria-label="بحث في الملفات أو الأوامر"><div id="palette-results" role="listbox" aria-label="النتائج"></div><p id="palette-status" role="status"></p><p class="palette-tips">↑ ↓ للتنقّل · Enter للاختيار · Esc للإغلاق</p><template id="palette-registry"><span data-command="run" data-terms="تشغيل Run Ctrl+Enter">شغّل الملف</span><span data-command="check" data-terms="ترجمة Check Diagnostics LSP">تحقّق من الملف دون تشغيل</span><span data-command="test-project" data-terms="اختبارات Test">اختبر المشروع</span><span data-command="outline-open" data-terms="رموز Outline">افتح فهرس دوال الملف</span><span data-command="local-definition" data-terms="F12 Definition تعريف دالة استيراد">انتقل إلى تعريف أو ملف مستورد</span><span data-command="navigation-back" data-terms="Go Back Navigation رجوع">ارجع إلى الموضع السابق</span><span data-command="navigation-forward" data-terms="Go Forward Navigation تقدم">تقدّم إلى الموضع التالي</span><span data-command="palette-lines" data-terms="Go to Line Ctrl G">انتقل إلى السطر والعمود</span><span data-command="palette-symbols" data-terms="Go to Symbol Ctrl Shift O">انتقل إلى دالة في الملف</span><span data-command="open-folder" data-terms="ملفات Open Folder">افتح مجلد مشروع</span><span data-command="search-toggle" data-terms="بحث Search Find Ctrl Shift F">ابحث في ملفات المشروع</span><span data-command="show-output" data-terms="المخرجات Output">افتح لوحة النتائج</span><span data-command="preview-open" data-terms="معاينة Preview HTML تصدير ناتج">افتح معاينة المشروع المعزولة</span><span data-command="show-problems" data-terms="أخطاء الترجمة Problems Diagnostics">افتح لوحة المشكلات</span><span data-command="nasaq-preview" data-terms="تنسيق Format Nasaq">عاين تنسيق نَسَق</span><span data-command="nasaq-lint" data-terms="تدقيق Lint Nasaq">دقّق الملف بنَسَق</span><span data-command="ecosystem-open" data-terms="موصلات Extensions Nasij LSP DAP Hazm">استكشف موصّلات منظومة برهان</span><span data-command="guide-open" data-terms="مساعدة Guide Help">افتح الدليل المرئي</span></template></dialog><dialog id="artifact-preview" dir="rtl" aria-labelledby="artifact-preview-title"><header class="preview-heading"><h2 id="artifact-preview-title">معاينة المشروع</h2><form method="dialog"><button type="submit">إغلاق</button></form></header><p class="preview-policy">معاينة للعرض فقط: لا سكربتات ولا طلبات شبكة ولا إرسال للنماذج. التطبيقات التي تحتاج تشغيلًا أو خادمًا لا تعمل هنا.</p><div class="preview-controls"><button id="preview-choose-files" type="button" autofocus>اختر ملفات الناتج</button><button id="preview-choose-folder" type="button">اختر مجلد الناتج</button><input id="preview-files" type="file" multiple hidden><input id="preview-folder" type="file" webkitdirectory multiple hidden><select id="preview-entry" aria-label="ملف الدخول" hidden></select><button id="preview-render" type="button" disabled>اعرض</button><button id="preview-mobile" type="button" aria-pressed="false">عرض الهاتف</button></div><p id="preview-status" role="status"></p><div class="preview-stage"><iframe id="preview-frame" title="عرض الناتج داخل إطار معزول" sandbox="" referrerpolicy="no-referrer" hidden></iframe></div></dialog><dialog id="workspace-guide" dir="rtl" aria-labelledby="guide-title" aria-describedby="guide-lead"><div class="guide-header"><div><p class="guide-eyebrow">مساحة عمل برهان</p><h2 id="guide-title">من المشروع إلى النتيجة</h2></div><form method="dialog"><button autofocus class="guide-close">إغلاق</button></form></div><p id="guide-lead">ثلاث خطوات توضّح أين تبدأ، وأين تراجع الشيفرة، وأين تجد ما حدث.</p><ol class="guide-flow" aria-label="خطوات العمل"><li class="guide-stage" data-guide-stage="files"><span class="guide-number" aria-hidden="true">١</span><h3>جهّز المشروع</h3><p>افتح مجلدًا أو ابدأ من ملف. في المستكشف ستجد الأمثلة وفهرس الدوال.</p><button type="button" id="guide-files">أرني المستكشف</button></li><li class="guide-stage" data-guide-stage="editor"><span class="guide-number" aria-hidden="true">٢</span><h3>اكتب وراجع</h3><p>حرّر الشيفرة في التبويب المفتوح. أدوات نَسَق في «خيارات» للتنسيق والتدقيق.</p><button type="button" id="guide-editor">ارجع إلى المحرّر</button></li><li class="guide-stage" data-guide-stage="results"><span class="guide-number" aria-hidden="true">٣</span><h3>افحص واقرأ النتيجة</h3><p>«تحقّق» يترجم دون تشغيل. «اختبر المشروع» يعرض نتائج ملفات الاختبار في اللوحة السفلية.</p><button type="button" id="guide-results">أرني لوحة النتائج</button></li></ol><aside class="guide-feedback" aria-label="ماذا تفعل عند خطأ الترجمة"><strong>عند خطأ الترجمة</strong><p>اقرأ التشخيص في النتائج<span aria-hidden="true" class="guide-inline-arrow"> ← </span><span class="guide-next">ثم افتح موضعه في الشيفرة.</span></p></aside><div class="guide-footer"><p>أزرار الدليل تفتح اللوحات فقط؛ لا تشغّل الشيفرة ولا تغيّر مسودتك.</p><button id="guide-ecosystem" type="button">استكشف منظومة برهان</button></div></dialog>
   <dialog id="ecosystem" dir="rtl" aria-labelledby="ecosystem-title">
     <h2 id="ecosystem-title">منظومة برهان</h2>
     <p>دليل مشاريع نسيج من داخل محرّر برهان. فتح مثال أو أداة لا يشغّل الشيفرة ولا يرسلها لأي خدمة.</p>
@@ -954,6 +954,10 @@ const run = get("run");
 const cancel = get("cancel");
 const status = get("editor-status");
 let localDefinitionJob;
+const historyCommands = new Map([["navigation-back", -1], ["navigation-forward", 1]]);
+const navigationBack = [];
+const navigationForward = [];
+const navigationLimit = 32;
 const engine = get("engine-status");
 const offline = get("offline");
 const legacyKey = "burhan-ide:workspace:1";
@@ -1189,6 +1193,11 @@ function choosePalette(index) {
     program.setSelectionRange(target.offset ?? target.start,target.offset ?? target.end);
     syncScroll();
     updatePosition();
+    return;
+  }
+  if (historyCommands.has(item.id)) {
+    palette.close();
+    moveNavigationHistory(historyCommands.get(item.id));
     return;
   }
   if (item.id === "local-definition") {
@@ -1736,6 +1745,7 @@ get("rename-file").addEventListener("submit", async event => {
 });
 function restoreProject(project) {
   if (!confirm("استبدال مساحة العمل الحالية بالملفات المستوردة؟ نزّل نسخة أولًا إن أردت الاحتفاظ بها.")) return;
+  navigationBack.length = navigationForward.length = 0;
   files = project.files.map(f => makeFile(f.name, f.source, "", f.mode));
   tabs = [project.current];
   openFile(project.current);
@@ -2424,6 +2434,41 @@ run.addEventListener("click", () => runProgram());
 get("check").addEventListener("click", () => runProgram(true));
 get("test-project").addEventListener("click", runProjectTests);
 cancel.addEventListener("click", () => stop(suite ? "أُوقف تشغيل الاختبارات." : "أُوقف التشغيل.", false));
+function captureNavigationPoint() {
+  const file = files.find(candidate => candidate.name === current);
+  return { file, name: current, source: program.value, start: program.selectionStart, end: program.selectionEnd,
+    direction: program.selectionDirection, top: program.scrollTop, left: program.scrollLeft };
+}
+function recordNavigationJump(from) {
+  const to = captureNavigationPoint();
+  if (from.file === to.file && from.start === to.start && from.end === to.end) return;
+  navigationForward.length = 0;
+  navigationBack.push({from,to});
+  if (navigationBack.length > navigationLimit) navigationBack.shift();
+}
+function moveNavigationHistory(direction) {
+  stopLocalDefinition();
+  const [history, other] = direction === -1 ? [navigationBack, navigationForward] : [navigationForward, navigationBack];
+  while (history.length) {
+    const jump = history.pop();
+    const point = direction === -1 ? jump.from : jump.to;
+    if (!files.includes(point.file) || point.file.name !== point.name ||
+        (current === point.name ? program.value : point.file.source) !== point.source) continue;
+    other.push(jump);
+    if (mobile.matches) { showExplorer(false); showNotebook(false); showSearch(false); }
+    if (current !== point.name) openFile(point.name);
+    program.focus({preventScroll:true});
+    program.setSelectionRange(point.start,point.end,point.direction);
+    program.scrollTop = point.top;
+    program.scrollLeft = point.left;
+    syncScroll();
+    updatePosition();
+    status.textContent = (direction === -1 ? "رجعت إلى: " : "تقدّمت إلى: ") + point.name;
+    return;
+  }
+  status.textContent = direction === -1 ? "لا يوجد موضع سابق صالح في سجل الانتقال." : "لا يوجد موضع تالٍ صالح في سجل الانتقال.";
+}
+
 const definitionPending = "جارٍ البحث عن التعريف في الملف…";
 function stopLocalDefinition() {
   if (!localDefinitionJob) return;
@@ -2439,7 +2484,8 @@ function jumpToLocalDefinition(start = program.selectionStart, end = program.sel
   const workspace = files, source = program.value;
   if (mobile.matches) { showExplorer(false); showNotebook(false); showSearch(false); }
   program.focus();
-  program.setSelectionRange(start,end);
+  if (program.selectionStart !== start || program.selectionEnd !== end) program.setSelectionRange(start,end);
+  const from = captureNavigationPoint();
   status.textContent = definitionPending;
   try {
     const worker = makeWorker();
@@ -2464,6 +2510,7 @@ function jumpToLocalDefinition(start = program.selectionStart, end = program.sel
         syncScroll();
         updatePosition();
       }
+      if (target) recordNavigationJump(from);
       status.textContent = message;
     };
     worker.onerror = event => { event.preventDefault(); finish("تعذّر فهرسة تعريفات الملف."); };

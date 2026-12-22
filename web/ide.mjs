@@ -15,6 +15,10 @@ const run = get("run");
 const cancel = get("cancel");
 const status = get("editor-status");
 let localDefinitionJob;
+const historyCommands = new Map([["navigation-back", -1], ["navigation-forward", 1]]);
+const navigationBack = [];
+const navigationForward = [];
+const navigationLimit = 32;
 const engine = get("engine-status");
 const offline = get("offline");
 const legacyKey = "burhan-ide:workspace:1";
@@ -250,6 +254,11 @@ function choosePalette(index) {
     program.setSelectionRange(target.offset ?? target.start,target.offset ?? target.end);
     syncScroll();
     updatePosition();
+    return;
+  }
+  if (historyCommands.has(item.id)) {
+    palette.close();
+    moveNavigationHistory(historyCommands.get(item.id));
     return;
   }
   if (item.id === "local-definition") {
@@ -799,6 +808,7 @@ get("rename-file").addEventListener("submit", async event => {
 });
 function restoreProject(project) {
   if (!confirm("استبدال مساحة العمل الحالية بالملفات المستوردة؟ نزّل نسخة أولًا إن أردت الاحتفاظ بها.")) return;
+  navigationBack.length = navigationForward.length = 0;
   files = project.files.map(f => makeFile(f.name, f.source, "", f.mode));
   tabs = [project.current];
   openFile(project.current);
@@ -1489,6 +1499,41 @@ run.addEventListener("click", () => runProgram());
 get("check").addEventListener("click", () => runProgram(true));
 get("test-project").addEventListener("click", runProjectTests);
 cancel.addEventListener("click", () => stop(suite ? "أُوقف تشغيل الاختبارات." : "أُوقف التشغيل.", false));
+function captureNavigationPoint() {
+  const file = files.find(candidate => candidate.name === current);
+  return { file, name: current, source: program.value, start: program.selectionStart, end: program.selectionEnd,
+    direction: program.selectionDirection, top: program.scrollTop, left: program.scrollLeft };
+}
+function recordNavigationJump(from) {
+  const to = captureNavigationPoint();
+  if (from.file === to.file && from.start === to.start && from.end === to.end) return;
+  navigationForward.length = 0;
+  navigationBack.push({from,to});
+  if (navigationBack.length > navigationLimit) navigationBack.shift();
+}
+function moveNavigationHistory(direction) {
+  stopLocalDefinition();
+  const [history, other] = direction === -1 ? [navigationBack, navigationForward] : [navigationForward, navigationBack];
+  while (history.length) {
+    const jump = history.pop();
+    const point = direction === -1 ? jump.from : jump.to;
+    if (!files.includes(point.file) || point.file.name !== point.name ||
+        (current === point.name ? program.value : point.file.source) !== point.source) continue;
+    other.push(jump);
+    if (mobile.matches) { showExplorer(false); showNotebook(false); showSearch(false); }
+    if (current !== point.name) openFile(point.name);
+    program.focus({preventScroll:true});
+    program.setSelectionRange(point.start,point.end,point.direction);
+    program.scrollTop = point.top;
+    program.scrollLeft = point.left;
+    syncScroll();
+    updatePosition();
+    status.textContent = (direction === -1 ? "رجعت إلى: " : "تقدّمت إلى: ") + point.name;
+    return;
+  }
+  status.textContent = direction === -1 ? "لا يوجد موضع سابق صالح في سجل الانتقال." : "لا يوجد موضع تالٍ صالح في سجل الانتقال.";
+}
+
 const definitionPending = "جارٍ البحث عن التعريف في الملف…";
 function stopLocalDefinition() {
   if (!localDefinitionJob) return;
@@ -1504,7 +1549,8 @@ function jumpToLocalDefinition(start = program.selectionStart, end = program.sel
   const workspace = files, source = program.value;
   if (mobile.matches) { showExplorer(false); showNotebook(false); showSearch(false); }
   program.focus();
-  program.setSelectionRange(start,end);
+  if (program.selectionStart !== start || program.selectionEnd !== end) program.setSelectionRange(start,end);
+  const from = captureNavigationPoint();
   status.textContent = definitionPending;
   try {
     const worker = makeWorker();
@@ -1529,6 +1575,7 @@ function jumpToLocalDefinition(start = program.selectionStart, end = program.sel
         syncScroll();
         updatePosition();
       }
+      if (target) recordNavigationJump(from);
       status.textContent = message;
     };
     worker.onerror = event => { event.preventDefault(); finish("تعذّر فهرسة تعريفات الملف."); };
