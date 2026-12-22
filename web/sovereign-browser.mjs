@@ -53,7 +53,8 @@ export async function runBrowser(moduleBytes,{args=[],input="",files=new Map()}=
     let i=0;for(const part of parts){result.set(part,i);i+=part.length;}
     return result;
   }
-  const {instance}=await WebAssembly.instantiate(moduleBytes,{burhan:{syscall}});
+  const instantiated=await WebAssembly.instantiate(moduleBytes,{burhan:{syscall}});
+  const instance=instantiated.instance??instantiated;
   memory=instance.exports.memory;
   const base=3145728,view=new DataView(memory.buffer);
   const argv=["burhan.wasm",...args];
@@ -68,4 +69,14 @@ export async function runBrowser(moduleBytes,{args=[],input="",files=new Map()}=
   catch(error){if(error!==exit)throw error;}
   finally{for(const fd of [...opened.keys()])syscall(6,fd,0,0);}
   return {status:exit.status,stdout:dec.decode(join(writes.get(1))),stderr:dec.decode(join(writes.get(2))),files:virtual};
+}
+
+// Domain requests always use the browser's byte I/O ABI, regardless of the
+// compiler backend chosen by the user for their own programs.
+export async function runEditorCore(module, request) {
+  const input = new TextEncoder().encode(request);
+  if (input.length > 4 * 1024 * 1024) throw new Error("مدخل نواة المحرر أكبر من الحد.");
+  const result = await runBrowser(module, {input});
+  if (result.status !== 0) throw new Error(result.stderr || "تعذّر تشغيل نواة المحرر.");
+  return result.stdout;
 }

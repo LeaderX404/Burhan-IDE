@@ -3,10 +3,10 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 import { formatSuite } from "../web/suite.mjs";
-import { runModule } from "../wasm/runtime.mjs";
+import { runEditorCore } from "../wasm/sovereign/browser.mjs";
 const nativeCore = await WebAssembly.compile(await readFile(new URL("../wasm/ide-core.wasm", import.meta.url)));
-const planWorkspace = input => runModule(nativeCore, input);
-const call = async (...lines) => (await runModule(nativeCore, lines.join("\n"))).trimEnd().split("\n");
+const planWorkspace = input => runEditorCore(nativeCore, input);
+const call = async (...lines) => (await runEditorCore(nativeCore, lines.join("\n"))).trimEnd().split("\n");
 
 test("Burhan core discovers named tests recursively without treating helpers as tests", async () => {
   const names = ["main.burhan", "اختبار.burhan", "tests/math.test.burhan", "أ/اختبار_جمع.burhan",
@@ -65,6 +65,7 @@ async function harness(cases, intercept) {
   assert.ok(literal);
   assert.match(html, /id="test-project"/u);
   const workerCode = JSON.parse(literal);
+  const embeddedCoreWasm = JSON.parse(html.match(/^const embeddedCoreWasm = (".*");$/mu)[1]);
   const editor = html.slice(html.indexOf("const makeWorker = "), html.indexOf("// The notebook relays"));
   const nodes = new Map();
   function get(id) {
@@ -83,7 +84,7 @@ async function harness(cases, intercept) {
     constructor() {
       numWorkers++;
       const self = { postMessage: data => { if (!this.closed) track(this.onmessage({ data })); } };
-      runInNewContext(workerCode, { self, TextEncoder, TextDecoder, WebAssembly, Uint8Array, atob });
+      runInNewContext(workerCode, { embeddedCoreWasm, self, TextEncoder, TextDecoder, WebAssembly, Uint8Array, atob });
       this.handler = self.onmessage;
     }
     postMessage(data) {

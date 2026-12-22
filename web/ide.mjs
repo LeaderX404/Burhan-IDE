@@ -1,6 +1,6 @@
 import { maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, nextFilename, planTabClose, planStoredNavigation, maxFiles } from "./core.mjs";
 
-import { runModule } from "./runtime.mjs";
+import { runEditorCore } from "./sovereign-browser.mjs";
 import { formatSuite } from "./suite.mjs";
 
 const get = id => document.getElementById(id);
@@ -379,7 +379,7 @@ async function loadWorkspaceCore() {
 }
 async function planWorkspace(request) {
   workspaceCore ??= loadWorkspaceCore().catch(error => { workspaceCore = undefined; throw error; });
-  return runModule(await workspaceCore, request);
+  return runEditorCore(await workspaceCore, request);
 }
 let renameRequest = 0;
 get("rename-file").addEventListener("submit", async event => {

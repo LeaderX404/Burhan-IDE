@@ -6,14 +6,15 @@ import { readProject, readFolder, validWorkspacePath } from "../web/core.mjs";
 import { linkProgram as link, sourceError } from "../wasm/linker.mjs";
 import { packTransport } from "../wasm/transport.mjs";
 import { runModule } from "../wasm/runtime.mjs";
+import { runEditorCore } from "../wasm/sovereign/browser.mjs";
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 const load = name => read("web/" + name);
 const compiler = await WebAssembly.compile(await readFile(new URL("../compiler.wasm", import.meta.url)));
 const compile = async linked => packTransport(await runModule(compiler, linked.source));
 const core = await WebAssembly.compile(await readFile(new URL("../wasm/ide-core.wasm", import.meta.url)));
-const planWorkspace = input => runModule(core, input);
-const linkProgram = (source, loader, files, entry) => link(source, loader, files, entry, input => runModule(core, input));
+const planWorkspace = input => runEditorCore(core, input);
+const linkProgram = (source, loader, files, entry) => link(source, loader, files, entry, input => runEditorCore(core, input));
 
 
 test("links workspace modules and culls duplicate dependencies before compiling", async () => {
@@ -129,6 +130,7 @@ test("generated standalone worker keeps both compiler engines local", async () =
   const html = await read("web/Burhan-Editor.html");
   const workerLiteral = html.match(/^const workerCode = (".*");$/mu)?.[1];
   assert.ok(workerLiteral);
+  assert.equal((html.match(/^const embeddedCoreWasm = ".+";$/gmu) ?? []).length,1);
   const worker = JSON.parse(workerLiteral);
   assert.doesNotMatch(worker, /\b(?:import\.meta|fetch\s*\()/u);
   assert.match(worker, /function loadSovereign/);
@@ -138,9 +140,10 @@ test("generated standalone worker keeps both compiler engines local", async () =
 test("offline worker handles check-only and sovereign execution from its bundled payload", {timeout: 60000}, async () => {
   const html = await read("web/Burhan-Editor.html");
   const code = JSON.parse(html.match(/^const workerCode = (".*");$/mu)[1]);
+  const embeddedCoreWasm = JSON.parse(html.match(/^const embeddedCoreWasm = (".*");$/mu)[1]);
   const messages = [];
   const self = { postMessage: m => messages.push(m) };
-  runInNewContext(code, { self, TextEncoder, TextDecoder, Uint8Array, WebAssembly, atob });
+  runInNewContext(code, { embeddedCoreWasm, self, TextEncoder, TextDecoder, Uint8Array, WebAssembly, atob });
   await self.onmessage({data: { type: "init" }});
   assert.equal(messages.pop().kind, "ready");
   const data = { type: "run", name: "main.burhan", files: [], input: "", source: 'اطبع_سطر 42' };

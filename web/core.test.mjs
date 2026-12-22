@@ -3,10 +3,16 @@ import assert from "node:assert/strict";
 import { shareDecode, shareEncode, nextFilename, validWorkspacePath, planTabClose } from "./core.mjs";
 
 import { readFile } from "node:fs/promises";
-import { runModule } from "../wasm/runtime.mjs";
+import { runEditorCore } from "./sovereign-browser.mjs";
 import { highlightDocument } from "./highlight.mjs";
 const core = await WebAssembly.compile(await readFile(new URL("./ide-core.wasm", import.meta.url)));
-const plan = request => runModule(core, request);
+const plan = request => runEditorCore(core, request);
+
+test("the editor core requires only the sovereign byte-I/O import", () => {
+  assert.deepEqual(WebAssembly.Module.imports(core), [
+    { module: "burhan", name: "syscall", kind: "function" },
+  ]);
+});
 
 test("native highlighting preserves source and matches the editor lexer across Unicode and escapes", async () => {
   const keywords = new Set("دالة أرجع إن وإلا نهاية طالما لكل في توقف تابع اجعل اطبع اطبع_سطر اقرأ و أو ليس حق باطل لاشيء استورد احمل اجمع اطرح قارن اقفز إلى نادِ ارجع إذا تساوى اختلف مقاطعة".split(" "));
@@ -92,4 +98,13 @@ test("native restore model keeps legacy filenames while dropping stale or duplic
   assert.equal(await check(["غير موجود",2,"ا:اسم.burhan","ب.burhan","مفقود","ب.burhan","ب.burhan"]), "ok 0 1 0\n");
   assert.equal(await check(["ب.burhan",2,"ا.burhan","ب.burhan"]), "ok 1 1\n");
   assert.equal(await check(["ب.burhan",2,"ب.burhan","ب.burhan"]), "invalid\n");
+});
+
+test("batch highlighting preserves order and limits host calls on a many-line document", async () => {
+  const source = Array.from({length:160}, (_, i) => "اجعل ثابت_" + i + " = " + (i+1)).join("\n");
+  let calls = 0;
+  const parts = await highlightDocument(source, request => { calls++; return plan(request); });
+  assert.equal(calls, 3);
+  assert.equal(parts.map(([,text])=>text).join(""), source);
+  assert.equal(parts.filter(([kind])=>kind==="keyword").length, 160);
 });

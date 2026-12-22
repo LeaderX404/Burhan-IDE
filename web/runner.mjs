@@ -1,7 +1,7 @@
 import { linkProgram, sourceError } from "./linker.mjs";
 import { packTransport } from "./transport.mjs";
 import { runModule } from "./runtime.mjs";
-import { runBrowser } from "./sovereign-browser.mjs";
+import { runBrowser, runEditorCore } from "./sovereign-browser.mjs";
 import { highlightDocument } from "./highlight.mjs";
 
 let compiler;
@@ -26,12 +26,12 @@ async function loadSovereign() {
 }
 let dialogModule;
 
-const planLink = input => runModule(ideCore, input);
+const planLink = input => runEditorCore(ideCore, input);
 async function answerRun(data, response) {
   if (!data.test) { self.postMessage(response); return; }
   try {
     const kind = response.kind === "output" ? "output" : "error";
-    const report = await runModule(ideCore, ["test-report-v1", kind, response.text].join("\n"));
+    const report = await runEditorCore(ideCore, ["test-report-v1", kind, response.text].join("\n"));
     const match = /^(passed|failed|unreported)\n(\d+)\n(\d+)\n/u.exec(report);
     if (!match) throw new Error("رد غير صالح");
     const [, status, passed, failed] = match;
@@ -56,7 +56,7 @@ self.onmessage = async ({ data }) => {
   try {
     if (data.type === "highlight") {
       const pieces = await highlightDocument(data.source,
-        async request => runModule(await getIdeCore(), request), highlightCache);
+        async request => runEditorCore(await getIdeCore(), request), highlightCache);
       self.postMessage({ kind: "highlight", version: data.version, parts: pieces });
     } else if (data.type === "init") {
       const response = await fetch(new URL("./compiler.wasm", import.meta.url));
@@ -69,7 +69,7 @@ self.onmessage = async ({ data }) => {
           data.names.some(name => typeof name !== "string" || name.length > 240 || /[\r\n]/u.test(name))) {
         throw new Error("أسماء ملفات المشروع غير صالحة.");
       }
-      const planned = await runModule(ideCore, ["tests-v1", ...data.names].join("\n"));
+      const planned = await runEditorCore(ideCore, ["tests-v1", ...data.names].join("\n"));
       self.postMessage({ kind: "test-plan", names: planned.replace(/\n$/u, "").split("\n").filter(Boolean) });
     } else if (data.type === "dialog") {
       if (!["command", "reply", "reset"].includes(data.action) ||

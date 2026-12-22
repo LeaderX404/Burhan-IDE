@@ -69,7 +69,7 @@ async function inlineModule(path, exports) {
 }
 
 let runner = await text("runner.mjs");
-for (const [name, exports] of [["linker", ["linkProgram", "sourceError"]], ["transport", ["packTransport"]], ["runtime", ["runModule"]], ["sovereign-browser", ["runBrowser"]], ["highlight", ["highlightDocument"]]]) {
+for (const [name, exports] of [["linker", ["linkProgram", "sourceError"]], ["transport", ["packTransport"]], ["runtime", ["runModule"]], ["sovereign-browser", ["runBrowser", "runEditorCore"]], ["highlight", ["highlightDocument"]]]) {
   runner = await replace(runner, 'import { ' + exports.join(", ") + ' } from "./' + name + '.mjs";',
     "const { " + exports.join(", ") + " } = " + await inlineModule(name + ".mjs", exports) + ";");
 }
@@ -88,24 +88,24 @@ runner = await replaceBlock(runner, '    const response = await fetch(new URL(".
   "    sovereign = Uint8Array.from(atob(" + json(sovereignWasm) + "), x => x.charCodeAt(0));");
 runner = await replaceBlock(runner, '    const coreResponse = await fetch(new URL("./ide-core.wasm", import.meta.url));',
   "    ideCore = await WebAssembly.compile(await coreResponse.arrayBuffer());",
-  "    ideCore = await WebAssembly.compile(Uint8Array.from(atob(" + json(ideCoreWasm) + "), x => x.charCodeAt(0)));");
+  "    ideCore = await WebAssembly.compile(Uint8Array.from(atob(embeddedCoreWasm), x => x.charCodeAt(0)));");
 if (/\b(?:import\.meta|fetch\s*\()/u.test(runner)) throw new Error("Offline worker pulled in an external loader.");
 
 let ide = await text("ide.mjs");
-ide = await replace(ide, 'import { runModule } from "./runtime.mjs";',
-  "const { runModule } = " + await inlineModule("runtime.mjs", ["runModule"]) + ";");
+ide = await replace(ide, 'import { runEditorCore } from "./sovereign-browser.mjs";',
+  "const { runEditorCore } = " + await inlineModule("sovereign-browser.mjs", ["runBrowser", "runEditorCore"]) + ";");
 ide = await replaceBlock(ide, "async function loadWorkspaceCore() {",
   "  return WebAssembly.compile(await response.arrayBuffer());\n}",
-  "async function loadWorkspaceCore() {\n  return WebAssembly.compile(Uint8Array.from(atob(" +
-  json(ideCoreWasm) + "), x => x.charCodeAt(0)));\n}");
+  "async function loadWorkspaceCore() {\n  return WebAssembly.compile(Uint8Array.from(atob(embeddedCoreWasm), x => x.charCodeAt(0)));\n}");
 ide = await replace(ide, 'import { formatSuite } from "./suite.mjs";',
   "const { formatSuite } = " + await inlineModule("suite.mjs", ["formatSuite"]) + ";");
 ide = await replace(ide, 'import { maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, nextFilename, planTabClose, planStoredNavigation, maxFiles } from "./core.mjs";',
   "const { maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, nextFilename, planTabClose, planStoredNavigation, maxFiles } = " +
   await inlineModule("core.mjs", ["maxSourceBytes", "shareDecode", "shareEncode", "readProject", "readFolder", "validWorkspacePath", "nextFilename", "planTabClose", "planStoredNavigation", "maxFiles"]) + ";\n" +
   "const embeddedExamples = " + json(embeddedExamples) + ";\n" +
+  "const embeddedCoreWasm = " + json(ideCoreWasm) + ";\n" +
   "const workerCode = " + json(runner) + ";\n" +
-  'const workerURL = URL.createObjectURL(new Blob([workerCode], { type: "text/javascript" }));');
+  'const workerURL = URL.createObjectURL(new Blob(["const embeddedCoreWasm = ", JSON.stringify(embeddedCoreWasm), ";\\n", workerCode], { type: "text/javascript" }));');
 ide = await replaceBlock(ide, "    const response = await fetch(new URL(", "    const text = await response.text();",
   "    const text = embeddedExamples[sample];");
 ide = await replace(ide, 'const compilerURL = new URL("./compiler.wasm", import.meta.url).href;\n', "");
