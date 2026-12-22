@@ -5,7 +5,8 @@
   "status": "preview",
   "provides": [
     "editor-browser",
-    "bundle-wasm"
+    "bundle-wasm",
+    "hazm-lock-review"
   ],
   "requires": [
     {
@@ -18,7 +19,7 @@
       "capability": "compiler-wasm-sovereign",
       "provider": "burhan",
       "relation": "embed",
-      "revision": ""
+      "revision": "fb2b96e09f5182c64ab42541d88f6c6fda8242af"
     },
     {
       "capability": "cli-arguments",

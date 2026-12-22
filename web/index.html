@@ -163,10 +163,10 @@
       <li data-component="burhan" data-availability="embedded"><a href="https://github.com/LeaderX404/Burhan" target="_blank" rel="noopener noreferrer">برهان</a>: المترجمان يعملان محليًا داخل المتصفح. <button class="ecosystem-action" type="button" id="ecosystem-burhan">اختر المترجم</button></li>
       <li data-component="nasaq" data-availability="embedded"><a href="https://github.com/LeaderX404/nasaq" target="_blank" rel="noopener noreferrer">نَسَق</a>: عاين التنسيق أو دقّق الملف دون تشغيله؛ نسخة سطر الأوامر منفصلة. <button class="ecosystem-action" type="button" id="ecosystem-nasaq">افتح أدوات نَسَق</button></li>
       <li data-component="marsum" data-availability="embedded"><a href="https://github.com/LeaderX404/Marsum" target="_blank" rel="noopener noreferrer">مَرسوم</a>: مكتبة مضمّنة لتحليل الوسائط من قائمة. <button class="ecosystem-action" type="button" id="ecosystem-marsum">افتح مثال مَرسوم</button></li>
+      <li data-component="hazm" data-availability="embedded"><a href="https://github.com/LeaderX404/Hazm" target="_blank" rel="noopener noreferrer">حَزْم</a>: راجع قفلًا محليًا ونزّل المصدر؛ أوامر القفل والتثبيت خارج المتصفح. <button class="ecosystem-action" type="button" id="ecosystem-hazm">راجع قفل حَزْم</button></li>
     </ul>
     <h3>يعمل خارج المحرّر</h3>
     <ul>
-      <li data-component="hazm" data-availability="local"><a href="https://github.com/LeaderX404/Hazm" target="_blank" rel="noopener noreferrer">حَزْم</a>: قفل حزم المصدر وإدارتها محليًا؛ ليس متصلًا بالمحرّر بعد.</li>
       <li data-component="lsp" data-availability="local"><a href="https://github.com/LeaderX404/Burhan-LSP" target="_blank" rel="noopener noreferrer">خادم لغة برهان</a>: نواة جلسة خادم اللغة؛ لا اتصال بالمحرّر بعد.</li>
       <li data-component="mirsad" data-availability="local"><a href="https://github.com/LeaderX404/Mirsad" target="_blank" rel="noopener noreferrer">مِرصاد</a>: مصحّح DAP تجريبي على Linux؛ ليس مصحّحًا داخل المتصفح.</li>
       <li data-component="diagnostics" data-availability="local"><a href="https://github.com/LeaderX404/Burhan-Diagnostics" target="_blank" rel="noopener noreferrer">تشخيص برهان</a>: مكتبة تسجيل أصلية تحتاج بذرة Linux متوافقة؛ منفصلة عن رسائل المترجم هنا.</li>
@@ -181,6 +181,7 @@
     </ul>
     <form method="dialog"><button autofocus>إغلاق</button></form>
   </dialog>
+  <dialog id="hazm-dialog" dir="rtl" aria-labelledby="hazm-title"><h2 id="hazm-title">مراجعة قفل حَزْم</h2><p>اقرأ قفلًا محليًا واعرض الحزم والمصدر دون تثبيت أو تنفيذ. القفل لا يثبت هوية الناشر.</p><label for="hazm-file">ملف قفل حَزْم</label><input id="hazm-file" type="file" accept=".lock,text/plain"><p id="hazm-status" role="status"></p><ol id="hazm-packages"></ol><pre id="hazm-source" class="output" dir="auto" tabindex="0" hidden></pre><button id="hazm-download" type="button" hidden>نزّل المصدر المستعاد</button><button id="hazm-cancel" type="button" hidden>ألغِ القراءة</button><form method="dialog"><button type="submit">إغلاق</button></form></dialog>
   <script type="module" src="./ide.mjs"></script>
 </body>
 </html>

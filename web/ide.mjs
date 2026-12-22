@@ -640,6 +640,91 @@ nasaqApply.addEventListener("click", () => {
   program.focus();
 });
 
+// Preview a selected lock as data. Host handles file I/O and never loads a program compiler here.
+const hazmDialog = get("hazm-dialog");
+const hazmFile = get("hazm-file");
+const hazmStatus = get("hazm-status");
+const hazmSource = get("hazm-source");
+const hazmPackages = get("hazm-packages");
+const hazmDownload = get("hazm-download");
+const hazmCancel = get("hazm-cancel");
+let hazmJob;
+let hazmBytes;
+function finishHazm(job) {
+  if (job !== hazmJob) return false;
+  clearTimeout(job.timeout);
+  job.worker?.terminate();
+  hazmJob = undefined;
+  hazmCancel.hidden = true;
+  return true;
+}
+function resetHazm(message = "") {
+  if (hazmJob) finishHazm(hazmJob);
+  hazmFile.value = "";
+  hazmBytes = undefined;
+  hazmPackages.replaceChildren();
+  hazmSource.textContent = "";
+  hazmSource.hidden = hazmDownload.hidden = true;
+  hazmStatus.textContent = message;
+}
+get("ecosystem-hazm").addEventListener("click", () => {
+  ecosystem.close();
+  resetHazm();
+  hazmDialog.showModal();
+  hazmFile.focus();
+});
+hazmDialog.addEventListener("close", () => resetHazm());
+hazmCancel.addEventListener("click", () => resetHazm("أُلغيت قراءة القفل."));
+hazmFile.addEventListener("change", async () => {
+  const file = hazmFile.files[0];
+  resetHazm();
+  if (!file) return;
+  if (file.size > 524288) {
+    hazmStatus.textContent = "الحد الأقصى لملف قفل حَزْم ٥١٢ كيلوبايت.";
+    return;
+  }
+  const job = hazmJob = {};
+  const fail = message => { if (finishHazm(job)) hazmStatus.textContent = message; };
+  hazmCancel.hidden = false;
+  hazmStatus.textContent = "جارٍ فحص القفل محليًا…";
+  job.timeout = setTimeout(() => fail("استغرقت قراءة القفل وقتًا طويلًا."), 60000);
+  try {
+    const lock = new TextDecoder("utf-8", {fatal:true}).decode(await file.arrayBuffer());
+    if (hazmJob !== job || !hazmDialog.open) return;
+    job.worker = makeWorker();
+    job.worker.onerror = event => { event.preventDefault(); fail("تعذّر تشغيل قارئ حَزْم."); };
+    job.worker.onmessage = ({data}) => {
+      if (!finishHazm(job) || !hazmDialog.open) return;
+      if (data.kind !== "hazm-review" || !Array.isArray(data.packages) ||
+          typeof data.source !== "string" || !(data.bytes instanceof Uint8Array)) {
+        hazmStatus.textContent = data.text || "تعذّر فحص قفل حَزْم.";
+        return;
+      }
+      hazmBytes = data.bytes;
+      for (const name of data.packages) {
+        const li = document.createElement("li");
+        li.textContent = name;
+        hazmPackages.append(li);
+      }
+      hazmSource.textContent = data.source;
+      hazmSource.hidden = hazmDownload.hidden = false;
+      hazmStatus.textContent = "معاينة فقط. لم تُثبّت أو تُشغّل أي حزمة.";
+    };
+    job.worker.postMessage({type: "hazm-review", lock});
+  } catch {
+    fail("تعذّرت قراءة ملف القفل كنص UTF-8.");
+  }
+});
+hazmDownload.addEventListener("click", () => {
+  if (!hazmBytes) return;
+  const url = URL.createObjectURL(new Blob([hazmBytes], {type:"text/plain;charset=utf-8"}));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "hazm-restored.burhan";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
 const compilerURL = new URL("./compiler.wasm", import.meta.url).href;
 const makeWorker = () => new Worker(new URL("./runner.mjs", import.meta.url), { type: "module" });
 let worker;

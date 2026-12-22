@@ -82,13 +82,13 @@ test("ecosystem covers twelve sibling projects with actions only for embedded fe
   const groups = await Promise.all(["ecosystem-embedded", "local-tools", "ecosystem-upcoming"].map(render));
   const [inside, local, upcoming] = groups;
   const extract = html => [...html.matchAll(/data-component="([^"]+)"/gu)].map(row=>row[1]);
-  assert.deepEqual(extract(inside), ["burhan","nasaq","marsum"]);
-  assert.deepEqual(extract(local), ["hazm","lsp","mirsad","diagnostics","db","rukn"]);
+  assert.deepEqual(extract(inside), ["burhan","nasaq","marsum","hazm"]);
+  assert.deepEqual(extract(local), ["lsp","mirsad","diagnostics","db","rukn"]);
   assert.deepEqual(extract(upcoming), ["gui","web","tayf"]);
   const full = groups.join("\n");
   assert.equal(new Set(extract(full)).size, 12);
   assert.equal([...full.matchAll(/target="_blank" rel="noopener noreferrer"/gu)].length, 12);
-  assert.equal([...inside.matchAll(/class="ecosystem-action"/gu)].length, 3);
+  assert.equal([...inside.matchAll(/class="ecosystem-action"/gu)].length, 4);
   assert.doesNotMatch(local + upcoming, /<button/u);
   assert.match(upcoming,/data-component="gui" data-availability="snapshot"/u);
   assert.match(upcoming,/data-component="web" data-availability="planned"/u);

@@ -11,7 +11,11 @@ apps/na7w.burhan 77cd8deb35fa914226c0ebdc4cf403dd48856ef2
 https://github.com/LeaderX404/Marsum
 مرسوم.burhan da0608e676828a37204fcc6f43aea27a9e180e27
 
-# Sovereign compiler and its matching browser host, both from the same Burhan main.
+# Sovereign compiler: exact seed bytes from Burhan fb2b96e09f5182c64ab42541d88f6c6fda8242af.
+# The browser host entry below is the upstream base at that revision.
+# The IDE copy adds precompiled WebAssembly.Module support and runEditorCore.
+# Local adapter blob at the ecosystem gateway: 0bd47fe1a52e0e18ba7326ad789652d482017a8c.
+# This pin records provenance and does not qualify current Burhan main.
 wasm/sovereign/seed1.wasm 87c4b1b5022e9fe05cb87c428b909460a31590f0
 wasm/sovereign/browser.mjs c2b668cecf2b334c46b3527b169fae5468672751
 
@@ -19,3 +23,11 @@ wasm/sovereign/browser.mjs c2b668cecf2b334c46b3527b169fae5468672751
 https://github.com/LeaderX404/nasaq
 src/nasaq.burhan 871e4a6066282f41e4b3eda4f19d3ae35c68e8c0
 src/flow.burhan 5629e03accb368ca380ba619215394be57c9a245
+
+# Hazm: exact lock-reader function bodies selected from ec2c8609d0e32168081fa4d086bab4027790ece7.
+# No Linux CLI, repository reader, package installer or command execution is included in the browser reader.
+https://github.com/LeaderX404/Hazm
+src/قفل.burhan 5f131f252ae341820f43b8a42f2ead4d7f94618d
+src/مدير.burhan 007473969d826588bc12352922ce266e39a30e57
+src/إصدارات.burhan cf814556076fa882978996cb4a1bf10901397112
+LICENSE 00ff38ecf59ce32256621c71506d4dd3a4f2977e

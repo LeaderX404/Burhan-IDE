@@ -43,3 +43,8 @@ await emit(notebook);
 const nasaqSource = await readFile(local("../src/vendor/nasaq/nasaq.burhan"), "utf8");
 const nasaqFlow = await readFile(local("../src/vendor/nasaq/flow.burhan"), "utf8");
 await emit(await compileApplication(nasaqSource, "ide-nasaq.wasm", [["flow.burhan", nasaqFlow]]));
+
+// Build the read-only lock reader separately from Hazm's Linux CLI.
+const hazmCore = await readFile(local("../src/vendor/hazm/lock-review.burhan"), "utf8");
+const hazmEntry = await readFile(local("../src/hazm-review.burhan"), "utf8");
+await emit(await compileApplication(hazmCore + "\n" + hazmEntry, "ide-hazm.wasm"));

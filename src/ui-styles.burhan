@@ -125,7 +125,7 @@
 
 دالة روابط_المنظومة()
     أرجع أنماط_منظمة([
-        ["#ecosystem::backdrop"، [["background"، "#0009"]]]،
+        ["#ecosystem::backdrop, #hazm-dialog::backdrop"، [["background"، "#0009"]]]،
         ["#ecosystem a"، [["color"، "#9fd4ff"]]]،
         ["#ecosystem li"، [["margin-block"، ".65rem"]]]،
         ["#ecosystem .ecosystem-action"، [["display"، "block"]، ["background"، "#303030"]، ["margin-block-start"، ".25rem"]]]
@@ -161,7 +161,7 @@
         [["border-radius"، "8px"]]،
         [["padding"، "1.25rem"]]
     ])
-    أرجع صل(["#ecosystem {"، خصائص، "}"، روابط_المنظومة()]، "\n")
+    أرجع صل(["#ecosystem, #hazm-dialog {"، خصائص، "}"، روابط_المنظومة()]، "\n")
 نهاية
 
 دالة ورقة_المحرر()

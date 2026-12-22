@@ -146,7 +146,7 @@ svg:not(.symbols) { height: 17px; width: 17px; fill: none; stroke: currentColor;
 .options form input { width: min(160px, 40vw); }
 @media (max-width: 720px) { .surface { grid-template-columns: minmax(0, 1fr) 35px; } }
 
-#ecosystem {
+#ecosystem, #hazm-dialog {
   width: min(35rem, calc(100vw - 2rem));
   max-height: 85vh;
   overflow: auto;
@@ -156,7 +156,7 @@ svg:not(.symbols) { height: 17px; width: 17px; fill: none; stroke: currentColor;
   border-radius: 8px;
   padding: 1.25rem;
 }
-#ecosystem::backdrop { background: #0009; }
+#ecosystem::backdrop, #hazm-dialog::backdrop { background: #0009; }
 #ecosystem a { color: #9fd4ff; }
 #ecosystem li { margin-block: .65rem; }
 #ecosystem .ecosystem-action { display: block; background: #303030; margin-block-start: .25rem; }

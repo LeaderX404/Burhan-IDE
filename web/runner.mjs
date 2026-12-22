@@ -53,6 +53,29 @@ async function getNotebook() {
   return dialogModule;
 }
 
+let hazmModule;
+async function getHazm() {
+  if (!hazmModule) {
+    const hazmResponse = await fetch(new URL("./ide-hazm.wasm", import.meta.url));
+    if (!hazmResponse.ok) throw new Error("تعذّر تحميل قارئ حَزْم.");
+    hazmModule = await WebAssembly.compile(await hazmResponse.arrayBuffer());
+  }
+  return hazmModule;
+}
+function readHazmPreview(output) {
+  const lines = output.split("\n");
+  const count = Number(lines.shift());
+  const source = lines.pop();
+  if (!Number.isSafeInteger(count) || count < 1 || count > 32 || count !== lines.length ||
+      !lines.every(name => name.length <= 160 && /^[\p{L}\p{M}\d.-]+@\d+\.\d+\.\d+$/u.test(name)) ||
+      typeof source !== "string" || source.length > 110592 || !/^(?:[a-f0-9]{2})+$/u.test(source)) {
+    throw new Error("رد غير صالح من قارئ حَزْم.");
+  }
+  const bytes = new Uint8Array(source.length / 2);
+  for (let i = 0; i < bytes.length; i++) bytes[i] = Number.parseInt(source.slice(i * 2, i * 2 + 2), 16);
+  return { packages: lines, bytes, source: new TextDecoder("utf-8", { fatal: true }).decode(bytes) };
+}
+
 let nasaqModule;
 async function getNasaq() {
   if (!nasaqModule) {
@@ -106,6 +129,13 @@ self.onmessage = async ({ data }) => {
       }
       const planned = await runEditorCore(ideCore, ["tests-v1", ...data.names].join("\n"));
       self.postMessage({ kind: "test-plan", names: planned.replace(/\n$/u, "").split("\n").filter(Boolean) });
+    } else if (data.type === "hazm-review") {
+      if (typeof data.lock !== "string" || data.lock.length > 524288 ||
+          new TextEncoder().encode(data.lock).length > 524288) {
+        throw new Error("الحد الأقصى لملف قفل حَزْم ٥١٢ كيلوبايت.");
+      }
+      const { packages, bytes, source } = readHazmPreview(await runEditorCore(await getHazm(), data.lock));
+      self.postMessage({ kind: "hazm-review", packages, bytes, source }, [bytes.buffer]);
     } else if (data.type === "nasaq") {
       if (!["f", "l"].includes(data.action) || typeof data.source !== "string" ||
           new TextEncoder().encode(data.source).length > 32768) {
