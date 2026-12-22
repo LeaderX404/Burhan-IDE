@@ -33,23 +33,14 @@ for (const [name, path] of mirrors) {
     await writeFile(url(name), canonical);
   }
 }
-// Keep the public modular entry points as generated, checkable assets.
-for (const [source, target, components] of [
-  ["index.template.html", "index.html", [["document-head", "@@DOCUMENT_HEAD@@"], ["icon-defs", "@@ICON_DEFS@@"], ["run-mode", "@@RUN_MODE@@"], ["backend", "@@BACKEND@@"], ["toolbar", "@@TOOLBAR@@"], ["activity-bar", "@@ACTIVITY_BAR@@"], ["example-options", "@@EXAMPLE_OPTIONS@@"], ["dialog-examples", "@@DIALOG_EXAMPLES@@"], ["local-tools", "@@LOCAL_TOOLS@@"], ["mobile-query", "@@MOBILE_QUERY@@"]]],
-]) {
-  let contents = await readFile(fromRoot("src/ui/" + source), "utf8");
-  for (const [section, anchor] of components) {
-    contents = await spliceBundle("ui", contents, section, anchor);
-  }
+// Public modular HTML and CSS are rendered directly from Burhan models.
+for (const [target, section] of [["index.html", "editor-document"], ["ide.css", "editor-stylesheet"]]) {
+  const anchor = "@@GENERATED_UI@@";
+  const contents = await spliceBundle("ui", anchor, section, anchor);
   if (checking) {
     if (contents !== await text(target)) throw new Error("Stale generated UI asset: " + target);
   } else await writeFile(url(target), contents);
 }
-const styleAnchor = "@@EDITOR_STYLESHEET@@";
-const stylesheet = await spliceBundle("ui", styleAnchor, "editor-stylesheet", styleAnchor);
-if (checking) {
-  if (stylesheet !== await text("ide.css")) throw new Error("Stale generated UI asset: ide.css");
-} else await writeFile(url("ide.css"), stylesheet);
 const load = names => Promise.all(names.map(async name => [name, await text(name + ".burhan")]));
 const data = Object.fromEntries((await load(libraries)).map(([name, value]) => [name + ".burhan", value]));
 const embeddedExamples = Object.fromEntries(await load(examples));

@@ -1,0 +1,533 @@
+# نموذج وثيقة المحرر: عناصر وسمات وأبناء، وليس قالب HTML نصيًا.
+دالة سمات_المستند(حقول)
+    اجعل ناتج = []
+    لكل سمة في حقول
+        إن طول(سمة) == 1
+            أضف(ناتج، سمة)
+        وإلا
+            اجعل قيمة = سمة[1]
+            إن سمة[0] == "data-mobile-query"
+                اجعل قيمة = استعلام_الهاتف()
+            نهاية
+            أضف(ناتج، [سمة[0]، قيمة])
+        نهاية
+    نهاية
+    اجعل نص_سمات = سمات_واجهة(ناتج)
+    اجعل نص_سمات = صل(قسم(نص_سمات، "⁦")، "&#x2066;")
+    أرجع صل(قسم(نص_سمات، "⁩")، "&#x2069;")
+نهاية
+
+دالة أبناء_المستند(عقد)
+    اجعل أجزاء = []
+    لكل عقدة في عقد
+        أضف(أجزاء، عقدة_المستند(عقدة))
+    نهاية
+    أرجع صل(أجزاء، "")
+نهاية
+
+دالة عقدة_المستند(عقدة)
+    اجعل نوع = عقدة[0]
+    إن نوع == "doctype"
+        أرجع "<!doctype html>"
+    نهاية
+    إن نوع == "text"
+        أرجع ترميز_واجهة(عقدة[1])
+    نهاية
+    إن نوع == "component"
+        أرجع جزء_واجهة(عقدة[1])
+    نهاية
+    اجعل اسم = عقدة[1]
+    اجعل بدء = "<" + اسم + سمات_المستند(عقدة[2])
+    إن نوع == "void"
+        أرجع بدء + ">"
+    نهاية
+    إن نوع == "self"
+        أرجع بدء + "/>"
+    نهاية
+    أرجع بدء + ">" + أبناء_المستند(عقدة[3]) + "</" + اسم + ">"
+نهاية
+
+دالة وثيقة_المحرر()
+    اجعل هيكل = [
+        ["doctype"]،
+        ["text"، "\n"]،
+        ["element"، "html"، [["lang"، "ar"]، ["dir"، "rtl"]]، [
+            ["text"، "\n"]،
+            ["component"، "document-head"]،
+            ["text"، "\n"]،
+            ["element"، "body"، []، [
+                ["text"، "\n"]،
+                ["component"، "icon-defs"]،
+                ["text"، "\n  "]،
+                ["element"، "main"، [["class"، "workspace"]، ["dir"، "ltr"]، ["data-mobile-query"، ""]]، [
+                    ["text"، "\n    "]،
+                    ["element"، "header"، [["class"، "titlebar"]]، [
+                        ["text"، "\n      "]،
+                        ["element"، "div"، [["class"، "brand"]]، [
+                            ["element"، "span"، [["class"، "brand-mark"]، ["aria-hidden"، "true"]]، [
+                                ["text"، "ب"]
+                            ]]،
+                            ["element"، "strong"، []، [
+                                ["text"، "Burhan IDE"]
+                            ]]
+                        ]]،
+                        ["text"، "\n      "]،
+                        ["element"، "div"، [["class"، "titlepath"]]، [
+                            ["element"، "bdi"، [["id"، "title-file"]]، [
+                                ["text"، "main.burhan"]
+                            ]]،
+                            ["element"، "span"، []، [
+                                ["text"، " — Burhan IDE"]
+                            ]]
+                        ]]،
+                        ["text"، "\n      "]،
+                        ["element"، "div"، [["class"، "toolbar"]، ["dir"، "rtl"]]، [
+                            ["text"، "\n"]،
+                            ["component"، "toolbar"]،
+                            ["text"، "\n      "]
+                        ]]،
+                        ["text"، "\n    "]
+                    ]]،
+                    ["text"، "\n    "]،
+                    ["element"، "div"، [["class"، "layout"]، ["id"، "layout"]]، [
+                        ["text"، "\n      "]،
+                        ["element"، "nav"، [["class"، "activity"]، ["aria-label"، "أدوات مساحة العمل"]]، [
+                            ["text"، "\n"]،
+                            ["component"، "activity-bar"]،
+                            ["text"، "\n      "]
+                        ]]،
+                        ["text"، "\n      "]،
+                        ["element"، "aside"، [["id"، "explorer"]، ["class"، "explorer"]، ["aria-labelledby"، "explorer-title"]]، [
+                            ["text"، "\n        "]،
+                            ["element"، "div"، [["class"، "side-title"]]، [
+                                ["element"، "h2"، [["id"، "explorer-title"]، ["dir"، "rtl"]]، [
+                                    ["text"، "مستكشف الملفات"]
+                                ]]،
+                                ["element"، "div"، [["class"، "side-actions"]]، [
+                                    ["element"، "button"، [["id"، "open-file"]، ["class"، "icon-button"]، ["type"، "button"]، ["title"، "افتح ملفًا من جهازك"]، ["aria-label"، "افتح ملفًا من جهازك"]]، [
+                                        ["element"، "svg"، []، [
+                                            ["self"، "use"، [["href"، "#i-open"]]]
+                                        ]]
+                                    ]]،
+                                    ["void"، "input"، [["id"، "import-file"]، ["type"، "file"]، ["accept"، ".burhan,.txt"]، ["hidden"]]]،
+                                    ["element"، "button"، [["id"، "new-file"]، ["class"، "icon-button"]، ["type"، "button"]، ["title"، "ملف جديد"]، ["aria-label"، "ملف جديد"]]، [
+                                        ["element"، "svg"، []، [
+                                            ["self"، "use"، [["href"، "#i-plus"]]]
+                                        ]]
+                                    ]]
+                                ]]
+                            ]]،
+                            ["text"، "\n        "]،
+                            ["element"، "div"، [["class"، "tree-title"]]، [
+                                ["element"، "span"، [["aria-hidden"، "true"]]، [
+                                    ["text"، "⌄"]
+                                ]]،
+                                ["text"، " BURHAN"]
+                            ]]،
+                            ["text"، "\n        "]،
+                            ["element"، "div"، [["id"، "files"]، ["class"، "file-list"]]، []]،
+                            ["text"، "\n        "]،
+                            ["element"، "button"، [["id"، "open-folder"]، ["type"، "button"]]، [
+                                ["text"، "افتح مجلد مشروع"]
+                            ]]،
+                            ["text"، "\n        "]،
+                            ["void"، "input"، [["id"، "folder-input"]، ["type"، "file"]، ["webkitdirectory"]، ["multiple"]، ["hidden"]]]،
+                            ["text"، "\n        "]،
+                            ["element"، "details"، [["class"، "examples-tree"]، ["open"]]، [
+                                ["text"، "\n          "]،
+                                ["element"، "summary"، [["dir"، "rtl"]]، [
+                                    ["text"، "أمثلة برهان"]
+                                ]]،
+                                ["text"، "\n          "]،
+                                ["element"، "div"، [["id"، "example-files"]، ["class"، "file-list"]]، []]،
+                                ["text"، "\n          "]،
+                                ["element"، "select"، [["id"، "examples"]، ["hidden"]، ["aria-hidden"، "true"]، ["tabindex"، "-1"]]، [
+                                    ["text"، "\n"]،
+                                    ["component"، "example-options"]،
+                                    ["text"، "\n          "]
+                                ]]،
+                                ["text"، "\n        "]
+                            ]]،
+                            ["text"، "\n        "]،
+                            ["element"، "button"، [["id"، "ecosystem-open"]، ["type"، "button"]، ["aria-haspopup"، "dialog"]]، [
+                                ["text"، "المكتبات وأدوات المطوّر"]
+                            ]]،
+                            ["text"، "\n        "]،
+                            ["element"، "div"، [["class"، "explorer-foot"]]، [
+                                ["element"، "span"، []، [
+                                    ["text"، "WASM"]
+                                ]]،
+                                ["element"، "span"، [["dir"، "rtl"]]، [
+                                    ["text"، "مساحة عمل محلية"]
+                                ]]
+                            ]]،
+                            ["text"، "\n      "]
+                        ]]،
+                        ["text"، "\n      "]،
+                        ["element"، "section"، [["class"، "editor"]، ["id"، "program-workbench"]، ["aria-label"، "محرر شيفرة برهان"]]، [
+                            ["text"، "\n        "]،
+                            ["element"، "div"، [["id"، "tabs"]، ["class"، "file-tabs"]، ["aria-label"، "الملفات المفتوحة"]]، []]،
+                            ["text"، "\n        "]،
+                            ["element"، "div"، [["class"، "breadcrumbs"]]، [
+                                ["element"، "span"، []، [
+                                    ["text"، "Burhan"]
+                                ]]،
+                                ["element"، "span"، [["aria-hidden"، "true"]]، [
+                                    ["text"، "›"]
+                                ]]،
+                                ["element"، "span"، [["class"، "file-icon"]]، [
+                                    ["text"، "ب"]
+                                ]]،
+                                ["element"، "bdi"، [["id"، "breadcrumb-file"]]، [
+                                    ["text"، "main.burhan"]
+                                ]]
+                            ]]،
+                            ["text"، "\n        "]،
+                            ["element"، "div"، [["id"، "surface"]، ["class"، "surface"]]، [
+                                ["text"، "\n          "]،
+                                ["element"، "div"، [["id"، "gutter"]، ["class"، "gutter"]، ["aria-hidden"، "true"]]، [
+                                    ["element"، "div"، [["id"، "line-numbers"]]، []]
+                                ]]،
+                                ["text"، "\n          "]،
+                                ["element"، "div"، [["class"، "buffer"]]، [
+                                    ["text"، "\n            "]،
+                                    ["element"، "pre"، [["id"، "highlight"]، ["class"، "code"]، ["aria-hidden"، "true"]، ["dir"، "rtl"]، ["hidden"]]، [
+                                        ["element"، "code"، [["id"، "tokens"]]، []]
+                                    ]]،
+                                    ["text"، "\n            "]،
+                                    ["element"، "textarea"، [["id"، "program"]، ["aria-label"، "نص البرنامج"]، ["class"، "code"]، ["dir"، "rtl"]، ["spellcheck"، "false"]، ["autocorrect"، "off"]، ["autocapitalize"، "off"]، ["wrap"، "off"]]، []]،
+                                    ["text"، "\n          "]
+                                ]]،
+                                ["text"، "\n        "]
+                            ]]،
+                            ["text"، "\n        "]،
+                            ["element"، "section"، [["id"، "console"]، ["class"، "console"]، ["aria-label"، "لوحة التشغيل"]]، [
+                                ["text"، "\n          "]،
+                                ["element"، "div"، [["class"، "console-head"]]، [
+                                    ["text"، "\n            "]،
+                                    ["element"، "button"، [["id"، "show-output"]، ["type"، "button"]، ["aria-pressed"، "true"]]، [
+                                        ["text"، "المخرجات"]
+                                    ]]،
+                                    ["text"، "\n            "]،
+                                    ["element"، "button"، [["id"، "show-input"]، ["type"، "button"]، ["aria-pressed"، "false"]]، [
+                                        ["text"، "المدخلات"]
+                                    ]]،
+                                    ["text"، "\n            "]،
+                                    ["element"، "button"، [["id"، "show-options"]، ["type"، "button"]، ["aria-pressed"، "false"]]، [
+                                        ["text"، "خيارات"]
+                                    ]]،
+                                    ["text"، "\n            "]،
+                                    ["element"، "button"، [["id"، "close-console"]، ["class"، "icon-button close-console"]، ["type"، "button"]، ["title"، "إخفاء اللوحة"]، ["aria-label"، "إخفاء لوحة التشغيل"]]، [
+                                        ["element"، "svg"، []، [
+                                            ["self"، "use"، [["href"، "#i-close"]]]
+                                        ]]
+                                    ]]،
+                                    ["text"، "\n          "]
+                                ]]،
+                                ["text"، "\n          "]،
+                                ["element"، "div"، [["id"، "output-pane"]، ["class"، "console-body"]]، [
+                                    ["text"، "\n            "]،
+                                    ["element"، "pre"، [["id"، "output"]، ["class"، "output"]، ["dir"، "auto"]، ["tabindex"، "0"]، ["aria-live"، "polite"]]، [
+                                        ["text"، "لا توجد مخرجات. شغّل الملف لعرض النتيجة."]
+                                    ]]،
+                                    ["text"، "\n            "]،
+                                    ["element"، "a"، [["id"، "download-wasm"]، ["download"، "program.wasm"]، ["hidden"]]، [
+                                        ["text"، "نزّل program.wasm"]
+                                    ]]،
+                                    ["text"، "\n          "]
+                                ]]،
+                                ["text"، "\n          "]،
+                                ["element"، "div"، [["id"، "input-pane"]، ["class"، "console-body"]، ["dir"، "rtl"]، ["hidden"]]، [
+                                    ["text"، "\n            "]،
+                                    ["element"، "label"، [["for"، "input"]]، [
+                                        ["text"، "كل مدخل في سطر"]
+                                    ]]،
+                                    ["element"، "textarea"، [["id"، "input"]، ["dir"، "auto"]، ["rows"، "3"]، ["spellcheck"، "false"]]، []]،
+                                    ["text"، "\n          "]
+                                ]]،
+                                ["text"، "\n          "]،
+                                ["element"، "div"، [["id"، "options-pane"]، ["class"، "console-body options"]، ["dir"، "rtl"]، ["hidden"]]، [
+                                    ["text"، "\n            "]،
+                                    ["element"، "label"، []، [
+                                        ["text"، "وضع التشغيل\n              "]،
+                                        ["component"، "run-mode"]،
+                                        ["text"، "\n            "]
+                                    ]]،
+                                    ["text"، "\n            "]،
+                                    ["element"، "label"، []، [
+                                        ["text"، "مترجم WebAssembly\n              "]،
+                                        ["component"، "backend"]،
+                                        ["text"، "\n            "]
+                                    ]]،
+                                    ["text"، "\n            "]،
+                                    ["element"، "button"، [["id"، "share"]، ["type"، "button"]]، [
+                                        ["text"، "رابط مشاركة"]
+                                    ]]،
+                                    ["text"، "\n            "]،
+                                    ["element"، "button"، [["id"، "save-source"]، ["type"، "button"]]، [
+                                        ["text"، "نزّل ملف الشيفرة"]
+                                    ]]،
+                                    ["text"، "\n            "]،
+                                    ["element"، "button"، [["id"، "project-export"]، ["type"، "button"]]، [
+                                        ["text"، "نزّل مساحة العمل"]
+                                    ]]،
+                                    ["text"، "\n            "]،
+                                    ["element"، "button"، [["id"، "project-import"]، ["type"، "button"]]، [
+                                        ["text"، "استورد مساحة عمل"]
+                                    ]]،
+                                    ["text"، "\n            "]،
+                                    ["void"، "input"، [["id"، "project-input"]، ["type"، "file"]، ["accept"، ".json,application/json"]، ["hidden"]]]،
+                                    ["text"، "\n            "]،
+                                    ["element"، "form"، [["id"، "rename-file"]]، [
+                                        ["element"، "label"، [["for"، "file-name"]]، [
+                                            ["text"، "اسم الملف أو مساره"]
+                                        ]]،
+                                        ["void"، "input"، [["id"، "file-name"]، ["dir"، "auto"]، ["required"]، ["maxlength"، "240"]]]،
+                                        ["element"، "button"، [["type"، "submit"]]، [
+                                            ["text"، "أعد التسمية"]
+                                        ]]
+                                    ]]،
+                                    ["text"، "\n            "]،
+                                    ["element"، "div"، [["id"، "shared"]، ["hidden"]]، [
+                                        ["element"، "label"، [["for"، "share-link"]]، [
+                                            ["text"، "رابط الشيفرة فقط"]
+                                        ]]،
+                                        ["void"، "input"، [["id"، "share-link"]، ["dir"، "ltr"]، ["type"، "url"]، ["readonly"]]]
+                                    ]]،
+                                    ["text"، "\n          "]
+                                ]]،
+                                ["text"، "\n        "]
+                            ]]،
+                            ["text"، "\n      "]
+                        ]]،
+                        ["text"، "\n      "]،
+                        ["element"، "aside"، [["id"، "notebook-panel"]، ["class"، "notebook-panel"]، ["dir"، "rtl"]، ["aria-label"، "دفتر برهان"]، ["hidden"]]، [
+                            ["text"، "\n    "]،
+                            ["element"، "section"، [["class"، "notebook"]، ["aria-label"، "دفتر برهان"]]، [
+                                ["text"، "\n      "]،
+                                ["element"، "button"، [["id"، "dialog-open"]، ["type"، "button"]، ["aria-controls"، "notebook-dialog"]، ["aria-expanded"، "true"]، ["hidden"]]، [
+                                    ["text"، "افتح الدفتر"]
+                                ]]،
+                                ["text"، "\n      "]،
+                                ["element"، "section"، [["id"، "notebook-dialog"]، ["role"، "region"]، ["aria-labelledby"، "dialog-title"]]، [
+                                    ["text"، "\n        "]،
+                                    ["element"، "div"، [["class"، "notebook-heading"]]، [
+                                        ["text"، "\n          "]،
+                                        ["element"، "h2"، [["id"، "dialog-title"]]، [
+                                            ["element"، "span"، [["class"، "session-mark"]، ["aria-hidden"، "true"]]، []]،
+                                            ["text"، " دفتر برهان"]
+                                        ]]،
+                                        ["text"، "\n          "]،
+                                        ["element"، "button"، [["id"، "dialog-close"]، ["type"، "button"]]، [
+                                            ["text"، "أغلق الجلسة"]
+                                        ]]،
+                                        ["text"، "\n        "]
+                                    ]]،
+                                    ["text"، "\n        "]،
+                                    ["element"، "div"، [["class"، "notebook-actions"]، ["role"، "tablist"]، ["aria-label"، "عرض الجلسة"]]، [
+                                        ["text"، "\n          "]،
+                                        ["element"، "button"، [["id"، "tab-notebook"]، ["type"، "button"]، ["role"، "tab"]، ["aria-controls"، "dialog-notebook-panel"]، ["aria-selected"، "true"]]، [
+                                            ["text"، "الدفتر"]
+                                        ]]،
+                                        ["text"، "\n          "]،
+                                        ["element"، "button"، [["id"، "tab-explicit"]، ["type"، "button"]، ["role"، "tab"]، ["aria-controls"، "dialog-explicit-panel"]، ["aria-selected"، "false"]، ["tabindex"، "-1"]]، [
+                                            ["text"، "الصيغة الصريحة"]
+                                        ]]،
+                                        ["text"، "\n        "]
+                                    ]]،
+                                    ["text"، "\n        "]،
+                                    ["element"، "div"، [["id"، "dialog-notebook-panel"]، ["role"، "tabpanel"]، ["aria-labelledby"، "tab-notebook"]]، [
+                                        ["text"، "\n          "]،
+                                        ["element"، "div"، [["class"، "transcript"]]، [
+                                            ["text"، "\n            "]،
+                                            ["element"، "div"، [["id"، "dialog-history"]، ["role"، "log"]، ["aria-label"، "سجل الحوار"]، ["aria-live"، "polite"]]، []]،
+                                            ["text"، "\n            "]،
+                                            ["element"، "p"، [["class"، "transcript-empty"]]، [
+                                                ["element"، "strong"، []، [
+                                                    ["text"، "النتيجة هنا"]
+                                                ]]،
+                                                ["element"، "span"، []، [
+                                                    ["text"، "يطلب برهان موافقتك قبل أن ينفّذ."]
+                                                ]]
+                                            ]]،
+                                            ["text"، "\n          "]
+                                        ]]،
+                                        ["text"، "\n          "]،
+                                        ["element"، "div"، [["id"، "dialog-options"]، ["class"، "notebook-actions"]، ["aria-label"، "خيارات الرد"]]، []]،
+                                        ["text"، "\n          "]،
+                                        ["element"، "form"، [["id"، "dialog-form"]]، [
+                                            ["text"، "\n            "]،
+                                            ["element"، "label"، [["for"، "dialog-text"]، ["id"، "dialog-label"]]، [
+                                                ["text"، "اكتب أمرًا بالعربية"]
+                                            ]]،
+                                            ["text"، "\n            "]،
+                                            ["element"، "textarea"، [["id"، "dialog-text"]، ["rows"، "2"]، ["maxlength"، "4096"]، ["spellcheck"، "false"]، ["placeholder"، "مثال: احسب ⁦3 + 5⁩"]]، []]،
+                                            ["text"، "\n            "]،
+                                            ["element"، "div"، [["class"، "composer-actions"]]، [
+                                                ["text"، "\n              "]،
+                                                ["element"، "span"، [["class"، "composer-note"]]، [
+                                                    ["text"، "الأوامر تبقى على جهازك"]
+                                                ]]،
+                                                ["text"، "\n              "]،
+                                                ["element"، "button"، [["id"، "dialog-send"]، ["type"، "submit"]]، [
+                                                    ["text"، "شغّل"]
+                                                ]]،
+                                                ["text"، "\n            "]
+                                            ]]،
+                                            ["text"، "\n          "]
+                                        ]]،
+                                        ["text"، "\n          "]،
+                                        ["element"، "p"، [["id"، "dialog-status"]، ["role"، "status"]]، []]،
+                                        ["text"، "\n        "]
+                                    ]]،
+                                    ["text"، "\n        "]،
+                                    ["element"، "div"، [["id"، "dialog-explicit-panel"]، ["role"، "tabpanel"]، ["aria-labelledby"، "tab-explicit"]، ["hidden"]]، [
+                                        ["text"، "\n          "]،
+                                        ["element"، "p"، []، [
+                                            ["text"، "هذه معاينة للصيغة التي يفهمها برهان، وليست أمرًا للتنفيذ."]
+                                        ]]،
+                                        ["text"، "\n          "]،
+                                        ["element"، "pre"، [["id"، "dialog-explicit"]، ["dir"، "auto"]، ["tabindex"، "0"]]، [
+                                            ["text"، "لا توجد صيغة صريحة بعد."]
+                                        ]]،
+                                        ["text"، "\n        "]
+                                    ]]،
+                                    ["text"، "\n      "]
+                                ]]،
+                                ["text"، "\n    "]
+                            ]]،
+                            ["text"، "\n\n    "]،
+                            ["element"، "aside"، [["class"، "samples-panel"]، ["aria-labelledby"، "samples-title"]]، [
+                                ["text"، "\n      "]،
+                                ["element"، "h2"، [["id"، "samples-title"]]، [
+                                    ["text"، "أمثلة للبدء"]
+                                ]]،
+                                ["text"، "\n      "]،
+                                ["element"، "p"، []، [
+                                    ["text"، "اختر مثالًا لإدراجه في الدفتر."]
+                                ]]،
+                                ["text"، "\n      "]،
+                                ["element"، "ol"، [["class"، "sample-list"]]، [
+                                    ["text"، "\n"]،
+                                    ["component"، "dialog-examples"]،
+                                    ["text"، "\n      "]
+                                ]]،
+                                ["text"، "\n      "]،
+                                ["element"، "div"، [["class"، "sample-note"]]، [
+                                    ["element"، "strong"، []، [
+                                        ["text"، "من اللغة إلى الشيفرة"]
+                                    ]]،
+                                    ["element"، "p"، []، [
+                                        ["text"، "بعد الموافقة، تجد التعليمة التي استخدمها برهان في تبويب «الصيغة الصريحة»."]
+                                    ]]
+                                ]]،
+                                ["text"، "\n    "]
+                            ]]،
+                            ["text"، "\n      "]
+                        ]]،
+                        ["text"، "\n    "]
+                    ]]،
+                    ["text"، "\n    "]،
+                    ["element"، "footer"، [["class"، "statusbar"]]، [
+                        ["text"، "\n      "]،
+                        ["element"، "div"، []، [
+                            ["element"، "span"، [["class"، "engine-dot"]، ["aria-hidden"، "true"]]، []]،
+                            ["element"، "span"، [["id"، "engine-status"]، ["role"، "status"]، ["dir"، "rtl"]]، [
+                                ["text"، "جاهز"]
+                            ]]،
+                            ["element"، "span"، [["id"، "editor-status"]، ["role"، "status"]، ["dir"، "rtl"]]، []]
+                        ]]،
+                        ["text"، "\n      "]،
+                        ["element"، "div"، []، [
+                            ["element"، "span"، [["id"، "position"]]، [
+                                ["text"، "Ln 1, Col 1"]
+                            ]]،
+                            ["element"، "span"، []، [
+                                ["text"، "UTF-8"]
+                            ]]،
+                            ["element"، "span"، []، [
+                                ["text"، "Burhan"]
+                            ]]،
+                            ["element"، "span"، [["id"، "offline"]، ["role"، "status"]، ["dir"، "rtl"]]، [
+                                ["text"، "تهيئة العمل بلا إنترنت…"]
+                            ]]
+                        ]]،
+                        ["text"، "\n    "]
+                    ]]،
+                    ["text"، "\n  "]
+                ]]،
+                ["text"، "\n  "]،
+                ["element"، "dialog"، [["id"، "ecosystem"]، ["dir"، "rtl"]، ["aria-labelledby"، "ecosystem-title"]]، [
+                    ["text"، "\n    "]،
+                    ["element"، "h2"، [["id"، "ecosystem-title"]]، [
+                        ["text"، "منظومة برهان"]
+                    ]]،
+                    ["text"، "\n    "]،
+                    ["element"، "h3"، []، [
+                        ["text"، "يعمل داخل المحرّر"]
+                    ]]،
+                    ["text"، "\n    "]،
+                    ["element"، "ul"، []، [
+                        ["text"، "\n      "]،
+                        ["element"، "li"، []، [
+                            ["element"، "bdi"، []، [
+                                ["text"، "برهان/نصوص"]
+                            ]]،
+                            ["text"، "، "]،
+                            ["element"، "bdi"، []، [
+                                ["text"، "برهان/جداول"]
+                            ]]،
+                            ["text"، "، "]،
+                            ["element"، "bdi"، []، [
+                                ["text"، "برهان/مال"]
+                            ]]،
+                            ["text"، "، "]،
+                            ["element"، "bdi"، []، [
+                                ["text"، "برهان/منطق"]
+                            ]]
+                        ]]،
+                        ["text"، "\n      "]،
+                        ["element"، "li"، []، [
+                            ["element"، "a"، [["href"، "https://github.com/LeaderX404/Marsum"]، ["target"، "_blank"]، ["rel"، "noopener noreferrer"]]، [
+                                ["text"، "مَرسوم"]
+                            ]]،
+                            ["text"، ": تحليل وسائط سطر الأوامر من قائمة؛ جرّب "]،
+                            ["element"، "bdi"، []، [
+                                ["text"، "marsum-demo.burhan"]
+                            ]]،
+                            ["text"، "."]
+                        ]]،
+                        ["text"، "\n    "]
+                    ]]،
+                    ["text"، "\n    "]،
+                    ["element"، "h3"، []، [
+                        ["text"، "أدوات محلية خارج المتصفح"]
+                    ]]،
+                    ["text"، "\n    "]،
+                    ["element"، "ul"، []، [
+                        ["text"، "\n"]،
+                        ["component"، "local-tools"]،
+                        ["text"، "\n    "]
+                    ]]،
+                    ["text"، "\n    "]،
+                    ["element"، "p"، []، [
+                        ["text"، "المحرّر لا يشغّل أدوات Linux ولا يتصل بها. الروابط للمراجع فقط."]
+                    ]]،
+                    ["text"، "\n    "]،
+                    ["element"، "form"، [["method"، "dialog"]]، [
+                        ["element"، "button"، [["autofocus"]]، [
+                            ["text"، "إغلاق"]
+                        ]]
+                    ]]،
+                    ["text"، "\n  "]
+                ]]،
+                ["text"، "\n  "]،
+                ["element"، "script"، [["type"، "module"]، ["src"، "./ide.mjs"]]، []]،
+                ["text"، "\n"]
+            ]]،
+            ["text"، "\n"]
+        ]]،
+        ["text"، "\n"]
+    ]
+    أرجع أبناء_المستند(هيكل)
+نهاية

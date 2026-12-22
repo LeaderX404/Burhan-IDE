@@ -132,3 +132,13 @@ test("native head and SVG sprite retain metadata, theme and accessible icon refe
   const toolbar=(await render("toolbar"))+(await render("activity-bar"));
   for(const m of toolbar.matchAll(/href="#([^"]+)"/gu)) assert.ok(ids.includes(m[1]),m[1]);
 });
+
+test("native document model generates the full HTML without a handwritten HTML template", async () => {
+  const html = await spliceBundle("ui", "@doc", "editor-document", "@doc");
+  assert.equal(html, await readFile(new URL("../web/index.html", import.meta.url), "utf8"));
+  assert.match(html,/^<!doctype html>\n<html lang="ar" dir="rtl">/u);
+  assert.match(html,/placeholder="مثال: احسب &#x2066;3 \+ 5&#x2069;"/u);
+  assert.match(html,/<input id="folder-input" type="file" webkitdirectory multiple hidden>/u);
+  assert.match(html,/<dialog id="ecosystem" dir="rtl" aria-labelledby="ecosystem-title">/u);
+  assert.doesNotMatch(html,/@@[A-Z_]+@@/u);
+});

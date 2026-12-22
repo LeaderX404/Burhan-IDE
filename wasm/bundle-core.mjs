@@ -4,15 +4,16 @@ import { runBrowser, runEditorCore } from "./sovereign/browser.mjs";
 
 let modulePromise;
 async function buildCore() {
-  const [design, styles, renderer, seed] = await Promise.all([
+  const [design, styles, document, renderer, seed] = await Promise.all([
     readFile(new URL("../src/ui-design.burhan", import.meta.url), "utf8"),
     readFile(new URL("../src/ui-styles.burhan", import.meta.url), "utf8"),
+    readFile(new URL("../src/ui-document.burhan", import.meta.url), "utf8"),
     readFile(new URL("../src/bundle.burhan", import.meta.url), "utf8"),
     readFile(new URL("./sovereign/seed1.wasm", import.meta.url)),
   ]);
   const compiled = await runBrowser(seed, {
     args: ["entry.burhan", "-o", "bundle-core.wasm"],
-    files: new Map([["entry.burhan", [design, styles, renderer].join("\n")]]),
+    files: new Map([["entry.burhan", [design, styles, document, renderer].join("\n")]]),
   });
   const bytes = compiled.files.get("bundle-core.wasm");
   if (compiled.status !== 0 || !bytes?.length) throw new Error(compiled.stderr || "Bundle core build failed");
