@@ -50,3 +50,14 @@ test("Burhan generates the toolbar and accessible panel navigation without chang
   assert.match(panels,/aria-controls="notebook-panel" aria-expanded="false"/u);
   assert.equal([...panels.matchAll(/<svg><use href="#i-[^"]*"/gu)].length,3);
 });
+
+test("one Burhan example catalog defines packaging, browser visibility and sample inputs", async () => {
+  const render = section => spliceBundle("ui", "@catalog", section, "@catalog");
+  const packed = (await render("example-files")).split("\n");
+  const controls = await render("example-options");
+  const visible = [...controls.matchAll(/<option value="([a-z0-9-]+)" data-input=/gu)].map(m => m[1]);
+  assert.deepEqual(visible, packed.filter(key=>key!=="daftar"));
+  assert.ok(packed.includes("daftar"));
+  assert.match(controls,/value="qiyas" data-input="كل إنسان فان&#10;سقراط إنسان"/u);
+  assert.match(controls,/value="na7w" data-input="اضرب 6 في 7"/u);
+});

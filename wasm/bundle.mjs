@@ -5,7 +5,11 @@ import { createHash } from "node:crypto";
 import { spliceBundle } from "./bundle-core.mjs";
 const url = name => new URL("../web/" + name, import.meta.url);
 const text = name => readFile(url(name), "utf8");
-const examples = ["qiyas", "arud", "muadalat", "daftar", "na7w", "marsum-demo", "masfufa-demo"];
+const catalogAnchor = "@@EXAMPLE_FILES@@";
+const examples = (await spliceBundle("ui", catalogAnchor, "example-files", catalogAnchor)).split("\n");
+// The catalog is build-time data, but it must not resolve outside examples/.
+if (!examples.length || new Set(examples).size !== examples.length ||
+    examples.some(name => !/^[a-z][a-z0-9-]*$/u.test(name))) throw new Error("Invalid Burhan example IDs.");
 const libraries = ["text", "istidlal", "csv", "money", "marsum"];
 const fromRoot = name => new URL("../" + name, import.meta.url);
 const checking = process.argv.includes("--check");
@@ -30,7 +34,7 @@ for (const [name, path] of mirrors) {
 }
 // Keep the public modular entry points as generated, checkable assets.
 for (const [source, target, components] of [
-  ["index.template.html", "index.html", [["theme-color", "@@THEME_COLOR@@"], ["run-mode", "@@RUN_MODE@@"], ["backend", "@@BACKEND@@"], ["toolbar", "@@TOOLBAR@@"], ["activity-bar", "@@ACTIVITY_BAR@@"]]],
+  ["index.template.html", "index.html", [["theme-color", "@@THEME_COLOR@@"], ["run-mode", "@@RUN_MODE@@"], ["backend", "@@BACKEND@@"], ["toolbar", "@@TOOLBAR@@"], ["activity-bar", "@@ACTIVITY_BAR@@"], ["example-options", "@@EXAMPLE_OPTIONS@@"]]],
   ["ide.template.css", "ide.css", [["palette", "@@UI_PALETTE@@"], ["syntax-colors", "@@TOKEN_PALETTE@@"]]],
 ]) {
   let contents = await readFile(fromRoot("src/ui/" + source), "utf8");

@@ -237,8 +237,13 @@ svg:not(.symbols) { height: 17px; width: 17px; fill: none; stroke: currentColor;
           <summary dir="rtl">أمثلة برهان</summary>
           <div id="example-files" class="file-list"></div>
           <select id="examples" hidden aria-hidden="true" tabindex="-1">
-            <option value=""></option><option value="qiyas">qiyas</option><option value="arud">arud</option><option value="muadalat">muadalat</option>
-            <option value="na7w">na7w</option><option value="marsum-demo">marsum-demo</option><option value="masfufa-demo">masfufa-demo</option>
+            <option value=""></option>
+            <option value="qiyas" data-input="كل إنسان فان&#10;سقراط إنسان">qiyas</option>
+            <option value="arud" data-input="أَلَا أَيُّهَا اللَّيْلُ الطَّوِيلُ أَلَا انْجَلِي | بِصُبْحٍ وَمَا الْإِصْبَاحُ مِنْكَ بِأَمْثَلِ">arud</option>
+            <option value="muadalat" data-input="2س + 3 = 7">muadalat</option>
+            <option value="na7w" data-input="اضرب 6 في 7">na7w</option>
+            <option value="marsum-demo" data-input="">marsum-demo</option>
+            <option value="masfufa-demo" data-input="">masfufa-demo</option>
           </select>
         </details>
         <button id="ecosystem-open" type="button" aria-haspopup="dialog">المكتبات وأدوات المطوّر</button>
@@ -1053,7 +1058,8 @@ const engine = get("engine-status");
 const offline = get("offline");
 const legacyKey = "burhan-ide:workspace:1";
 const workspaceKey = "burhan-ide:workspace:2";
-const names = ["qiyas", "arud", "muadalat", "na7w", "marsum-demo", "masfufa-demo"];
+const samples = new Map([...examples.options].filter(option => option.value)
+  .map(option => [option.value, option.dataset.input ?? ""]));
 const initial = `# أول برنامج بلغة برهان
 اجعل العدد = 5
 اجعل الناتج = العدد * 2
@@ -1102,14 +1108,6 @@ const makeFile = (name, source = "", entered = "", kind = "app") => ({ name, sou
 let files = [makeFile("main.burhan", initial)];
 let tabs = ["main.burhan"];
 let current = tabs[0];
-const samples = {
-  qiyas: "كل إنسان فان\nسقراط إنسان",
-  arud: "أَلَا أَيُّهَا اللَّيْلُ الطَّوِيلُ أَلَا انْجَلِي | بِصُبْحٍ وَمَا الْإِصْبَاحُ مِنْكَ بِأَمْثَلِ",
-  muadalat: "2س + 3 = 7",
-  daftar: 'أضف "موعد القراءة"\nاحفظ\nافتح\nاعرض\nخروج',
-  na7w: "اضرب 6 في 7",
-};
-
 let highlightWorker;
 let highlightVersion = 0;
 let highlightTimer;
@@ -1508,7 +1506,7 @@ get("save-source").addEventListener("click", () => {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
-for (const name of names) {
+for (const name of samples.keys()) {
   const item = document.createElement("button");
   item.type = "button";
   fileLabel(item, name + ".burhan");
@@ -1520,7 +1518,7 @@ for (const name of names) {
 }
 examples.addEventListener("change", async () => {
   const sample = examples.value;
-  if (!names.includes(sample)) return;
+  if (!samples.has(sample)) return;
   const name = sample + ".burhan";
   try {
     if (files.some(file => file.name === name)) {
@@ -1529,7 +1527,7 @@ examples.addEventListener("change", async () => {
     }
     const text = embeddedExamples[sample];
     if (examples.value !== sample) return;
-    if (!files.some(file => file.name === name) && !addFile(name, text, samples[sample] ?? "", "app")) return;
+    if (!files.some(file => file.name === name) && !addFile(name, text, samples.get(sample), "app")) return;
     openFile(name, true);
   } catch {
     status.textContent = "تعذّر تحميل المثال.";

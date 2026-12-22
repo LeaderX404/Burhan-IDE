@@ -16,7 +16,8 @@ const engine = get("engine-status");
 const offline = get("offline");
 const legacyKey = "burhan-ide:workspace:1";
 const workspaceKey = "burhan-ide:workspace:2";
-const names = ["qiyas", "arud", "muadalat", "na7w", "marsum-demo", "masfufa-demo"];
+const samples = new Map([...examples.options].filter(option => option.value)
+  .map(option => [option.value, option.dataset.input ?? ""]));
 const initial = `# أول برنامج بلغة برهان
 اجعل العدد = 5
 اجعل الناتج = العدد * 2
@@ -65,14 +66,6 @@ const makeFile = (name, source = "", entered = "", kind = "app") => ({ name, sou
 let files = [makeFile("main.burhan", initial)];
 let tabs = ["main.burhan"];
 let current = tabs[0];
-const samples = {
-  qiyas: "كل إنسان فان\nسقراط إنسان",
-  arud: "أَلَا أَيُّهَا اللَّيْلُ الطَّوِيلُ أَلَا انْجَلِي | بِصُبْحٍ وَمَا الْإِصْبَاحُ مِنْكَ بِأَمْثَلِ",
-  muadalat: "2س + 3 = 7",
-  daftar: 'أضف "موعد القراءة"\nاحفظ\nافتح\nاعرض\nخروج',
-  na7w: "اضرب 6 في 7",
-};
-
 let highlightWorker;
 let highlightVersion = 0;
 let highlightTimer;
@@ -473,7 +466,7 @@ get("save-source").addEventListener("click", () => {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
-for (const name of names) {
+for (const name of samples.keys()) {
   const item = document.createElement("button");
   item.type = "button";
   fileLabel(item, name + ".burhan");
@@ -485,7 +478,7 @@ for (const name of names) {
 }
 examples.addEventListener("change", async () => {
   const sample = examples.value;
-  if (!names.includes(sample)) return;
+  if (!samples.has(sample)) return;
   const name = sample + ".burhan";
   try {
     if (files.some(file => file.name === name)) {
@@ -496,7 +489,7 @@ examples.addEventListener("change", async () => {
     if (!response.ok) throw new Error("المثال غير متاح.");
     const text = await response.text();
     if (examples.value !== sample) return;
-    if (!files.some(file => file.name === name) && !addFile(name, text, samples[sample] ?? "", "app")) return;
+    if (!files.some(file => file.name === name) && !addFile(name, text, samples.get(sample), "app")) return;
     openFile(name, true);
   } catch {
     status.textContent = "تعذّر تحميل المثال.";
@@ -941,7 +934,7 @@ async function installOffline() {
       new URL("./", import.meta.url).href,
       ...["index.html", "core.mjs", "ide.mjs", "runner.mjs", "sw.js",
         "runtime.mjs", "transport.mjs", "linker.mjs", "highlight.mjs", "ide-core.wasm", "text.burhan", "csv.burhan", "money.burhan", "istidlal.burhan",
-        ...Object.keys(samples).map(name => `${name}.burhan`)]
+        ...[...samples.keys()].map(name => `${name}.burhan`)]
         .map(name => new URL(`./${name}`, import.meta.url).href),
       ...Array.from(document.querySelectorAll('link[rel="stylesheet"]'), link => link.href),
       compilerURL,
