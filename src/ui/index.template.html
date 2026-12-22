@@ -24,17 +24,12 @@
       <div class="brand"><span class="brand-mark" aria-hidden="true">ب</span><strong>Burhan IDE</strong></div>
       <div class="titlepath"><bdi id="title-file">main.burhan</bdi><span> — Burhan IDE</span></div>
       <div class="toolbar" dir="rtl">
-        <button id="run" class="run" type="button" title="شغّل (Ctrl+Enter)" aria-keyshortcuts="Control+Enter Meta+Enter"><svg><use href="#i-play"/></svg>شغّل</button>
-        <button id="check" type="button" title="تحقّق من الشيفرة دون تشغيلها">تحقّق</button>
-        <button id="cancel" type="button" hidden>أوقف</button>
-        <button id="test-project" type="button">اختبر المشروع</button>
+@@TOOLBAR@@
       </div>
     </header>
     <div class="layout" id="layout">
       <nav class="activity" aria-label="أدوات مساحة العمل">
-        <button id="explorer-toggle" type="button" aria-label="مستكشف الملفات" title="مستكشف الملفات" aria-controls="explorer" aria-expanded="true"><svg><use href="#i-files"/></svg></button>
-        <button id="notebook-toggle" type="button" aria-label="دفتر برهان" title="دفتر برهان" aria-controls="notebook-panel" aria-expanded="false"><svg><use href="#i-book"/></svg></button>
-        <button id="output-toggle" type="button" aria-label="لوحة التشغيل" title="لوحة التشغيل" aria-controls="console" aria-expanded="true"><svg><use href="#i-panel"/></svg></button>
+@@ACTIVITY_BAR@@
       </nav>
       <aside id="explorer" class="explorer" aria-labelledby="explorer-title">
         <div class="side-title"><h2 id="explorer-title" dir="rtl">مستكشف الملفات</h2><div class="side-actions"><button id="open-file" class="icon-button" type="button" title="افتح ملفًا من جهازك" aria-label="افتح ملفًا من جهازك"><svg><use href="#i-open"/></svg></button><input id="import-file" type="file" accept=".burhan,.txt" hidden><button id="new-file" class="icon-button" type="button" title="ملف جديد" aria-label="ملف جديد"><svg><use href="#i-plus"/></svg></button></div></div>

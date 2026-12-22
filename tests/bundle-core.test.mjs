@@ -37,3 +37,16 @@ test("Burhan renders the same machine values for the editor engine and output se
   assert.deepEqual(extract(await render("backend")), ["legacy", "sovereign"]);
   await assert.rejects(render("unregistered"));
 });
+
+test("Burhan generates the toolbar and accessible panel navigation without changing hooks", async () => {
+  const render = section => spliceBundle("ui", "@control", section, "@control");
+  const ids = html => [...html.matchAll(/<button id="([^"]*)"/gu)].map(m => m[1]);
+  const toolbar = await render("toolbar");
+  assert.deepEqual(ids(toolbar), ["run", "check", "cancel", "test-project"]);
+  assert.match(toolbar,/aria-keyshortcuts="Control\+Enter Meta\+Enter"/u);
+  assert.match(toolbar,/<button id="cancel" type="button" hidden>/u);
+  const panels = await render("activity-bar");
+  assert.deepEqual(ids(panels), ["explorer-toggle", "notebook-toggle", "output-toggle"]);
+  assert.match(panels,/aria-controls="notebook-panel" aria-expanded="false"/u);
+  assert.equal([...panels.matchAll(/<svg><use href="#i-[^"]*"/gu)].length,3);
+});
