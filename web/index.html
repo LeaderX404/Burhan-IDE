@@ -17,6 +17,7 @@
     <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
     <symbol id="i-open" viewBox="0 0 24 24"><path d="M3 19V5h7l2 3h9v11H3zm0 0 3-7h15"/></symbol>
     <symbol id="i-panel" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 14h18"/></symbol>
+    <symbol id="i-guide" viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h7m-7 4h8m-4 4h5m-2-2 2 2-2 2"/></symbol>
   </svg>
   <main class="workspace" dir="ltr" data-mobile-query="(max-width: 720px)">
     <header class="titlebar">
@@ -33,6 +34,7 @@
       <nav class="activity" aria-label="أدوات مساحة العمل">
         <button id="explorer-toggle" type="button" aria-label="مستكشف الملفات" title="مستكشف الملفات" aria-controls="explorer" aria-expanded="true"><svg><use href="#i-files"/></svg></button>
         <button id="notebook-toggle" type="button" aria-label="دفتر برهان" title="دفتر برهان" aria-controls="notebook-panel" aria-expanded="false"><svg><use href="#i-book"/></svg></button>
+        <button id="guide-open" type="button" aria-label="دليل المحرّر المرئي" title="دليل المحرّر المرئي" aria-haspopup="dialog" aria-controls="workspace-guide"><svg><use href="#i-guide"/></svg></button>
         <button id="output-toggle" type="button" aria-label="لوحة التشغيل" title="لوحة التشغيل" aria-controls="console" aria-expanded="true"><svg><use href="#i-panel"/></svg></button>
       </nav>
       <aside id="explorer" class="explorer" aria-labelledby="explorer-title">
@@ -155,6 +157,7 @@
       <div><span id="position">Ln 1, Col 1</span><span>UTF-8</span><span>Burhan</span><span id="offline" role="status" dir="rtl">تهيئة العمل بلا إنترنت…</span></div>
     </footer>
   </main>
+  <dialog id="workspace-guide" dir="rtl" aria-labelledby="guide-title" aria-describedby="guide-lead"><div class="guide-header"><div><p class="guide-eyebrow">مساحة عمل برهان</p><h2 id="guide-title">من المشروع إلى النتيجة</h2></div><form method="dialog"><button autofocus class="guide-close">إغلاق</button></form></div><p id="guide-lead">ثلاث خطوات توضّح أين تبدأ، وأين تراجع الشيفرة، وأين تجد ما حدث.</p><ol class="guide-flow" aria-label="خطوات العمل"><li class="guide-stage" data-guide-stage="files"><span class="guide-number" aria-hidden="true">١</span><h3>جهّز المشروع</h3><p>افتح مجلدًا أو ابدأ من ملف. في المستكشف ستجد الأمثلة وفهرس الدوال.</p><button type="button" id="guide-files">أرني المستكشف</button></li><li class="guide-stage" data-guide-stage="editor"><span class="guide-number" aria-hidden="true">٢</span><h3>اكتب وراجع</h3><p>حرّر الشيفرة في التبويب المفتوح. أدوات نَسَق في «خيارات» للتنسيق والتدقيق.</p><button type="button" id="guide-editor">ارجع إلى المحرّر</button></li><li class="guide-stage" data-guide-stage="results"><span class="guide-number" aria-hidden="true">٣</span><h3>افحص واقرأ النتيجة</h3><p>«تحقّق» يترجم دون تشغيل. «اختبر المشروع» يعرض نتائج ملفات الاختبار في اللوحة السفلية.</p><button type="button" id="guide-results">أرني لوحة النتائج</button></li></ol><aside class="guide-feedback" aria-label="ماذا تفعل عند خطأ الترجمة"><strong>عند خطأ الترجمة</strong><p>اقرأ التشخيص في النتائج<span aria-hidden="true" class="guide-inline-arrow"> ← </span><span class="guide-next">ثم افتح موضعه في الشيفرة.</span></p></aside><div class="guide-footer"><p>أزرار الدليل تفتح اللوحات فقط؛ لا تشغّل الشيفرة ولا تغيّر مسودتك.</p><button id="guide-ecosystem" type="button">استكشف منظومة برهان</button></div></dialog>
   <dialog id="ecosystem" dir="rtl" aria-labelledby="ecosystem-title">
     <h2 id="ecosystem-title">منظومة برهان</h2>
     <p>دليل مشاريع نسيج من داخل محرّر برهان. فتح مثال أو أداة لا يشغّل الشيفرة ولا يرسلها لأي خدمة.</p>

@@ -99,10 +99,10 @@ textarea, input { width: 100%; border-radius: 3px; padding: 7px; }
 select { border-radius: 3px; padding: 3px; }
 svg:not(.symbols) { height: 17px; width: 17px; fill: none; stroke: currentColor; stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
 .workspace { display: grid; grid-template-rows: 39px minmax(0, 1fr) 25px; min-height: 380px; height: 100vh; height: 100dvh; }
-.titlebar { display: grid; grid-template-columns: 1fr minmax(0, 2fr) 1fr; align-items: center; padding: 0 11px; gap: 12px; background: var(--title); border-bottom: 1px solid var(--line); }
+.titlebar { display: grid; grid-template-columns: 1fr minmax(0, 2fr) 1fr; align-items: center; padding: 0 11px; gap: 12px; background: linear-gradient(115deg,#1b2633 0%,var(--title) 55%); border-bottom: 1px solid #344252; }
 .brand, .toolbar { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .brand { color: #e1e1e1; }
-.brand-mark { display: grid; place-items: center; width: 21px; height: 21px; color: #80c3ff; border: 1px solid #385e7e; border-radius: 4px; font-size: 17px; line-height: 1; }
+.brand-mark { display: grid; place-items: center; width: 21px; height: 21px; color: #b9e6ff; background: #203c53; border: 1px solid #567b9b; border-radius: 4px; font-size: 17px; line-height: 1; }
 .titlepath { color: var(--muted); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
 .toolbar button { display: inline-flex; gap: 6px; align-items: center; padding: 2px 9px; }
 .toolbar .run { color: #e0f2d6; background: #234023; }
@@ -238,6 +238,34 @@ svg:not(.symbols) { height: 17px; width: 17px; fill: none; stroke: currentColor;
 #ecosystem a { color: #9fd4ff; }
 #ecosystem li { margin-block: .65rem; }
 #ecosystem .ecosystem-action { display: block; background: #303030; margin-block-start: .25rem; }
+#guide-open { color: #9bcfff; }
+#workspace-guide { width: min(56rem, calc(100vw - 1.5rem)); max-height: min(92dvh, 48rem); overflow: auto; color: #edf4ff; background: radial-gradient(ellipse at top right,#243e56,#141d2a 62%); padding: clamp(1rem, 3vw, 2rem); border: 1px solid #52708e; border-radius: 18px; box-shadow: 0 20px 70px #000a; }
+#workspace-guide::backdrop { background: #080f1cba; }
+.guide-header, .guide-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .85rem; }
+.guide-eyebrow { font-size: .84rem; font-weight: 700; color: #9edaff; }
+#guide-title { font-size: clamp(1.35rem, 3vw, 2.15rem); line-height: 1.2; margin-block: .3rem .7rem; }
+#guide-lead, .guide-footer p { color: #bbd0e5; }
+.guide-flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); list-style: none; padding: 0; gap: 2.15rem; margin: 1.45rem 0; }
+.guide-stage { display: flex; flex-direction: column; align-items: start; position: relative; min-width: 0; padding: 1rem; border: 1px solid #3b5876; border-radius: 13px; background: #18283b; --guide-accent: #a8dcff; }
+.guide-stage[data-guide-stage=editor] { --guide-accent: #d6bbfd; }
+.guide-stage[data-guide-stage=results] { --guide-accent: #a6e6cb; }
+.guide-number { display: grid; place-items: center; border: 1px solid currentColor; color: var(--guide-accent); width: 2rem; height: 2rem; border-radius: 50%; font-size: 1rem; }
+.guide-stage h3 { font-size: 1rem; margin-block: .65rem .35rem; color: var(--guide-accent); }
+.guide-stage p { margin-block-end: 1rem; color: #d2e0ed; }
+.guide-stage:not(:last-child)::before { content: ""; position: absolute; inset-inline-start: calc(100% + 2px); top: 50%; width: calc(2.15rem - 7px); border-block-start: 2px solid #8cadcf; }
+.guide-stage:not(:last-child)::after { content: ""; position: absolute; inset-inline-start: calc(100% + 1.53rem); top: calc(50% - 4px); width: 9px; height: 9px; border-block-end: 2px solid #8cadcf; border-inline-end: 2px solid #8cadcf; transform: rotate(45deg); }
+#workspace-guide button { border: 1px solid #55758f; padding: .44rem .65rem; min-height: 36px; background: #20354a; border-radius: 8px; text-align: start; }
+#workspace-guide button:hover { background: #2e4b65; }
+#workspace-guide button:focus-visible { outline: 2px solid #b7e6ff; outline-offset: 2px; }
+.guide-stage button { margin-block-start: auto; }
+.guide-feedback { padding: .7rem .9rem; border-inline-start: 3px solid #d6bbfd; background: #24293f; border-radius: 8px; }
+.guide-inline-arrow { color: #d6bbfd; font-size: 1.2em; }
+.guide-footer { margin-block-start: 1rem; }
+@media (max-width: 680px) {
+.guide-flow { grid-template-columns: minmax(0, 1fr); }
+.guide-stage:not(:last-child)::before { width: 0; height: calc(2.15rem - 7px); top: calc(100% + 2px); inset-inline-start: 50%; border-block-start: 0; border-inline-start: 2px solid #8cadcf; }
+.guide-stage:not(:last-child)::after { top: calc(100% + 1.53rem); inset-inline-start: calc(50% - 4px); transform: rotate(-45deg); }
+}
 
 @media (max-width: 440px) {
   .titlebar { grid-template-columns: auto minmax(0, 1fr) auto; }
@@ -256,6 +284,7 @@ svg:not(.symbols) { height: 17px; width: 17px; fill: none; stroke: currentColor;
     <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
     <symbol id="i-open" viewBox="0 0 24 24"><path d="M3 19V5h7l2 3h9v11H3zm0 0 3-7h15"/></symbol>
     <symbol id="i-panel" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 14h18"/></symbol>
+    <symbol id="i-guide" viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h7m-7 4h8m-4 4h5m-2-2 2 2-2 2"/></symbol>
   </svg>
   <main class="workspace" dir="ltr" data-mobile-query="(max-width: 720px)">
     <header class="titlebar">
@@ -272,6 +301,7 @@ svg:not(.symbols) { height: 17px; width: 17px; fill: none; stroke: currentColor;
       <nav class="activity" aria-label="أدوات مساحة العمل">
         <button id="explorer-toggle" type="button" aria-label="مستكشف الملفات" title="مستكشف الملفات" aria-controls="explorer" aria-expanded="true"><svg><use href="#i-files"/></svg></button>
         <button id="notebook-toggle" type="button" aria-label="دفتر برهان" title="دفتر برهان" aria-controls="notebook-panel" aria-expanded="false"><svg><use href="#i-book"/></svg></button>
+        <button id="guide-open" type="button" aria-label="دليل المحرّر المرئي" title="دليل المحرّر المرئي" aria-haspopup="dialog" aria-controls="workspace-guide"><svg><use href="#i-guide"/></svg></button>
         <button id="output-toggle" type="button" aria-label="لوحة التشغيل" title="لوحة التشغيل" aria-controls="console" aria-expanded="true"><svg><use href="#i-panel"/></svg></button>
       </nav>
       <aside id="explorer" class="explorer" aria-labelledby="explorer-title">
@@ -394,6 +424,7 @@ svg:not(.symbols) { height: 17px; width: 17px; fill: none; stroke: currentColor;
       <div><span id="position">Ln 1, Col 1</span><span>UTF-8</span><span>Burhan</span><span id="offline" role="status" dir="rtl">تهيئة العمل بلا إنترنت…</span></div>
     </footer>
   </main>
+  <dialog id="workspace-guide" dir="rtl" aria-labelledby="guide-title" aria-describedby="guide-lead"><div class="guide-header"><div><p class="guide-eyebrow">مساحة عمل برهان</p><h2 id="guide-title">من المشروع إلى النتيجة</h2></div><form method="dialog"><button autofocus class="guide-close">إغلاق</button></form></div><p id="guide-lead">ثلاث خطوات توضّح أين تبدأ، وأين تراجع الشيفرة، وأين تجد ما حدث.</p><ol class="guide-flow" aria-label="خطوات العمل"><li class="guide-stage" data-guide-stage="files"><span class="guide-number" aria-hidden="true">١</span><h3>جهّز المشروع</h3><p>افتح مجلدًا أو ابدأ من ملف. في المستكشف ستجد الأمثلة وفهرس الدوال.</p><button type="button" id="guide-files">أرني المستكشف</button></li><li class="guide-stage" data-guide-stage="editor"><span class="guide-number" aria-hidden="true">٢</span><h3>اكتب وراجع</h3><p>حرّر الشيفرة في التبويب المفتوح. أدوات نَسَق في «خيارات» للتنسيق والتدقيق.</p><button type="button" id="guide-editor">ارجع إلى المحرّر</button></li><li class="guide-stage" data-guide-stage="results"><span class="guide-number" aria-hidden="true">٣</span><h3>افحص واقرأ النتيجة</h3><p>«تحقّق» يترجم دون تشغيل. «اختبر المشروع» يعرض نتائج ملفات الاختبار في اللوحة السفلية.</p><button type="button" id="guide-results">أرني لوحة النتائج</button></li></ol><aside class="guide-feedback" aria-label="ماذا تفعل عند خطأ الترجمة"><strong>عند خطأ الترجمة</strong><p>اقرأ التشخيص في النتائج<span aria-hidden="true" class="guide-inline-arrow"> ← </span><span class="guide-next">ثم افتح موضعه في الشيفرة.</span></p></aside><div class="guide-footer"><p>أزرار الدليل تفتح اللوحات فقط؛ لا تشغّل الشيفرة ولا تغيّر مسودتك.</p><button id="guide-ecosystem" type="button">استكشف منظومة برهان</button></div></dialog>
   <dialog id="ecosystem" dir="rtl" aria-labelledby="ecosystem-title">
     <h2 id="ecosystem-title">منظومة برهان</h2>
     <p>دليل مشاريع نسيج من داخل محرّر برهان. فتح مثال أو أداة لا يشغّل الشيفرة ولا يرسلها لأي خدمة.</p>
@@ -747,6 +778,30 @@ function showConsole(name) {
 for (const name of consoles) get("show-" + name).addEventListener("click", () => showConsole(name));
 get("close-console").addEventListener("click", () => { showConsole(null); get("output-toggle").focus(); });
 get("output-toggle").addEventListener("click", () => showConsole(get("console").hidden ? "output" : null));
+
+const guide = get("workspace-guide");
+get("guide-open").addEventListener("click", () => guide.showModal());
+get("guide-files").addEventListener("click", () => {
+  guide.close();
+  if (mobile.matches) showNotebook(false);
+  showExplorer(true);
+  get("open-folder").focus();
+});
+get("guide-editor").addEventListener("click", () => {
+  guide.close();
+  if (mobile.matches) { showExplorer(false); showNotebook(false); }
+  program.focus();
+});
+get("guide-results").addEventListener("click", () => {
+  guide.close();
+  if (mobile.matches) { showExplorer(false); showNotebook(false); }
+  showConsole("output");
+  output.focus();
+});
+get("guide-ecosystem").addEventListener("click", () => {
+  guide.close();
+  ecosystem.showModal();
+});
 
 const validMode = value => value === "asm" ? "asm" : "app";
 const makeFile = (name, source = "", entered = "", kind = "app") => ({ name, source, input: entered, mode: validMode(kind) });

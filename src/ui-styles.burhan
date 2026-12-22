@@ -164,12 +164,46 @@
     أرجع صل(["#ecosystem, #hazm-dialog {"، خصائص، "}"، روابط_المنظومة()]، "\n")
 نهاية
 
+دالة مظهر_الدليل()
+    اجعل قواعد = أنماط_منظمة([
+        ["#guide-open"، [["color"، "#9bcfff"]]]،
+        ["#workspace-guide"، [["width"، "min(56rem, calc(100vw - 1.5rem))"]، ["max-height"، "min(92dvh, 48rem)"]، ["overflow"، "auto"]، ["color"، "#edf4ff"]، ["background"، "radial-gradient(ellipse at top right,#243e56,#141d2a 62%)"]، ["padding"، "clamp(1rem, 3vw, 2rem)"]، ["border"، "1px solid #52708e"]، ["border-radius"، "18px"]، ["box-shadow"، "0 20px 70px #000a"]]]،
+        ["#workspace-guide::backdrop"، [["background"، "#080f1cba"]]]،
+        [".guide-header, .guide-footer"، [["display"، "flex"]، ["justify-content"، "space-between"]، ["align-items"، "center"]، ["flex-wrap"، "wrap"]، ["gap"، ".85rem"]]]،
+        [".guide-eyebrow"، [["font-size"، ".84rem"]، ["font-weight"، "700"]، ["color"، "#9edaff"]]]،
+        ["#guide-title"، [["font-size"، "clamp(1.35rem, 3vw, 2.15rem)"]، ["line-height"، "1.2"]، ["margin-block"، ".3rem .7rem"]]]،
+        ["#guide-lead, .guide-footer p"، [["color"، "#bbd0e5"]]]،
+        [".guide-flow"، [["display"، "grid"]، ["grid-template-columns"، "repeat(3, minmax(0, 1fr))"]، ["list-style"، "none"]، ["padding"، "0"]، ["gap"، "2.15rem"]، ["margin"، "1.45rem 0"]]]،
+        [".guide-stage"، [["display"، "flex"]، ["flex-direction"، "column"]، ["align-items"، "start"]، ["position"، "relative"]، ["min-width"، "0"]، ["padding"، "1rem"]، ["border"، "1px solid #3b5876"]، ["border-radius"، "13px"]، ["background"، "#18283b"]، ["--guide-accent"، "#a8dcff"]]]،
+        [".guide-stage[data-guide-stage=editor]"، [["--guide-accent"، "#d6bbfd"]]]،
+        [".guide-stage[data-guide-stage=results]"، [["--guide-accent"، "#a6e6cb"]]]،
+        [".guide-number"، [["display"، "grid"]، ["place-items"، "center"]، ["border"، "1px solid currentColor"]، ["color"، "var(--guide-accent)"]، ["width"، "2rem"]، ["height"، "2rem"]، ["border-radius"، "50%"]، ["font-size"، "1rem"]]]،
+        [".guide-stage h3"، [["font-size"، "1rem"]، ["margin-block"، ".65rem .35rem"]، ["color"، "var(--guide-accent)"]]]،
+        [".guide-stage p"، [["margin-block-end"، "1rem"]، ["color"، "#d2e0ed"]]]،
+        [".guide-stage:not(:last-child)::before"، [["content"، "\"\""]، ["position"، "absolute"]، ["inset-inline-start"، "calc(100% + 2px)"]، ["top"، "50%"]، ["width"، "calc(2.15rem - 7px)"]، ["border-block-start"، "2px solid #8cadcf"]]]،
+        [".guide-stage:not(:last-child)::after"، [["content"، "\"\""]، ["position"، "absolute"]، ["inset-inline-start"، "calc(100% + 1.53rem)"]، ["top"، "calc(50% - 4px)"]، ["width"، "9px"]، ["height"، "9px"]، ["border-block-end"، "2px solid #8cadcf"]، ["border-inline-end"، "2px solid #8cadcf"]، ["transform"، "rotate(45deg)"]]]،
+        ["#workspace-guide button"، [["border"، "1px solid #55758f"]، ["padding"، ".44rem .65rem"]، ["min-height"، "36px"]، ["background"، "#20354a"]، ["border-radius"، "8px"]، ["text-align"، "start"]]]،
+        ["#workspace-guide button:hover"، [["background"، "#2e4b65"]]]،
+        ["#workspace-guide button:focus-visible"، [["outline"، "2px solid #b7e6ff"]، ["outline-offset"، "2px"]]]،
+        [".guide-stage button"، [["margin-block-start"، "auto"]]]،
+        [".guide-feedback"، [["padding"، ".7rem .9rem"]، ["border-inline-start"، "3px solid #d6bbfd"]، ["background"، "#24293f"]، ["border-radius"، "8px"]]]،
+        [".guide-inline-arrow"، [["color"، "#d6bbfd"]، ["font-size"، "1.2em"]]]،
+        [".guide-footer"، [["margin-block-start"، "1rem"]]]
+    ])
+    اجعل هاتف = أنماط_منظمة([
+        [".guide-flow"، [["grid-template-columns"، "minmax(0, 1fr)"]]]،
+        [".guide-stage:not(:last-child)::before"، [["width"، "0"]، ["height"، "calc(2.15rem - 7px)"]، ["top"، "calc(100% + 2px)"]، ["inset-inline-start"، "50%"]، ["border-block-start"، "0"]، ["border-inline-start"، "2px solid #8cadcf"]]]،
+        [".guide-stage:not(:last-child)::after"، [["top"، "calc(100% + 1.53rem)"]، ["inset-inline-start"، "calc(50% - 4px)"]، ["transform"، "rotate(-45deg)"]]]
+    ])
+    أرجع قواعد + "\n@media (max-width: 680px) {\n" + هاتف + "\n}"
+نهاية
+
 دالة ورقة_المحرر()
     اجعل مجموعات = [
         جذر_الواجهة()، إعادة_ضبط()، أنماط_منظمة(قواعد_التحكم())، إطار_المحرر()، ""،
         مستكشف_الملفات()، ""، سطح_المحرر()، ألوان_التلوين()، ""، لوحة_المخرجات()، ""،
         دفتر_الحوار()، ""، تخطيط_الهاتف()، مواضع_اللوحات()، لوحات_الهاتف()، اتجاه_المحرر()،
-        سطح_الهاتف()، ""، حوار_المنظومة()، ""، شريط_ضيق_جدًا()، ""
+        سطح_الهاتف()، ""، حوار_المنظومة()، مظهر_الدليل()، ""، شريط_ضيق_جدًا()، ""
     ]
     أرجع صل(مجموعات، "\n")
 نهاية

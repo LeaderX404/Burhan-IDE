@@ -77,6 +77,9 @@
     لكل صف في صفوف
         اجعل سمات = [["id"، صف[0]]، ["type"، "button"]، ["aria-label"، صف[1]]، ["title"، صف[1]]،
             ["aria-controls"، صف[2]]، ["aria-expanded"، صف[3]]]
+        إن صف[0] == "output-toggle"
+            أضف(أزرار، زر_واجهة([[["id"، "guide-open"]، ["type"، "button"]، ["aria-label"، "دليل المحرّر المرئي"]، ["title"، "دليل المحرّر المرئي"]، ["aria-haspopup"، "dialog"]، ["aria-controls"، "workspace-guide"]]، ""، "i-guide"]))
+        نهاية
         أضف(أزرار، زر_واجهة([سمات، ""، صف[4]]))
     نهاية
     أرجع صل(أزرار، "\n")
@@ -242,10 +245,10 @@
 دالة إطار_المحرر()
     أرجع أنماط_منظمة([
         [".workspace"، [["display"، "grid"]، ["grid-template-rows"، "39px minmax(0, 1fr) 25px"]، ["min-height"، "380px"]، ["height"، "100vh"]، ["height"، "100dvh"]]]،
-        [".titlebar"، [["display"، "grid"]، ["grid-template-columns"، "1fr minmax(0, 2fr) 1fr"]، ["align-items"، "center"]، ["padding"، "0 11px"]، ["gap"، "12px"]، ["background"، "var(--title)"]، ["border-bottom"، "1px solid var(--line)"]]]،
+        [".titlebar"، [["display"، "grid"]، ["grid-template-columns"، "1fr minmax(0, 2fr) 1fr"]، ["align-items"، "center"]، ["padding"، "0 11px"]، ["gap"، "12px"]، ["background"، "linear-gradient(115deg,#1b2633 0%,var(--title) 55%)"]، ["border-bottom"، "1px solid #344252"]]]،
         [".brand, .toolbar"، [["display"، "flex"]، ["align-items"، "center"]، ["gap"، "8px"]، ["white-space"، "nowrap"]]]،
         [".brand"، [["color"، "#e1e1e1"]]]،
-        [".brand-mark"، [["display"، "grid"]، ["place-items"، "center"]، ["width"، "21px"]، ["height"، "21px"]، ["color"، "#80c3ff"]، ["border"، "1px solid #385e7e"]، ["border-radius"، "4px"]، ["font-size"، "17px"]، ["line-height"، "1"]]]،
+        [".brand-mark"، [["display"، "grid"]، ["place-items"، "center"]، ["width"، "21px"]، ["height"، "21px"]، ["color"، "#b9e6ff"]، ["background"، "#203c53"]، ["border"، "1px solid #567b9b"]، ["border-radius"، "4px"]، ["font-size"، "17px"]، ["line-height"، "1"]]]،
         [".titlepath"، [["color"، "var(--muted)"]، ["text-align"، "center"]، ["overflow"، "hidden"]، ["text-overflow"، "ellipsis"]، ["white-space"، "nowrap"]، ["font-size"، "12px"]]]،
         [".toolbar button"، [["display"، "inline-flex"]، ["gap"، "6px"]، ["align-items"، "center"]، ["padding"، "2px 9px"]]]،
         [".toolbar .run"، [["color"، "#e0f2d6"]، ["background"، "#234023"]]]،
@@ -293,7 +296,8 @@
         ["i-plus"، "M12 5v14M5 12h14"]،
         ["i-close"، "m6 6 12 12M18 6 6 18"]،
         ["i-open"، "M3 19V5h7l2 3h9v11H3zm0 0 3-7h15"]،
-        ["i-panel"، "M3 4h18v16H3zM3 14h18"]
+        ["i-panel"، "M3 4h18v16H3zM3 14h18"]،
+        ["i-guide"، "M5 4h14v16H5zM8 8h7m-7 4h8m-4 4h5m-2-2 2 2-2 2"]
     ]
     اجعل عناصر = []
     لكل رمز في رموز

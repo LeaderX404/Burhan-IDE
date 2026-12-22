@@ -74,6 +74,30 @@ for (const name of consoles) get("show-" + name).addEventListener("click", () =>
 get("close-console").addEventListener("click", () => { showConsole(null); get("output-toggle").focus(); });
 get("output-toggle").addEventListener("click", () => showConsole(get("console").hidden ? "output" : null));
 
+const guide = get("workspace-guide");
+get("guide-open").addEventListener("click", () => guide.showModal());
+get("guide-files").addEventListener("click", () => {
+  guide.close();
+  if (mobile.matches) showNotebook(false);
+  showExplorer(true);
+  get("open-folder").focus();
+});
+get("guide-editor").addEventListener("click", () => {
+  guide.close();
+  if (mobile.matches) { showExplorer(false); showNotebook(false); }
+  program.focus();
+});
+get("guide-results").addEventListener("click", () => {
+  guide.close();
+  if (mobile.matches) { showExplorer(false); showNotebook(false); }
+  showConsole("output");
+  output.focus();
+});
+get("guide-ecosystem").addEventListener("click", () => {
+  guide.close();
+  ecosystem.showModal();
+});
+
 const validMode = value => value === "asm" ? "asm" : "app";
 const makeFile = (name, source = "", entered = "", kind = "app") => ({ name, source, input: entered, mode: validMode(kind) });
 let files = [makeFile("main.burhan", initial)];

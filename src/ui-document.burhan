@@ -47,6 +47,48 @@
     أرجع بدء + ">" + أبناء_المستند(عقدة[3]) + "</" + اسم + ">"
 نهاية
 
+دالة بطاقة_الدليل(صف)
+    أرجع ["element"، "li"، [["class"، "guide-stage"]، ["data-guide-stage"، صف[0]]]، [
+        ["element"، "span"، [["class"، "guide-number"]، ["aria-hidden"، "true"]]، [["text"، صف[1]]] ]،
+        ["element"، "h3"، []، [["text"، صف[2]]]]،
+        ["element"، "p"، []، [["text"، صف[3]]]]،
+        ["element"، "button"، [["type"، "button"]، ["id"، "guide-" + صف[0]]]، [["text"، صف[4]]]]
+    ]]
+نهاية
+
+دالة دليل_المحرر_المرئي()
+    اجعل مراحل = [
+        بطاقة_الدليل(["files"، "١"، "جهّز المشروع"، "افتح مجلدًا أو ابدأ من ملف. في المستكشف ستجد الأمثلة وفهرس الدوال."، "أرني المستكشف"])،
+        بطاقة_الدليل(["editor"، "٢"، "اكتب وراجع"، "حرّر الشيفرة في التبويب المفتوح. أدوات نَسَق في «خيارات» للتنسيق والتدقيق."، "ارجع إلى المحرّر"])،
+        بطاقة_الدليل(["results"، "٣"، "افحص واقرأ النتيجة"، "«تحقّق» يترجم دون تشغيل. «اختبر المشروع» يعرض نتائج ملفات الاختبار في اللوحة السفلية."، "أرني لوحة النتائج"])
+    ]
+    أرجع ["element"، "dialog"، [["id"، "workspace-guide"]، ["dir"، "rtl"]، ["aria-labelledby"، "guide-title"]، ["aria-describedby"، "guide-lead"]]، [
+        ["element"، "div"، [["class"، "guide-header"]]، [
+            ["element"، "div"، []، [
+                ["element"، "p"، [["class"، "guide-eyebrow"]]، [["text"، "مساحة عمل برهان"]]]،
+                ["element"، "h2"، [["id"، "guide-title"]]، [["text"، "من المشروع إلى النتيجة"]]]
+            ]]،
+            ["element"، "form"، [["method"، "dialog"]]، [
+                ["element"، "button"، [["autofocus"]، ["class"، "guide-close"]]، [["text"، "إغلاق"]]]
+            ]]
+        ]]،
+        ["element"، "p"، [["id"، "guide-lead"]]، [["text"، "ثلاث خطوات توضّح أين تبدأ، وأين تراجع الشيفرة، وأين تجد ما حدث."]]]،
+        ["element"، "ol"، [["class"، "guide-flow"]، ["aria-label"، "خطوات العمل"]]، مراحل]،
+        ["element"، "aside"، [["class"، "guide-feedback"]، ["aria-label"، "ماذا تفعل عند خطأ الترجمة"]]، [
+            ["element"، "strong"، []، [["text"، "عند خطأ الترجمة"]]]،
+            ["element"، "p"، []، [
+                ["text"، "اقرأ التشخيص في النتائج"]،
+                ["element"، "span"، [["aria-hidden"، "true"]، ["class"، "guide-inline-arrow"]]، [["text"، " ← "]]]،
+                ["element"، "span"، [["class"، "guide-next"]]، [["text"، "ثم افتح موضعه في الشيفرة."]]]
+            ]]
+        ]]،
+        ["element"، "div"، [["class"، "guide-footer"]]، [
+            ["element"، "p"، []، [["text"، "أزرار الدليل تفتح اللوحات فقط؛ لا تشغّل الشيفرة ولا تغيّر مسودتك."]]]،
+            ["element"، "button"، [["id"، "guide-ecosystem"]، ["type"، "button"]]، [["text"، "استكشف منظومة برهان"]]]
+        ]]
+    ]]
+نهاية
+
 دالة وثيقة_المحرر()
     اجعل هيكل = [
         ["doctype"]،
@@ -474,6 +516,8 @@
                     ]]،
                     ["text"، "\n  "]
                 ]]،
+                ["text"، "\n  "]،
+                دليل_المحرر_المرئي()،
                 ["text"، "\n  "]،
                 ["element"، "dialog"، [["id"، "ecosystem"]، ["dir"، "rtl"]، ["aria-labelledby"، "ecosystem-title"]]، [
                     ["text"، "\n    "]،

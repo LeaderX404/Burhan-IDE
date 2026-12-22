@@ -47,9 +47,9 @@ test("Burhan generates the toolbar and accessible panel navigation without chang
   assert.match(toolbar,/aria-keyshortcuts="Control\+Enter Meta\+Enter"/u);
   assert.match(toolbar,/<button id="cancel" type="button" hidden>/u);
   const panels = await render("activity-bar");
-  assert.deepEqual(ids(panels), ["explorer-toggle", "notebook-toggle", "output-toggle"]);
+  assert.deepEqual(ids(panels), ["explorer-toggle", "notebook-toggle", "guide-open", "output-toggle"]);
   assert.match(panels,/aria-controls="notebook-panel" aria-expanded="false"/u);
-  assert.equal([...panels.matchAll(/<svg><use href="#i-[^"]*"/gu)].length,3);
+  assert.equal([...panels.matchAll(/<svg><use href="#i-[^"]*"/gu)].length,4);
 });
 
 test("one Burhan example catalog defines packaging, browser visibility and sample inputs", async () => {
@@ -154,6 +154,8 @@ test("native document model generates the full HTML without a handwritten HTML t
   assert.match(html,/^<!doctype html>\n<html lang="ar" dir="rtl">/u);
   assert.match(html,/placeholder="مثال: احسب &#x2066;3 \+ 5&#x2069;"/u);
   assert.match(html,/<input id="folder-input" type="file" webkitdirectory multiple hidden>/u);
+  assert.match(html, /<dialog id="workspace-guide" dir="rtl" aria-labelledby="guide-title" aria-describedby="guide-lead">/u);
+  assert.deepEqual([...html.matchAll(/data-guide-stage="([^"]+)"/gu)].map(x=>x[1]),["files","editor","results"]);
   assert.match(html,/<dialog id="ecosystem" dir="rtl" aria-labelledby="ecosystem-title">/u);
   assert.doesNotMatch(html,/@@[A-Z_]+@@/u);
 });
