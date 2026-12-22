@@ -25,6 +25,18 @@
       "provider": "marsum",
       "relation": "embed",
       "revision": "5f11031385f319249325a575b9148455bb3ce69a"
+    },
+    {
+      "provider": "nasaq",
+      "capability": "source-format",
+      "relation": "embed",
+      "revision": "75be877e48dc9be8076262fdead1b2836f1e246e"
+    },
+    {
+      "provider": "nasaq",
+      "capability": "source-lint",
+      "relation": "embed",
+      "revision": "75be877e48dc9be8076262fdead1b2836f1e246e"
     }
   ],
   "proof_path": "UPSTREAM"
