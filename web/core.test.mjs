@@ -45,12 +45,18 @@ test("highlight adapter rejects invalid offsets and caches unchanged lines", asy
   await assert.rejects(highlightDocument("اجعل", async () => "keyword 0 99\n"));
 });
 
-test("shares a program and its mode in a Unicode-safe URL fragment", () => {
+test("native policy preserves old Unicode URLs and rejects unsupported versions or modes", async () => {
   const source = 'اطبع_سطر "قَمَر 🌙"\n';
-  const encoded = shareEncode(source, "app");
-  assert.match(encoded, /^[A-Za-z0-9_-]+$/u);
-  assert.deepEqual(shareDecode("#code=" + encoded), { v: 1, source, mode: "app" });
-  assert.equal(shareDecode("#elsewhere"), null);
-  assert.throws(() => shareDecode("#code=<script>"));
-  assert.throws(() => shareEncode("ش".repeat(20000), "app"));
+  const encoded = await shareEncode(source, "app", plan);
+  const legacy = Buffer.from(JSON.stringify({ v:1, source, mode:"app" })).toString("base64url");
+  assert.equal(encoded,legacy);
+  assert.deepEqual(await shareDecode("#code=" + legacy, plan), { v: 1, source, mode: "app" });
+  assert.equal(await shareDecode("#elsewhere", plan), null);
+  await assert.rejects(shareDecode("#code=<script>", plan));
+  await assert.rejects(shareEncode("ش".repeat(20000), "app", plan), /32/u);
+  await assert.rejects(shareEncode("س", "bad", plan));
+  for (const state of [{v:2, source, mode:"app"}, {v:1, source, mode:"bad"},
+    {v:1, source, mode:"app\n0"}, {v:1, source: 11, mode:"app"}]) {
+    await assert.rejects(shareDecode("#code=" + Buffer.from(JSON.stringify(state)).toString("base64url"), plan));
+  }
 });

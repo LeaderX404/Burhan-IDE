@@ -1,7 +1,7 @@
 // Cache only versioned application assets, never editor state or network input.
 const scope = new URL(self.registration.scope);
 const prefix = "burhan-editor-shell:" + scope.href + ":";
-const cacheName = prefix + "v2-f4d75f6f5cfba563"; // generated-bundle-revision
+const cacheName = prefix + "v2-a10c5e8d32ca7b69"; // generated-bundle-revision
 const canonical = new URL("web/Burhan-Editor.html", scope).href;
 const assets = new Map([
   ["Burhan-Editor.html", /^text\/html$/i],
@@ -57,14 +57,19 @@ self.addEventListener("activate", event => {
 
 self.addEventListener("fetch", event => {
   const request = event.request;
-  if (request.method !== "GET" || request.headers.has("Range") || !assets.has(request.url)) return;
+  if (request.method !== "GET" || request.headers.has("Range")) return;
+  // A shared workspace URL has the same static shell. Its fragment stays in
+  // the navigation address, but is never part of a precached asset key.
+  const key = new URL(request.url);
+  key.hash = "";
+  if (!assets.has(key.href)) return;
   event.respondWith((async () => {
     // Private or failed HTTP responses are never cached or disguised as
     // offline. Fall back only if the network itself is unreachable.
     try {
       return await fetch(request);
     } catch (error) {
-      const saved = await caches.match(request.url, { cacheName });
+      const saved = await caches.match(key.href, { cacheName });
       if (saved) return saved;
       throw error;
     }

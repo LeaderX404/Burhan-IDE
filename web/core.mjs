@@ -48,28 +48,35 @@ export async function readFolder(entries, plan) {
   }
   return { files, current: files[result.index].name };
 }
-export function shareEncode(source, mode) {
-  if (new TextEncoder().encode(source).length > maxSourceBytes) {
-    throw new Error("الشيفرة أطول من حد المشاركة (32 كيلوبايت).");
-  }
-  const data = new TextEncoder().encode(JSON.stringify({ v: 1, source, mode }));
+async function sharePolicy(source, mode, version, plan) {
+  if (typeof source !== "string" || !wireLine(mode) || !Number.isSafeInteger(version)) return "invalid";
+  const bytes = new TextEncoder().encode(source).length;
+  const result = await plan(["share-v1", version, mode, bytes].join("\n"));
+  return result.trim();
+}
+
+export async function shareEncode(source, mode, plan) {
+  const v = 1;
+  const allowed = await sharePolicy(source, mode, v, plan);
+  if (allowed === "size") throw new Error("الشيفرة أطول من حد المشاركة (32 كيلوبايت).");
+  if (allowed !== "ok") throw new Error("تعذّر تجهيز رابط المشاركة.");
+  const data = new TextEncoder().encode(JSON.stringify({ v, source, mode }));
   let bytes = "";
   for (const byte of data) bytes += String.fromCharCode(byte);
   return btoa(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/u, "");
 }
 
-export function shareDecode(fragment) {
+export async function shareDecode(fragment, plan) {
   if (!fragment.startsWith("#code=")) return null;
   const code = fragment.slice(6);
+  // Bound encoded input before Base64 decoding and JSON parsing.
   if (code.length > maxSourceBytes * 9 || !/^[A-Za-z0-9_-]+$/u.test(code)) {
     throw new Error("رابط المشاركة غير صالح أو طويل جدًا.");
   }
   const raw = atob(code.replace(/-/g, "+").replace(/_/g, "/"));
   const bytes = Uint8Array.from(raw, char => char.charCodeAt(0));
   const state = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
-  if (state?.v !== 1 || typeof state.source !== "string" ||
-      !["app", "asm"].includes(state.mode) ||
-      new TextEncoder().encode(state.source).length > maxSourceBytes) {
+  if (await sharePolicy(state?.source, state?.mode, state?.v, plan) !== "ok") {
     throw new Error("رابط المشاركة غير صالح أو طويل جدًا.");
   }
   return state;

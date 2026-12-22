@@ -253,10 +253,13 @@ try {
     if (typeof legacy?.source === "string") files = [makeFile(current, legacy.source, typeof legacy.input === "string" ? legacy.input : "", legacy.mode)];
   }
 } catch { /* storage can be disabled */ }
-let shareStatus = "";
-try {
-  const incoming = shareDecode(location.hash);
-  if (incoming) {
+openFile(current, false, false);
+async function openShareLink(fragment) {
+  if (!fragment.startsWith("#code=")) return;
+  const original = { files, current, source: program.value, input: input.value, mode: mode.value };
+  try {
+    const incoming = await shareDecode(fragment, planWorkspace);
+    if (!incoming || location.hash !== fragment || files !== original.files) return;
     let sharedFile = files.find(f => f.name.startsWith("shared") && f.source === incoming.source && f.mode === incoming.mode && !f.input);
     if (!sharedFile) {
       let name = "shared.burhan";
@@ -264,14 +267,24 @@ try {
       while (files.some(f => f.name === name)) name = `shared-${i++}.burhan`;
       if (addFile(name, incoming.source, "", incoming.mode)) sharedFile = files.at(-1);
     }
-    if (sharedFile) current = sharedFile.name;
-    shareStatus = sharedFile ? "فُتح رابط الشيفرة دون تشغيله تلقائيًا." : "لا توجد مساحة لفتح رابط الشيفرة.";
+    if (!sharedFile) {
+      status.textContent = "لا توجد مساحة لفتح رابط الشيفرة.";
+      return;
+    }
+    if (current === original.current && program.value === original.source &&
+        input.value === original.input && mode.value === original.mode) {
+      openFile(sharedFile.name);
+      status.textContent = "فُتح رابط الشيفرة دون تشغيله تلقائيًا.";
+    } else {
+      // The browser may fetch the core while someone is already typing.
+      renderFiles();
+      storeWorkspace();
+      status.textContent = "أُضيف ملف المشاركة دون استبدال الملف المفتوح.";
+    }
+  } catch {
+    if (location.hash === fragment) status.textContent = "لم يُفتح رابط المشاركة لأنه غير صالح.";
   }
-} catch {
-  shareStatus = "لم يُفتح رابط المشاركة لأنه غير صالح.";
 }
-openFile(current, false, Boolean(shareStatus));
-if (shareStatus) status.textContent = shareStatus;
 program.addEventListener("scroll", syncScroll);
 for (const type of ["select", "keyup", "click"]) program.addEventListener(type, updatePosition);
 program.addEventListener("input", () => { render(); save(); });
@@ -316,6 +329,7 @@ async function planWorkspace(request) {
   workspaceCore ??= loadWorkspaceCore().catch(error => { workspaceCore = undefined; throw error; });
   return runModule(await workspaceCore, request);
 }
+void openShareLink(location.hash);
 let renameRequest = 0;
 get("rename-file").addEventListener("submit", async event => {
   event.preventDefault();
@@ -434,7 +448,7 @@ examples.addEventListener("change", async () => {
 get("share").addEventListener("click", async () => {
   try {
     const link = new URL(location.href);
-    link.hash = "code=" + shareEncode(program.value, mode.value);
+    link.hash = "code=" + await shareEncode(program.value, mode.value, planWorkspace);
     const field = get("share-link");
     field.value = link.href;
     get("shared").hidden = false;

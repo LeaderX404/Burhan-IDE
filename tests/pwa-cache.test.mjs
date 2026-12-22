@@ -30,10 +30,12 @@ function worker({missing, brokenBody, redirected} = {}) {
         cacheData.set(name, bucket);
         return { async put(url, response) { bucket.set(url, response); } };
       },
+      async match(url, { cacheName }) { return cacheData.get(cacheName)?.get(url)?.clone(); },
       async keys() { return [...cacheData.keys()]; },
       async delete(name) { cacheData.delete(name); },
     },
     async fetch(url, options) {
+      if (typeof url !== "string") throw new Error("test network offline");
       assert.equal(pendingBody, undefined, "do not begin another fetch before consuming the previous body");
       assert.equal(options.credentials, "omit");
       assert.equal(options.redirect, "error");
@@ -62,7 +64,12 @@ function worker({missing, brokenBody, redirected} = {}) {
     assert.ok(task);
     return task;
   }
-  return { reads, cacheData, event, state: () => [skipped,claimed] };
+  function navigate(url, headers = new Headers()) {
+    let task;
+    listeners.get("fetch")({request:{method:"GET",url,headers},respondWith(value){task=value;}});
+    return task;
+  }
+  return { reads, cacheData, event, navigate, state: () => [skipped,claimed] };
 }
 
 test("hydrates assets one at a time before writing and replaces old cache only on activation", async () => {
@@ -94,4 +101,15 @@ test("root-only deployments may omit the secondary bundled page", async () => {
   const bucket = [...w.cacheData.values()].at(-1);
   assert.ok(bucket.has(scope+root));
   assert.ok(!bucket.has(scope+optional));
+});
+
+test("offline share fragments use only the published shell cache key", async () => {
+  const w = worker();
+  await w.event("install");
+  await w.event("activate");
+  const priorReads = w.reads.length;
+  assert.equal(await (await w.navigate(scope + root + "#code=private-client-fragment")).text(), root);
+  assert.equal(w.navigate(scope + root + "?other=1#code=client-fragment"), undefined);
+  assert.equal(w.navigate(scope + root + "#code=client-fragment", new Headers({range:"bytes=0-8"})), undefined);
+  assert.equal(w.reads.length, priorReads);
 });
