@@ -9,10 +9,10 @@ const pieces = await Promise.all(["highlight", "suite-report", "file-names", "di
   readFile(local("../src/" + name + ".burhan"), "utf8")));
 const seed = await readFile(local("./sovereign/seed1.wasm"));
 
-async function compileApplication(source, name) {
+async function compileApplication(source, name, dependencies = []) {
   const compiled = await runBrowser(seed, {
     args: ["entry.burhan", "-o", name],
-    files: new Map([["entry.burhan", source]]),
+    files: new Map([["entry.burhan", source], ...dependencies]),
   });
   const output = compiled.files.get(name);
   if (compiled.status !== 0 || !output?.length) throw new Error(compiled.stderr || name + " build failed");
@@ -38,3 +38,8 @@ const linked = await linkProgram(dialogue, name => readFile(local("../stdlib/" +
 const notebook = await compileApplication(linked.source, "ide-notebook.wasm");
 await emit(core);
 await emit(notebook);
+
+// Use the same pinned sovereign seed for the pure Nasaq core, not the Linux CLI.
+const nasaqSource = await readFile(local("../src/vendor/nasaq/nasaq.burhan"), "utf8");
+const nasaqFlow = await readFile(local("../src/vendor/nasaq/flow.burhan"), "utf8");
+await emit(await compileApplication(nasaqSource, "ide-nasaq.wasm", [["flow.burhan", nasaqFlow]]));

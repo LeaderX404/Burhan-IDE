@@ -26,6 +26,7 @@ const mirrors = [
   ["compiler.wasm", "compiler.wasm"],
   ["ide-core.wasm", "wasm/ide-core.wasm"],
   ["ide-notebook.wasm", "wasm/ide-notebook.wasm"],
+  ["ide-nasaq.wasm", "wasm/ide-nasaq.wasm"],
   ["sovereign-seed.wasm", "wasm/sovereign/seed1.wasm"],
   ["sovereign-browser.mjs", "wasm/sovereign/browser.mjs"],
   ...["runtime.mjs", "transport.mjs", "linker.mjs"].map(name => [name, "wasm/" + name]),
@@ -60,6 +61,7 @@ const load = names => Promise.all(names.map(async name => [name, await text(name
 const data = Object.fromEntries((await load(libraries)).map(([name, value]) => [name + ".burhan", value]));
 const embeddedExamples = Object.fromEntries(await load(examples));
 const wasm = (await readFile(url("compiler.wasm"))).toString("base64");
+const nasaqWasm = (await readFile(url("ide-nasaq.wasm"))).toString("base64");
 const notebookWasm = (await readFile(url("ide-notebook.wasm"))).toString("base64");
 const ideCoreWasm = (await readFile(url("ide-core.wasm"))).toString("base64");
 const sovereignWasm = (await readFile(url("sovereign-seed.wasm"))).toString("base64");
@@ -108,6 +110,9 @@ runner = await replaceBlock(runner, '    const coreResponse = await fetch(new UR
 runner = await replaceBlock(runner, '    const dialogResponse = await fetch(new URL("./ide-notebook.wasm", import.meta.url));',
   "    dialogModule = await WebAssembly.compile(await dialogResponse.arrayBuffer());",
   "    dialogModule = await WebAssembly.compile(Uint8Array.from(atob(" + json(notebookWasm) + "), x => x.charCodeAt(0)));");
+runner = await replaceBlock(runner, '    const nasaqResponse = await fetch(new URL("./ide-nasaq.wasm", import.meta.url));',
+  "    nasaqModule = await WebAssembly.compile(await nasaqResponse.arrayBuffer());",
+  "    nasaqModule = await WebAssembly.compile(Uint8Array.from(atob(" + json(nasaqWasm) + "), x => x.charCodeAt(0)));");
 if (/\b(?:import\.meta|(?:import|fetch)\s*\()/u.test(runner)) throw new Error("Offline worker pulled in an external loader.");
 
 let ide = await text("ide.mjs");
@@ -138,9 +143,13 @@ if (/\b(?:import\.meta|fetch\s*\(|serviceWorker)/u.test(ide) || /^\s*import /m.t
 }
 
 let html = await text("index.html");
-const notice = await readFile(fromRoot("licenses/Marsum-MIT.txt"), "utf8");
-if (notice.includes("--")) throw new Error("Invalid HTML license comment");
-html = await replace(html, "<!doctype html>", "<!doctype html>\n<!-- مَرسوم (Marsum)\n" + notice + "-->");
+const notices = [["مَرسوم (Marsum)", "licenses/Marsum-MIT.txt"], ["نَسَق (Nasaq)", "licenses/Nasaq-MIT.txt"]];
+const licenseComments = await Promise.all(notices.map(async ([name, path]) => {
+  const notice = await readFile(fromRoot(path), "utf8");
+  if (notice.includes("--")) throw new Error("Invalid HTML license comment: " + path);
+  return "<!-- " + name + "\n" + notice + "-->";
+}));
+html = await replace(html, "<!doctype html>", "<!doctype html>\n" + licenseComments.join("\n"));
 html = await replace(html, '  <link rel="stylesheet" href="./ide.css">', "  <style>\n" + slashClose(await text("ide.css"), "style") + "  </style>");
 html = await replace(html, '  <script type="module" src="./ide.mjs"></script>',
   '  <script>\n(() => {\n"use strict";\n' + slashClose(ide, "script") + "\n})();\n  </script>");

@@ -112,6 +112,7 @@ function scheduleTokens() {
   }
 }
 function render() {
+  invalidateNasaq();
   const source = program.value;
   const version = ++highlightVersion;
   get("highlight").hidden = true;
@@ -530,6 +531,98 @@ get("share").addEventListener("click", async () => {
   } catch (error) {
     status.textContent = error.message;
   }
+});
+
+// Nasaq runs in its own worker and never invokes the program's compiler.
+let nasaqJob;
+let nasaqPreview;
+const nasaqStatus = get("nasaq-status");
+const nasaqResult = get("nasaq-result");
+const nasaqApply = get("nasaq-apply");
+const nasaqCancel = get("nasaq-cancel");
+function finishNasaq(job) {
+  if (nasaqJob !== job) return false;
+  clearTimeout(job.timer);
+  job.worker.terminate();
+  nasaqJob = undefined;
+  nasaqCancel.hidden = true;
+  return true;
+}
+function invalidateNasaq(message = "") {
+  if (!nasaqJob && !nasaqPreview && !nasaqStatus.textContent) return;
+  if (nasaqJob) finishNasaq(nasaqJob);
+  nasaqPreview = undefined;
+  nasaqApply.hidden = true;
+  nasaqResult.hidden = true;
+  nasaqResult.textContent = "";
+  nasaqStatus.textContent = message;
+}
+function sameNasaqDraft(snapshot) {
+  return snapshot.version === highlightVersion && snapshot.name === current &&
+    snapshot.source === program.value;
+}
+function runNasaq(action) {
+  invalidateNasaq();
+  const snapshot = { source: program.value, name: current, version: highlightVersion };
+  if (new TextEncoder().encode(snapshot.source).length > maxSourceBytes) {
+    nasaqStatus.textContent = "يدعم نَسَق ملف برهان حتى ٣٢ كيلوبايت.";
+    return;
+  }
+  try {
+    const job = nasaqJob = { worker: makeWorker() };
+    const fail = text => {
+      if (finishNasaq(job) && sameNasaqDraft(snapshot)) nasaqStatus.textContent = text;
+    };
+    job.worker.onerror = event => {
+      event.preventDefault();
+      fail("تعذّر تشغيل نَسَق.");
+    };
+    job.worker.onmessage = ({ data }) => {
+      if (!finishNasaq(job) || !sameNasaqDraft(snapshot)) return;
+      if (data.kind !== "nasaq" || typeof data.text !== "string") {
+        nasaqStatus.textContent = data.text || "تعذّر تشغيل نَسَق.";
+        return;
+      }
+      if (action === "l") {
+        nasaqResult.textContent = data.text;
+        nasaqResult.hidden = !data.text;
+        nasaqStatus.textContent = data.text ? "ملاحظات التدقيق دون تعديل الملف." : "لا توجد ملاحظات تدقيق.";
+      } else if (data.text === snapshot.source) {
+        nasaqStatus.textContent = "لا يحتاج الملف إلى تنسيق.";
+      } else {
+        nasaqPreview = { ...snapshot, formatted: data.text };
+        nasaqResult.textContent = data.text;
+        nasaqResult.hidden = false;
+        nasaqApply.hidden = false;
+        nasaqStatus.textContent = "معاينة فقط. لم يتغيّر الملف.";
+      }
+    };
+    // The pinned core can need tens of seconds near the 32 KiB limit.
+    job.timer = setTimeout(() => fail("استغرق نَسَق وقتًا طويلًا."), 60000);
+    nasaqCancel.hidden = false;
+    nasaqStatus.textContent = "جارٍ تشغيل نَسَق…";
+    job.worker.postMessage({ type: "nasaq", action, source: snapshot.source });
+  } catch {
+    invalidateNasaq("تعذّر تشغيل نَسَق.");
+    nasaqStatus.textContent = "تعذّر تشغيل نَسَق.";
+  }
+}
+get("nasaq-preview").addEventListener("click", () => runNasaq("f"));
+get("nasaq-lint").addEventListener("click", () => runNasaq("l"));
+nasaqCancel.addEventListener("click", () => invalidateNasaq("أُلغي طلب نَسَق."));
+nasaqApply.addEventListener("click", () => {
+  const snapshot = nasaqPreview;
+  if (!snapshot || !sameNasaqDraft(snapshot)) {
+    invalidateNasaq("تغيّرت المسودة. عاين التنسيق مجددًا.");
+    return;
+  }
+  const { selectionStart, selectionEnd, selectionDirection } = program;
+  program.value = snapshot.formatted;
+  program.setSelectionRange(selectionStart, selectionEnd, selectionDirection);
+  render();
+  save();
+  nasaqStatus.textContent = "طُبّق التنسيق على الملف المفتوح.";
+  program.focus();
 });
 
 const compilerURL = new URL("./compiler.wasm", import.meta.url).href;

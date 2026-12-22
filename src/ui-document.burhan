@@ -260,6 +260,15 @@
                                         ["text"، "\n            "]
                                     ]]،
                                     ["text"، "\n            "]،
+                                    ["element"، "section"، [["aria-label"، "نَسَق"]]، [
+                                        ["element"، "button"، [["id"، "nasaq-preview"]، ["type"، "button"]]، [["text"، "عاين تنسيق نَسَق"]]]،
+                                        ["element"، "button"، [["id"، "nasaq-lint"]، ["type"، "button"]]، [["text"، "دقّق بنَسَق"]]]،
+                                        ["element"، "button"، [["id"، "nasaq-cancel"]، ["type"، "button"]، ["hidden"]]، [["text"، "ألغِ طلب نَسَق"]]]،
+                                        ["element"، "button"، [["id"، "nasaq-apply"]، ["type"، "button"]، ["hidden"]]، [["text"، "طبّق التنسيق"]]]،
+                                        ["element"، "p"، [["id"، "nasaq-status"]، ["role"، "status"]]، []]،
+                                        ["element"، "pre"، [["id"، "nasaq-result"]، ["class"، "output"]، ["dir"، "auto"]، ["tabindex"، "0"]، ["hidden"]]، []]
+                                    ]]،
+                                    ["text"، "\n            "]،
                                     ["element"، "button"، [["id"، "share"]، ["type"، "button"]]، [
                                         ["text"، "رابط مشاركة"]
                                     ]]،

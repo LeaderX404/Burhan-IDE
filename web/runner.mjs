@@ -53,6 +53,16 @@ async function getNotebook() {
   return dialogModule;
 }
 
+let nasaqModule;
+async function getNasaq() {
+  if (!nasaqModule) {
+    const nasaqResponse = await fetch(new URL("./ide-nasaq.wasm", import.meta.url));
+    if (!nasaqResponse.ok) throw new Error("تعذّر تحميل نواة نَسَق.");
+    nasaqModule = await WebAssembly.compile(await nasaqResponse.arrayBuffer());
+  }
+  return nasaqModule;
+}
+
 const planLink = input => runEditorCore(ideCore, input);
 async function answerRun(data, response) {
   if (!data.test) { self.postMessage(response); return; }
@@ -95,6 +105,13 @@ self.onmessage = async ({ data }) => {
       }
       const planned = await runEditorCore(ideCore, ["tests-v1", ...data.names].join("\n"));
       self.postMessage({ kind: "test-plan", names: planned.replace(/\n$/u, "").split("\n").filter(Boolean) });
+    } else if (data.type === "nasaq") {
+      if (!["f", "l"].includes(data.action) || typeof data.source !== "string" ||
+          new TextEncoder().encode(data.source).length > 32768) {
+        throw new Error("يدعم نَسَق ملف برهان حتى ٣٢ كيلوبايت.");
+      }
+      const text = await runEditorCore(await getNasaq(), data.action + "\n" + data.source);
+      self.postMessage({ kind: "nasaq", text });
     } else if (data.type === "dialog") {
       if (!["command", "reply", "reset"].includes(data.action) ||
           typeof data.state !== "string" || /[\r\n]/u.test(data.state) || data.state.length > 65536 ||

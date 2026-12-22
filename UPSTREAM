@@ -14,3 +14,8 @@ https://github.com/LeaderX404/Marsum
 # Sovereign compiler and its matching browser host, both from the same Burhan main.
 wasm/sovereign/seed1.wasm 87c4b1b5022e9fe05cb87c428b909460a31590f0
 wasm/sovereign/browser.mjs c2b668cecf2b334c46b3527b169fae5468672751
+
+# Nasaq: unmodified formatting and lint core from 75be877e48dc9be8076262fdead1b2836f1e246e (MIT, see licenses/Nasaq-MIT.txt).
+https://github.com/LeaderX404/nasaq
+src/nasaq.burhan 871e4a6066282f41e4b3eda4f19d3ae35c68e8c0
+src/flow.burhan 5629e03accb368ca380ba619215394be57c9a245
