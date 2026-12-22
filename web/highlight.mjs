@@ -90,6 +90,44 @@ async function colorBatch(lines, plan) {
   return tokens;
 }
 
+// A lexical, same-file fallback, not project-wide name resolution.
+export async function localDefinition(source, start, end, plan) {
+  if (typeof source !== "string" || !Number.isSafeInteger(start) || !Number.isSafeInteger(end) ||
+      start < 0 || end < start || end > source.length || new TextEncoder().encode(source).length > 32768)
+    return { state: "unavailable" };
+  const begin = start ? source.lastIndexOf("\n", start - 1) + 1 : 0;
+  const split = source.indexOf("\n", start);
+  const line = source.slice(begin, split < 0 ? source.length : split);
+  if (line.length > 2048 || end > begin + line.length) return { state: "unavailable" };
+  if (/^[ \t]*دالة[ \t]/u.test(line)) return { state: "not-call" };
+  const [tokens] = await colorBatch([{line, chars: Array.from(line)}], plan);
+  let offset = 0, name;
+  for (const [kind, text] of tokens) {
+    if (!kind && start >= begin + offset && end <= begin + offset + text.length) {
+      for (const match of text.matchAll(/[\p{L}\p{M}_][\p{L}\p{M}\p{N}_]*/gu)) {
+        const lo = offset + match.index;
+        const hi = lo + match[0].length;
+        if (start < begin + lo || end > begin + hi) continue;
+        const before = line.slice(0,lo);
+        if (/[\p{L}\p{M}\p{N}_]$/u.test(before) || /[.]\s*$/u.test(before) ||
+            !/^[ \t]*\(/u.test(line.slice(hi))) continue;
+        name = match[0];
+        break;
+      }
+    }
+    if (name) break;
+    offset += text.length;
+  }
+  if (!name) return { state: "not-call" };
+  if (source.split("\n").some(row => row.length > 2048 && /^[ \t]*دالة[ \t]/u.test(row)))
+    return { state: "unavailable" };
+  const index = await outlineDocument(source, plan, true);
+  if (index.limited || index.truncated) return { state: "unavailable" };
+  const matches = index.definitions.filter(item => item.name === name);
+  return matches.length === 1 ? { state: "found", target: matches[0] } :
+    { state: matches.length ? "ambiguous" : "missing" };
+}
+
 export async function highlightDocument(source, plan, cache = new Map()) {
   if (typeof source !== "string" || source.length > 256 * 1024) return [];
   const lines = source.split("\n");

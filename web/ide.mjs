@@ -14,6 +14,7 @@ const output = get("output");
 const run = get("run");
 const cancel = get("cancel");
 const status = get("editor-status");
+let localDefinitionJob;
 const engine = get("engine-status");
 const offline = get("offline");
 const legacyKey = "burhan-ide:workspace:1";
@@ -221,7 +222,8 @@ function openPalette(mode, query) {
   const prefixes = {files:"",commands:">",lines:":",symbols:"@"};
   const labels = {files:"اكتب اسم ملف",commands:"اكتب اسم أمر",lines:"رقم السطر:العمود",symbols:"اكتب اسم دالة"};
   const file = files.find(f=>f.name===current);
-  paletteTarget = file ? { workspace:files,file,name:current,source:program.value } : null;
+  paletteTarget = file ? { workspace:files,file,name:current,source:program.value,
+    start:program.selectionStart,end:program.selectionEnd } : null;
   paletteDefinitions = undefined;
   paletteNote = "";
   paletteQuery.value = query ?? prefixes[mode];
@@ -248,6 +250,12 @@ function choosePalette(index) {
     program.setSelectionRange(target.offset ?? target.start,target.offset ?? target.end);
     syncScroll();
     updatePosition();
+    return;
+  }
+  if (item.id === "local-definition") {
+    const origin = activePaletteTarget() ? paletteTarget : null;
+    palette.close();
+    if (origin) jumpToLocalDefinition(origin.start,origin.end);
     return;
   }
   palette.close();
@@ -473,6 +481,7 @@ function render() {
   refreshProjectSearch();
   invalidateNasaq();
   invalidateOutline();
+  stopLocalDefinition();
   const source = program.value;
   const version = ++highlightVersion;
   get("highlight").hidden = true;
@@ -1481,7 +1490,74 @@ run.addEventListener("click", () => runProgram());
 get("check").addEventListener("click", () => runProgram(true));
 get("test-project").addEventListener("click", runProjectTests);
 cancel.addEventListener("click", () => stop(suite ? "أُوقف تشغيل الاختبارات." : "أُوقف التشغيل.", false));
+const definitionPending = "جارٍ البحث عن التعريف في الملف…";
+function stopLocalDefinition() {
+  if (!localDefinitionJob) return;
+  clearTimeout(localDefinitionJob.timer);
+  localDefinitionJob.worker.terminate();
+  localDefinitionJob = undefined;
+  if (status.textContent === definitionPending) status.textContent = "";
+}
+function jumpToLocalDefinition(start = program.selectionStart, end = program.selectionEnd) {
+  stopLocalDefinition();
+  const file = files.find(candidate => candidate.name === current);
+  if (!file) return;
+  const workspace = files, source = program.value;
+  if (mobile.matches) { showExplorer(false); showNotebook(false); showSearch(false); }
+  program.focus();
+  program.setSelectionRange(start,end);
+  status.textContent = definitionPending;
+  try {
+    const worker = makeWorker();
+    const job = localDefinitionJob = {worker};
+    const active = () => files === workspace && files.includes(file) && current === file.name &&
+      source === program.value && start === program.selectionStart && end === program.selectionEnd &&
+      document.activeElement === program && !document.querySelector("dialog[open]");
+    const finish = (message, target) => {
+      if (localDefinitionJob !== job) return;
+      stopLocalDefinition();
+      if (!active()) return;
+      status.textContent = message;
+      if (target) {
+        selectSourceLine(target.line);
+        program.setSelectionRange(target.start,target.end);
+        syncScroll();
+        updatePosition();
+      }
+    };
+    worker.onerror = event => { event.preventDefault(); finish("تعذّر فهرسة تعريفات الملف."); };
+    worker.onmessage = ({data}) => {
+      const target = data.target;
+      if (data.kind === "local-definition" && data.state === "found" && target &&
+          Number.isSafeInteger(target.line) && target.line >= 1 && target.line <= source.split("\n").length &&
+          Number.isSafeInteger(target.start) && Number.isSafeInteger(target.end) &&
+          target.start >= 0 && target.end > target.start && target.end <= source.length &&
+          source.slice(target.start,target.end) === target.name)
+        return finish("التعريف المحلي: " + target.name, target);
+      const messages = {
+        "not-call": "ضع المؤشر على اسم دالة في استدعاء.",
+        "ambiguous": "أكثر من تعريف مطابق في الملف؛ لم يتم الانتقال.",
+        "missing": "لا يوجد تعريف مطابق في الملف الحالي.",
+        "unavailable": "لا يمكن فهرسة هذا الموضع أو الملف كاملًا."
+      };
+      finish((data.kind === "local-definition" && Object.hasOwn(messages,data.state) ? messages[data.state] : "") ||
+        "تعذّر فهرسة تعريفات الملف.");
+    };
+    job.timer = setTimeout(() => finish("استغرق البحث عن التعريف وقتًا طويلًا."),5000);
+    postWithWorkspaceCore(worker,{type:"local-definition",source,start,end});
+  } catch {
+    stopLocalDefinition();
+    status.textContent = "تعذّر فهرسة تعريفات الملف.";
+  }
+}
+get("local-definition").addEventListener("click", () => jumpToLocalDefinition());
 program.addEventListener("keydown", event => {
+  if (event.key === "F12" && !event.isComposing && !event.repeat && !event.shiftKey &&
+      !event.altKey && !event.ctrlKey && !event.metaKey && !document.querySelector("dialog[open]")) {
+    event.preventDefault();
+    jumpToLocalDefinition();
+    return;
+  }
   if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
     event.preventDefault();
     if (!run.disabled) run.click();

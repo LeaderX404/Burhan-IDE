@@ -95,6 +95,7 @@
         ["check"، "تحقّق من الملف دون تشغيل"، "ترجمة Check Diagnostics LSP"]،
         ["test-project"، "اختبر المشروع"، "اختبارات Test"]،
         ["outline-open"، "افتح فهرس دوال الملف"، "رموز Outline"]،
+        ["local-definition"، "انتقل إلى تعريف في الملف الحالي"، "F12 Definition تعريف دالة"]،
         ["palette-lines"، "انتقل إلى السطر والعمود"، "Go to Line Ctrl G"]،
         ["palette-symbols"، "انتقل إلى دالة في الملف"، "Go to Symbol Ctrl Shift O"]،
         ["open-folder"، "افتح مجلد مشروع"، "ملفات Open Folder"]،
@@ -210,6 +211,7 @@
                             ["text"، "\n        "]،
                             ["element"، "div"، [["id"، "files"]، ["class"، "file-list"]]، []]،
                             ["element"، "button"، [["id"، "outline-open"]، ["type"، "button"]]، [["text"، "فهرس دوال الملف"]]]،
+                            ["element"، "button"، [["id"، "local-definition"]، ["type"، "button"]، ["aria-keyshortcuts"، "F12"]]، [["text"، "انتقل إلى تعريف الدالة"]]]،
                             ["element"، "p"، [["id"، "outline-status"]، ["aria-live"، "polite"]]، []]،
                             ["element"، "nav"، [["id"، "outline-list"]، ["class"، "file-list"]، ["aria-label"، "تعريفات الدوال"]]، []]،
                             ["text"، "\n        "]،

@@ -9,7 +9,7 @@ import { runModule } from "../wasm/runtime.mjs";
 import { runEditorCore } from "../wasm/sovereign/browser.mjs";
 import { spliceBundle } from "../wasm/bundle-core.mjs";
 
-import { outlineDocument } from "../web/highlight.mjs";
+import { outlineDocument, localDefinition } from "../web/highlight.mjs";
 import { resolveLineInput } from "../web/navigation.mjs";
 import { searchDocuments } from "../web/search.mjs";
 
@@ -20,6 +20,32 @@ const compile = async linked => packTransport(await runModule(compiler, linked.s
 const core = await WebAssembly.compile(await readFile(new URL("../wasm/ide-core.wasm", import.meta.url)));
 const planWorkspace = input => runEditorCore(core, input);
 const linkProgram = (source, loader, files, entry) => link(source, loader, files, entry, input => runEditorCore(core, input));
+
+test("local call navigation selects a unique native definition and ignores strings and comments", async () => {
+  const name = "دالّة٢";
+  const def = "دالة " + name + "()\n أرجع ٤٢\nنهاية\n";
+  const prefix = '# قمر 🌙\r\n' + def;
+  const check = async (suffix, state, duplicate = "") => {
+    const source = prefix + duplicate + suffix;
+    const start = source.lastIndexOf(name);
+    const result = await localDefinition(source,start,start+name.length,planWorkspace);
+    assert.equal(result.state,state,suffix);
+    if (state === "found") {
+      assert.equal(result.target.start,prefix.indexOf(name));
+      assert.equal(source.slice(result.target.start,result.target.end),name);
+    }
+  };
+  await check("اطبع_سطر " + name + " ()","found");
+  await check("اطبع_سطر \"" + name + "()\"","not-call");
+  await check("# " + name + "()","not-call");
+  await check("مثال." + name + "()","not-call");
+  await check("اطبع_سطر 5" + name + "()","not-call");
+  await check("دالة " + name + "()","not-call");
+  await check(name + "()","ambiguous",def);
+  const missing = "مستوردة()";
+  assert.deepEqual(await localDefinition(missing,0,0,planWorkspace),{state:"missing"});
+  assert.deepEqual(await localDefinition(" ".repeat(32769),0,0,planWorkspace),{state:"unavailable"});
+});
 
 test("each editor exposes accessible previous and next problem controls with shortcuts", async () => {
   for (const path of ["web/index.html", "web/Burhan-Editor.html", "Burhan-Editor.html", "index.html"]) {
