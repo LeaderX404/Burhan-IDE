@@ -81,6 +81,31 @@ test("project data is versioned, bounded, and excludes inputs", async () => {
   ]) await assert.rejects(readProject(JSON.stringify(invalid), planWorkspace));
 });
 
+test("four shipped programs keep exact output across the two Burhan engines", { timeout: 60000 }, async () => {
+  const { runBrowser } = await import("../wasm/sovereign/browser.mjs");
+  const sovereign = await readFile(new URL("../wasm/sovereign/seed1.wasm", import.meta.url));
+  const cases = [
+    ["qiyas", "كل إنسان فان\nسقراط إنسان"],
+    ["arud", "أَلَا أَيُّهَا اللَّيْلُ الطَّوِيلُ أَلَا انْجَلِي | بِصُبْحٍ وَمَا الْإِصْبَاحُ مِنْكَ بِأَمْثَلِ"],
+    ["muadalat", "2س + 3 = 7"],
+    ["marsum-demo", ""],
+  ];
+  for (const [id, input] of cases) {
+    const linked = await linkProgram(await read("examples/" + id + ".burhan"), load, new Map(), id + ".burhan");
+    const baseline = await runModule(await compile(linked), input);
+    const built = await runBrowser(sovereign, {
+      args: ["entry.burhan", "-o", "program.wasm"],
+      files: new Map([["entry.burhan", linked.source]]),
+    });
+    assert.equal(built.status, 0, id + ": " + built.stderr);
+    const program = built.files.get("program.wasm");
+    assert.ok(program?.length, id + ": no program returned");
+    const candidate = await runBrowser(program, { input });
+    assert.equal(candidate.status, 0, id + ": " + candidate.stderr);
+    assert.equal(candidate.stdout, baseline, id);
+  }
+});
+
 test("pinned sovereign compiler and matching adapter compile and run a project", { timeout: 60000 }, async () => {
   const { runBrowser } = await import("../wasm/sovereign/browser.mjs");
   const seed = await readFile(new URL("../wasm/sovereign/seed1.wasm", import.meta.url));
