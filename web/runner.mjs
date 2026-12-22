@@ -1,6 +1,6 @@
 import { linkProgram, sourceError, sourceDiagnostic } from "./linker.mjs";
 import { runBrowser, runEditorCore } from "./sovereign-browser.mjs";
-import { highlightDocument } from "./highlight.mjs";
+import { highlightDocument, outlineDocument } from "./highlight.mjs";
 
 let stablePromise;
 async function loadStable() {
@@ -117,6 +117,12 @@ self.onmessage = async ({ data }) => {
   let sourceSpans = [];
   let compiling = false;
   try {
+    if (data.type === "outline") {
+      const result = await outlineDocument(data.source,
+        async request => runEditorCore(await getIdeCore(data.core), request));
+      self.postMessage({ kind: "outline", ...result });
+      return;
+    }
     if (data.type === "highlight") {
       const pieces = await highlightDocument(data.source,
         async request => runEditorCore(await getIdeCore(data.core), request), highlightCache);

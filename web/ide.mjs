@@ -127,6 +127,7 @@ function scheduleTokens() {
 function render() {
   refreshDiagnosticJump();
   invalidateNasaq();
+  invalidateOutline();
   const source = program.value;
   const version = ++highlightVersion;
   get("highlight").hidden = true;
@@ -784,12 +785,15 @@ function jumpToDiagnostic(target) {
   refreshDiagnosticJump();
   if (!diagnosticFile(target)) return;
   openFile(target.name, true);
+  selectSourceLine(target.line);
+}
+function selectSourceLine(line) {
   let start = 0;
-  for (let i = 1; i < target.line; i++) start = program.value.indexOf("\n", start) + 1;
+  for (let i = 1; i < line; i++) start = program.value.indexOf("\n", start) + 1;
   const next = program.value.indexOf("\n", start);
   program.setSelectionRange(start, next < 0 ? program.value.length : next);
   const rowHeight = Number.parseFloat(getComputedStyle(program).lineHeight);
-  if (Number.isFinite(rowHeight)) program.scrollTop = Math.max(0, (target.line - 2) * rowHeight);
+  if (Number.isFinite(rowHeight)) program.scrollTop = Math.max(0, (line - 2) * rowHeight);
   syncScroll();
   updatePosition();
 }
@@ -1020,6 +1024,71 @@ program.addEventListener("keydown", event => {
   if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
     event.preventDefault();
     if (!run.disabled) run.click();
+  }
+});
+
+const outlineButton = get("outline-open");
+const outlineStatus = get("outline-status");
+const outlineList = get("outline-list");
+let outlineJob;
+function invalidateOutline() {
+  if (outlineJob) {
+    clearTimeout(outlineJob.timer);
+    outlineJob.worker.terminate();
+    outlineJob = undefined;
+  }
+  outlineList.replaceChildren();
+  outlineStatus.textContent = "";
+  outlineButton.disabled = false;
+}
+outlineButton.addEventListener("click", () => {
+  invalidateOutline();
+  const file = files.find(file => file.name === current);
+  if (!file) return;
+  const target = { workspace: files, file, name: current, source: program.value };
+  if (new TextEncoder().encode(target.source).length > maxSourceBytes) {
+    outlineStatus.textContent = "الفهرس متاح لملف حتى 32 كيلوبايت.";
+    return;
+  }
+  let job;
+  function finish(message) {
+    if (outlineJob !== job) return false;
+    invalidateOutline();
+    outlineStatus.textContent = message;
+    return true;
+  }
+  try {
+    const worker = makeWorker();
+    job = outlineJob = { worker };
+    outlineButton.disabled = true;
+    outlineStatus.textContent = "جارٍ فهرسة الدوال…";
+    worker.onerror = event => {
+      event.preventDefault();
+      finish("تعذّر فتح الفهرس.");
+    };
+    worker.onmessage = ({ data }) => {
+      if (outlineJob !== job || !diagnosticFile(target) || current !== target.name) return;
+      if (data.kind !== "outline" || !Array.isArray(data.definitions))
+        return finish("تعذّر فتح الفهرس.");
+      if (!finish(data.definitions.length ? (data.truncated ? "أول 100 تعريف." : "") :
+          "لا توجد تعريفات دوال في الملف.")) return;
+      for (const { name, line } of data.definitions) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = name + "، السطر " + line;
+        button.addEventListener("click", () => {
+          if (current !== target.name || !diagnosticFile(target)) return;
+          if (mobile.matches) showExplorer(false);
+          program.focus();
+          selectSourceLine(line);
+        });
+        outlineList.append(button);
+      }
+    };
+    job.timer = setTimeout(() => finish("تأخّر فتح الفهرس."), 5000);
+    postWithWorkspaceCore(worker, { type: "outline", source: target.source });
+  } catch {
+    finish("تعذّر فتح الفهرس.");
   }
 });
 

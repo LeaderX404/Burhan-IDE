@@ -9,6 +9,8 @@ import { runModule } from "../wasm/runtime.mjs";
 import { runEditorCore } from "../wasm/sovereign/browser.mjs";
 import { spliceBundle } from "../wasm/bundle-core.mjs";
 
+import { outlineDocument } from "../web/highlight.mjs";
+
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 const load = name => read("web/" + name);
 const compiler = await WebAssembly.compile(await readFile(new URL("../compiler.wasm", import.meta.url)));
@@ -351,4 +353,20 @@ test("native WASM preview preserves header, hex columns, and the 256-byte cap", 
   assert.equal(rows.at(-1), "f0 f1 f2 f3 f4 f5 f6 f7 f8 f9 fa fb fc fd fe ff");
   assert.equal(await render("legacy", 4, [0, 97, 115, 109]), "WebAssembly · 4 بايت · burhan.svc\n00 61 73 6d");
   assert.equal(await render("legacy", 2, [0]), "");
+});
+
+test("native outline returns ordered definitions and ignores comments and string literals", async () => {
+  const document = ['# دالة تعليق()', 'اطبع "دالة نص() 😀"', '\tدالة ضاعف٢(س: صحيح): صحيح',
+    'دالة ٢غير_صالح()', 'دالة بلا_قوس', 'دالة 𐐀_عدد ()', 'دالة ضاعف٢()'].join("\n");
+  assert.deepEqual(await outlineDocument(document, planWorkspace), {
+    limited: false, truncated: false,
+    definitions: [{ line: 3, name: "ضاعف٢" }, { line: 6, name: "𐐀_عدد" }, { line: 7, name: "ضاعف٢" }],
+  });
+  const many = await outlineDocument(Array.from({length: 110}, (_, i) => "دالة اسم" + i + "()").join("\n"), planWorkspace);
+  assert.equal(many.definitions.length,100);
+  assert.equal(many.truncated,true);
+  assert.deepEqual(many.definitions.at(-1), {line:100,name:"اسم99"});
+  assert.deepEqual(await outlineDocument("😀".repeat(8193), () => assert.fail("compiled oversize input")),
+    {limited: true, definitions: []});
+  await assert.rejects(outlineDocument("دالة اسم()", async () => "0 0 99\n"));
 });

@@ -5,14 +5,51 @@ const numeric = /^\p{N}$/u;
 const valid = /^(comment|string|number|keyword|operator) (\d+) (\d+)$/u;
 const section = /^L (\d+)$/u;
 
-async function colorBatch(lines, plan) {
-  const fields = lines.flatMap(({ line, chars }) => [
-    chars.map(ch => decimal.test(ch) ? "D" : first.test(ch) ? "L" : numeric.test(ch) ? "N" : ".").join(""),
-    line,
-  ]);
+const category = ch => decimal.test(ch) ? "D" : first.test(ch) ? "L" : numeric.test(ch) ? "N" : ".";
+function framedFields(fields, label) {
   let marker = "@burhan-highlight-field@";
   while (fields.some(field => field.includes(marker))) marker += "@";
-  const reply = await plan("highlight-batch-v1\n" + marker + "\n" + fields.join("\n" + marker + "\n"));
+  return label + "\n" + marker + "\n" + fields.join("\n" + marker + "\n");
+}
+export async function outlineDocument(source, plan) {
+  if (typeof source !== "string" || new TextEncoder().encode(source).length > 32 * 1024)
+    return { limited: true, definitions: [] };
+  const lines = source.split("\n");
+  const definitions = [];
+  let batch = [];
+  async function flush() {
+    if (!batch.length) return;
+    const fields = batch.flatMap(({ line, chars }) => [chars.map(category).join(""), line]);
+    const reply = await plan(framedFields(fields, "outline-v1"));
+    let last = -1;
+    for (const row of reply.trim().split("\n").filter(Boolean)) {
+      const match = /^(\d+) (\d+) (\d+)$/u.exec(row);
+      if (!match) throw new Error("رد غير صالح لفهرس الدوال.");
+      const [index, start, end] = match.slice(1).map(Number);
+      const item = batch[index];
+      if (!item || index <= last || start >= end || end > item.chars.length)
+        throw new Error("نطاق غير صالح لفهرس الدوال.");
+      definitions.push({ line: item.number, name: item.chars.slice(start, end).join("") });
+      last = index;
+    }
+    batch = [];
+  }
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (line.length > 2048 || !/^[ \t]*دالة[ \t]/u.test(line)) continue;
+    batch.push({ line, chars: Array.from(line), number: i + 1 });
+    if (batch.length === 16) await flush();
+  }
+  await flush();
+  return { limited: false, definitions: definitions.slice(0, 100), truncated: definitions.length > 100 };
+}
+
+async function colorBatch(lines, plan) {
+  const fields = lines.flatMap(({ line, chars }) => [
+    chars.map(category).join(""),
+    line,
+  ]);
+  const reply = await plan(framedFields(fields, "highlight-batch-v1"));
   if (!reply.endsWith("\n")) throw new Error("رد غير صالح من ملوّن برهان.");
   const tokens = lines.map(() => []);
   let index = -1, cursor = 0;

@@ -126,6 +126,9 @@
                             ]]،
                             ["text"، "\n        "]،
                             ["element"، "div"، [["id"، "files"]، ["class"، "file-list"]]، []]،
+                            ["element"، "button"، [["id"، "outline-open"]، ["type"، "button"]]، [["text"، "فهرس دوال الملف"]]]،
+                            ["element"، "p"، [["id"، "outline-status"]، ["aria-live"، "polite"]]، []]،
+                            ["element"، "nav"، [["id"، "outline-list"]، ["class"، "file-list"]، ["aria-label"، "تعريفات الدوال"]]، []]،
                             ["text"، "\n        "]،
                             ["element"، "button"، [["id"، "open-folder"]، ["type"، "button"]]، [
                                 ["text"، "افتح مجلد مشروع"]
