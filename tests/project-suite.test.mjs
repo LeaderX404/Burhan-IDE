@@ -66,7 +66,10 @@ async function harness(cases, intercept, policy = planWorkspace) {
   assert.match(html, /id="test-project"/u);
   const workerCode = JSON.parse(literal);
   const embeddedCoreWasm = JSON.parse(html.match(/^const embeddedCoreWasm = (".*");$/mu)[1]);
-  const editor = html.slice(html.indexOf("const makeWorker = "), html.indexOf("// The notebook relays"));
+  const sharedHelper = html.slice(html.indexOf("let compiledWorkspaceCore;"), html.indexOf("async function loadWorkspaceCore()"));
+  assert.match(sharedHelper, /function postWithWorkspaceCore/u);
+  const editor = sharedHelper + "compiledWorkspaceCore = nativeCore;\n" +
+    html.slice(html.indexOf("const makeWorker = "), html.indexOf("// The notebook relays"));
   const nodes = new Map();
   function get(id) {
     if (!nodes.has(id)) nodes.set(id, {
@@ -100,7 +103,7 @@ async function harness(cases, intercept, policy = planWorkspace) {
     current: "main.burhan", files: cases,
     program: get("program"), input: get("input"), mode: get("mode"), output: get("output"),
     run: get("run"), cancel: get("cancel"), engine: get("engine"),
-    maxSourceBytes: 32768, formatSuite, planWorkspace: policy, TextEncoder,
+    maxSourceBytes: 32768, formatSuite, planWorkspace: policy, nativeCore, TextEncoder,
     setTimeout(fn) { const id = ++nextId; timers.set(id, fn); return id; },
     clearTimeout(id) { timers.delete(id); },
   };

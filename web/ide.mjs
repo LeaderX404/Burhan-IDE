@@ -105,7 +105,7 @@ function scheduleTokens() {
     }
     const request = highlightPending;
     highlightPending = undefined;
-    highlightWorker.postMessage(request);
+    postWithWorkspaceCore(highlightWorker, request);
     highlightBusy = true;
   } catch {
     // Keep the textarea visible when the host cannot start a worker.
@@ -372,6 +372,21 @@ importFile.addEventListener("change", async () => {
   }
 });
 let workspaceCore;
+let compiledWorkspaceCore;
+const coreSent = new WeakSet();
+function postWithWorkspaceCore(target, request) {
+  if (compiledWorkspaceCore && !coreSent.has(target)) {
+    try {
+      target.postMessage({ ...request, core: compiledWorkspaceCore });
+      coreSent.add(target);
+      return;
+    } catch (error) {
+      if (error.name !== "DataCloneError") throw error;
+      coreSent.add(target);
+    }
+  }
+  target.postMessage(request);
+}
 async function loadWorkspaceCore() {
   const response = await fetch(new URL("./ide-core.wasm", import.meta.url), { signal: AbortSignal.timeout(3000) });
   if (!response.ok) throw new Error("تعذّر تحميل نواة مساحة العمل.");
@@ -379,7 +394,8 @@ async function loadWorkspaceCore() {
 }
 async function planWorkspace(request) {
   workspaceCore ??= loadWorkspaceCore().catch(error => { workspaceCore = undefined; throw error; });
-  return runEditorCore(await workspaceCore, request);
+  compiledWorkspaceCore = await workspaceCore;
+  return runEditorCore(compiledWorkspaceCore, request);
 }
 let renameRequest = 0;
 get("rename-file").addEventListener("submit", async event => {
@@ -701,7 +717,7 @@ function startWorker() {
       idle(error ? "راجع رسالة الخطأ." : "اكتمل التشغيل.");
     };
     timer = setTimeout(() => stop("تأخّر تحميل مترجم برهان."), 20000);
-    worker.postMessage({ type: "init" });
+    postWithWorkspaceCore(worker, { type: "init" });
   } catch {
     stop("تعذّر تشغيل مترجم برهان في هذا المتصفح.");
   }

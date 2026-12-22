@@ -186,6 +186,22 @@ test("offline worker checks, runs, and exports WASM from its bundled payload", {
   }
 });
 
+test("standalone execution worker can reuse a compiled native editor core", async () => {
+  const html = await read("web/Burhan-Editor.html");
+  const code = JSON.parse(html.match(/^const workerCode = (".*");$/mu)[1]);
+  const core = await WebAssembly.compile(await readFile(new URL("../wasm/ide-core.wasm", import.meta.url)));
+  const messages = [];
+  const self = { postMessage: message => messages.push(message) };
+  // Invalid embedded bytes make an accidental fallback fail the test.
+  runInNewContext(code, { embeddedCoreWasm: "", self, TextEncoder, TextDecoder, Uint8Array, WebAssembly, atob });
+  await self.onmessage({ data: { type: "init", core } });
+  assert.equal(messages.pop().kind, "ready");
+  await self.onmessage({ data: { type: "plan-tests", names: ["main.burhan", "test.burhan"] } });
+  const plan = messages.pop();
+  assert.equal(plan.kind, "test-plan");
+  assert.deepEqual([...plan.names], ["test.burhan"]);
+});
+
 test("links same-named modules relative to their importing documents", async () => {
   const workspace = new Map([
     ["تطبيق/ملف.burhan", 'استورد "./اعتماديات/وحدة.burhan"\nاستورد "../مشترك/وحدة.burhan"\nاطبع_سطر أ() + ب()'],

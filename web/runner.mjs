@@ -18,7 +18,14 @@ function getStable() {
   return stablePromise;
 }
 let ideCore;
-async function getIdeCore() {
+let pendingCore;
+async function getIdeCore(shared) {
+  if (ideCore) return ideCore;
+  if (shared instanceof WebAssembly.Module) return ideCore = shared;
+  pendingCore ??= loadIdeCore().catch(error => { pendingCore = undefined; throw error; });
+  return pendingCore;
+}
+async function loadIdeCore() {
   if (!ideCore) {
     const coreResponse = await fetch(new URL("./ide-core.wasm", import.meta.url));
     if (!coreResponse.ok) throw new Error("تعذّر تحميل نواة محرّر برهان.");
@@ -76,10 +83,10 @@ self.onmessage = async ({ data }) => {
   try {
     if (data.type === "highlight") {
       const pieces = await highlightDocument(data.source,
-        async request => runEditorCore(await getIdeCore(), request), highlightCache);
+        async request => runEditorCore(await getIdeCore(data.core), request), highlightCache);
       self.postMessage({ kind: "highlight", version: data.version, parts: pieces });
     } else if (data.type === "init") {
-      await getIdeCore();
+      await getIdeCore(data.core);
       self.postMessage({ kind: "ready" });
     } else if (data.type === "plan-tests") {
       if (!Array.isArray(data.names) || data.names.length > 24 ||
