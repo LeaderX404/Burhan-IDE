@@ -1,18 +1,18 @@
 https://github.com/LeaderX404/Burhan
-666c61bb12948a9f40f8bfb4b1bc7a6df85dc5a3
+fe8f4b053b1ae6c63d4e03caba1c017eb88c8de7
 
 # compiler.wasm: same Git blob on verified Burhan main (fb2b96e09f5182c64ab42541d88f6c6fda8242af).
 wasm/compiler.wasm 1b12b4a4471d2b0504c1dd528c33b0250f33d0e1
 
-# Dialog source from verified Burhan main.
-apps/na7w.burhan 77cd8deb35fa914226c0ebdc4cf403dd48856ef2
+# Dialog source from the integrated H-P0/H-P1 candidate (Burhan PR #93, not main).
+apps/na7w.burhan 3038b8b5e684f0b5f821a7e83efc2dfc220ca29d
 
 # Marsum: upstream at 5f11031385f319249325a575b9148455bb3ce69a (MIT, see licenses/).
 https://github.com/LeaderX404/Marsum
 مرسوم.burhan da0608e676828a37204fcc6f43aea27a9e180e27
 
-# Sovereign compiler and its matching browser host, both from the same Burhan main.
-wasm/sovereign/seed1.wasm 87c4b1b5022e9fe05cb87c428b909460a31590f0
+# Sovereign compiler from the H-P0/H-P1 candidate; browser host unchanged.
+wasm/sovereign/seed1.wasm aede9fdda54e3e165d8cf0fc86ced0ad056c57ee
 wasm/sovereign/browser.mjs c2b668cecf2b334c46b3527b169fae5468672751
 
 # Nasaq: unmodified formatting and lint core from 75be877e48dc9be8076262fdead1b2836f1e246e (MIT, see licenses/Nasaq-MIT.txt).

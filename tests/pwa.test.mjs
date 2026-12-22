@@ -104,7 +104,8 @@ test("PWA precaches only static same-origin names and launches offline from a ne
   h.online = false;
   for (const path of assets) assert.equal(await (await h.request(path)).text(), "cached " + path);
   assert.equal(h.request(root + "?source=private"), undefined);
-  assert.equal(h.request(root + "#code=private"), undefined);
+  assert.equal(await (await h.request(root + "#code=private")).text(), "cached " + root);
+  assert([...h.caches.values()].every(cache => [...cache.keys()].every(key => !key.includes("#code="))));
   assert.equal(h.request(root, { method: "POST", body: "private" }), undefined);
   assert.equal(h.request(root, { headers: { Range: "bytes=0-50" } }), undefined);
   assert.equal(h.request("https://example.org/Burhan-Editor.html"), undefined);

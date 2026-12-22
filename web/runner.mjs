@@ -113,15 +113,40 @@ self.onmessage = async ({ data }) => {
       }
       const text = await runEditorCore(await getNasaq(), data.action + "\n" + data.source);
       self.postMessage({ kind: "nasaq", text });
-    } else if (data.type === "dialog") {
+    } else if (data.type === "dialog" || data.type === "dialog-typed") {
       if (!["command", "reply", "reset"].includes(data.action) ||
           typeof data.state !== "string" || /[\r\n]/u.test(data.state) || data.state.length > 65536 ||
           typeof data.text !== "string" || data.text.length > 4096) {
         throw new Error("طلب الحوار غير صالح.");
       }
-      const input = ["@burhan-dialog-v1", data.action, data.state, data.text].join("\n");
-      const result = JSON.parse(await runEditorCore(await getNotebook(), input));
-      self.postMessage({ kind: "dialog", result });
+      const notebook = await getNotebook();
+      const typed = data.type === "dialog-typed";
+      // The worker transports the opaque Burhan state. It does not infer or
+      // calculate types. Re-read the canonical pending plan before approval.
+      const inspectPending = async state => JSON.parse(await runEditorCore(notebook,
+        ["@burhan-pending-v1", state].join("\n")));
+      if (typed && data.action === "reply" && data.text.trim() === "نعم") {
+        const expected = await inspectPending(data.state);
+        if (expected.kind === "invalid" || (expected.kind === "preview" &&
+            (typeof data.approvedSource !== "string" || data.approvedSource !== expected.contract?.source)) ||
+            (data.approvedSource && expected.kind !== "preview")) {
+          throw new Error("تغيّر المقصد أو لم تُعرض صيغته. أعد المعاينة قبل التأكيد.");
+        }
+      }
+      const input = [typed ? "@burhan-dialog-typed-v1" : "@burhan-dialog-v1", data.action, data.state, data.text].join("\n");
+      const result = JSON.parse(await runEditorCore(notebook, input));
+      if (typed && result.kind === "done" && (!data.approvedSource || result.explicit !== data.approvedSource)) {
+        throw new Error("لم يُؤكَّد المقصد المطابق؛ لم تُعتمد حالة الحوار.");
+      }
+      if (typed && result.kind === "confirm") {
+        const intent = await inspectPending(result.state);
+        if (intent.kind !== "preview" || !intent.contract || intent.requiresConfirmation !== true) {
+          throw new Error("تعذّر التحقق من عقد المقصد؛ لم يُنفَّذ الطلب.");
+        }
+        self.postMessage({ kind: "dialog", result, intent });
+      } else {
+        self.postMessage({ kind: "dialog", result });
+      }
     } else if (data.type === "run") {
       const linked = await linkProgram(data.source, loadLibrary, new Map(data.files), data.name, planLink);
       sourceSpans = linked.sourceSpans;
