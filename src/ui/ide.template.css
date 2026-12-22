@@ -101,19 +101,7 @@ h2, p, pre { margin: 0; }
 .sample-list button { text-align: start; }
 .sample-list button span { color: var(--blue); margin-inline-end: 6px; }
 
-@media @@MOBILE_QUERY_1@@ {
-  .workspace { grid-template-rows: 38px minmax(0, 1fr) 24px; }
-  .layout { grid-template-columns: 41px minmax(0, 1fr); position: relative; }
-  .activity button { height: 43px; }
-  .explorer, .notebook-panel { position: absolute; z-index: 2; top: 0; bottom: 0; width: min(320px, calc(100% - 41px)); box-shadow: 4px 0 15px #0009; }
-  .explorer { left: 41px; }
-  .notebook-panel { right: 0; }
-  .titlebar { gap: 6px; padding: 0 6px; }
-  .titlepath span, .statusbar #offline, .statusbar #editor-status { display: none; }
-  .gutter { font-size: 11px; }
-  .surface { grid-template-columns: 35px minmax(0, 1fr); }
-  .code { font-size: 16px; padding-inline: 9px; }
-}
+@@MOBILE_LAYOUT@@
 .activity { grid-column: 1; grid-row: 1; }
 .explorer { grid-column: 2; grid-row: 1; }
 .editor { grid-column: 3; grid-row: 1; }

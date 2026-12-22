@@ -176,6 +176,28 @@
     أرجع صل(أسطر، "\n")
 نهاية
 
+دالة استعلام_الهاتف()
+    أرجع "(max-width: " + نص(720) + "px)"
+نهاية
+
+دالة تخطيط_الهاتف()
+    اجعل قواعد = [
+        [".workspace"، [["grid-template-rows"، "38px minmax(0, 1fr) 24px"]]]،
+        [".layout"، [["grid-template-columns"، "41px minmax(0, 1fr)"]، ["position"، "relative"]]]،
+        [".activity button"، [["height"، "43px"]]]،
+        [".explorer, .notebook-panel"، [["position"، "absolute"]، ["z-index"، "2"]، ["top"، "0"]، ["bottom"، "0"]، ["width"، "min(320px, calc(100% - 41px))"]، ["box-shadow"، "4px 0 15px #0009"]]]،
+        [".explorer"، [["left"، "41px"]]]،
+        [".notebook-panel"، [["right"، "0"]]]،
+        [".titlebar"، [["gap"، "6px"]، ["padding"، "0 6px"]]]،
+        [".titlepath span, .statusbar #offline, .statusbar #editor-status"، [["display"، "none"]]]،
+        [".gutter"، [["font-size"، "11px"]]]،
+        [".surface"، [["grid-template-columns"، "35px minmax(0, 1fr)"]]]،
+        [".code"، [["font-size"، "16px"]، ["padding-inline"، "9px"]]]
+    ]
+    اجعل أسطر = قسم(أنماط_منظمة(قواعد)، "\n")
+    أرجع "@media " + استعلام_الهاتف() + " {\n  " + صل(أسطر، "\n  ") + "\n}"
+نهاية
+
 دالة جزء_واجهة(اسم)
     إن اسم == "dialog-examples"
         أرجع أمثلة_الحوار()
@@ -195,8 +217,11 @@
     إن اسم == "activity-bar"
         أرجع شريط_اللوحات()
     نهاية
+    إن اسم == "mobile-layout"
+        أرجع تخطيط_الهاتف()
+    نهاية
     إن اسم == "mobile-query"
-        أرجع "(max-width: " + نص(720) + "px)"
+        أرجع استعلام_الهاتف()
     نهاية
     إن اسم == "control-rules"
         أرجع أنماط_منظمة(قواعد_التحكم())

@@ -95,3 +95,11 @@ test("the generated editor and stylesheet share the same responsive query", asyn
   assert.equal(html.match(/data-mobile-query="([^"]+)"/u)?.[1], query);
   assert.equal(css.split("@media " + query).length - 1, 3);
 });
+
+test("generated narrow layout retains side-panel positions and readable editor text", async () => {
+  const layout = await spliceBundle("ui", "@layout", "mobile-layout", "@layout");
+  assert.match(layout,/^@media \(max-width: 720px\) \{/u);
+  assert.match(layout,/\.explorer \{ left: 41px; \}/u);
+  assert.match(layout,/\.notebook-panel \{ right: 0; \}/u);
+  assert.match(layout,/\.code \{ font-size: 16px; padding-inline: 9px; \}/u);
+});
