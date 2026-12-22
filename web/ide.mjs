@@ -584,22 +584,41 @@ async function recordTest(result) {
   suite = null;
   idle(report.failed ? "راجع نتائج الاختبارات." : "اكتمل تشغيل الاختبارات.");
 }
-function startNextTest() {
+async function runPolicy(action, request, dependencies = request.files) {
+  const encoder = new TextEncoder();
+  const size = text => encoder.encode(text).length;
+  const total = action === "test" ? 0 : dependencies.reduce((sum, [, text]) => sum + size(text), 0);
+  const codes = { source: "حجم الشيفرة يتجاوز 32 كيلوبايت.",
+    input: "حجم المدخلات يتجاوز 128 كيلوبايت.", workspace: "حجم ملفات مساحة العمل يتجاوز 768 كيلوبايت." };
+  const fallback = "تعذّر التحقّق من حدود التشغيل.";
+  try {
+    const result = await planWorkspace(["run-policy-v1", action, request.mode ?? "app",
+      size(request.source ?? ""), size(request.input ?? ""), total].join("\n"));
+    const code = result.trim();
+    if (code === "ok") return "";
+    if (action === "test" && (code === "source" || code === "input")) return "تجاوز الملف أو مدخلاته حد التشغيل.";
+    return Object.hasOwn(codes, code) ? codes[code] : fallback;
+  } catch { return fallback; }
+}
+function lockRun() {
+  run.disabled = get("check").disabled = get("test-project").disabled = true;
+  cancel.hidden = false;
+}
+async function startNextTest() {
   const { tests, results, sources, backend } = suite;
   const file = tests[results.length];
-  pending = { type: "run", name: file.name, source: file.source, input: file.input,
+  const request = pending = { type: "run", name: file.name, source: file.source, input: file.input,
     files: sources.filter(([name]) => name !== file.name), mode: "app", backend, test: true };
-  if (new TextEncoder().encode(file.source).length > maxSourceBytes ||
-      new TextEncoder().encode(file.input).length > 128 * 1024) {
-    return recordTest({ kind: "error", text: "تجاوز الملف أو مدخلاته حد التشغيل." });
-  }
+  const reason = await runPolicy("test", request);
+  if (pending !== request || !suite) return;
+  if (reason) return recordTest({ kind: "error", text: reason });
   if (ready) startRun();
   else {
     engine.textContent = "جارٍ تحميل مترجم برهان…";
     startWorker();
   }
 }
-function runProjectTests() {
+async function runProjectTests() {
   if (pending) return;
   showConsole("output");
   clearDownload();
@@ -607,14 +626,12 @@ function runProjectTests() {
     { ...file, source: program.value, input: input.value } : { ...file });
 
   const sources = snapshot.map(({ name, source }) => [name, source]);
-  if (sources.reduce((size, [, text]) => size + new TextEncoder().encode(text).length, 0) > 768 * 1024) {
-    write("حجم ملفات مساحة العمل يتجاوز 768 كيلوبايت.", true);
-    return;
-  }
-  suite = { snapshot, tests: null, results: [], sources, backend: get("backend").value };
-  pending = { type: "plan-tests", names: snapshot.map(({name}) => name) };
-  run.disabled = get("check").disabled = get("test-project").disabled = true;
-  cancel.hidden = false;
+  const active = suite = { snapshot, tests: null, results: [], sources, backend: get("backend").value };
+  const request = pending = { type: "plan-tests", names: snapshot.map(({name}) => name) };
+  lockRun();
+  const reason = await runPolicy("suite", request, sources);
+  if (pending !== request || suite !== active) return;
+  if (reason) { suite = null; write(reason, true); idle("يمكنك إعادة التشغيل."); return; }
   write("جارٍ اكتشاف الاختبارات…");
   if (ready) startRun();
   else startWorker();
@@ -689,28 +706,17 @@ function startWorker() {
     stop("تعذّر تشغيل مترجم برهان في هذا المتصفح.");
   }
 }
-function runProgram(check = false) {
+async function runProgram(check = false) {
+  if (pending) return;
   showConsole("output");
   clearDownload();
-  if (new TextEncoder().encode(program.value).length > maxSourceBytes) {
-    write("حجم الشيفرة يتجاوز 32 كيلوبايت.", true);
-    return;
-  }
-  if (!check && new TextEncoder().encode(input.value).length > 128 * 1024) {
-    write("حجم المدخلات يتجاوز 128 كيلوبايت.", true);
-    return;
-  }
   const dependencies = files.filter(file => file.name !== current).map(file => [file.name, file.source]);
-  if (dependencies.reduce((size, [, text]) => size + new TextEncoder().encode(text).length, 0) > 768 * 1024) {
-    write("حجم ملفات مساحة العمل يتجاوز 768 كيلوبايت.", true);
-    return;
-  }
-  pending = { type: "run", source: program.value, name: current, files: dependencies,
+  const request = pending = { type: "run", source: program.value, name: current, files: dependencies,
     input: check ? "" : input.value, mode: check ? "check" : mode.value, backend: get("backend").value };
-  run.disabled = true;
-  get("check").disabled = true;
-  get("test-project").disabled = true;
-  cancel.hidden = false;
+  lockRun();
+  const reason = await runPolicy(check ? "check" : "run", request);
+  if (pending !== request) return;
+  if (reason) { write(reason, true); idle("يمكنك إعادة التشغيل."); return; }
   write("جارٍ التشغيل…");
   if (ready) startRun();
   else {

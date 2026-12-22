@@ -108,3 +108,13 @@ test("batch highlighting preserves order and limits host calls on a many-line do
   assert.equal(parts.map(([,text])=>text).join(""), source);
   assert.equal(parts.filter(([kind])=>kind==="keyword").length, 160);
 });
+
+test("native run policy preserves limits for execution, check-only and test suites", async () => {
+  const ask = (...fields) => plan(["run-policy-v1", ...fields].join("\n"));
+  assert.equal(await ask("run", "app", 32768, 131072, 786432), "ok\n");
+  assert.equal(await ask("run", "asm", 32769, 0, 0), "source\n");
+  assert.equal(await ask("test", "app", 3, 131073, 0), "input\n");
+  assert.equal(await ask("check", "check", 32768, 131073, 0), "ok\n");
+  assert.equal(await ask("run", "other", 0, 0, 0), "invalid\n");
+  assert.equal(await ask("suite", "app", 0, 0, 786433), "workspace\n");
+});

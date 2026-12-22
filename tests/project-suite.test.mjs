@@ -59,7 +59,7 @@ test("Burhan core resolves nested imports and rejects escapes and absolute names
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 
-async function harness(cases, intercept) {
+async function harness(cases, intercept, policy = planWorkspace) {
   const html = await read("web/Burhan-Editor.html");
   const literal = html.match(/^const workerCode = (".*");$/mu)?.[1];
   assert.ok(literal);
@@ -100,7 +100,7 @@ async function harness(cases, intercept) {
     current: "main.burhan", files: cases,
     program: get("program"), input: get("input"), mode: get("mode"), output: get("output"),
     run: get("run"), cancel: get("cancel"), engine: get("engine"),
-    maxSourceBytes: 32768, formatSuite, planWorkspace, TextEncoder,
+    maxSourceBytes: 32768, formatSuite, planWorkspace: policy, TextEncoder,
     setTimeout(fn) { const id = ++nextId; timers.set(id, fn); return id; },
     clearTimeout(id) { timers.delete(id); },
   };
@@ -175,4 +175,20 @@ test("project tests respect the sovereign backend without losing source diagnost
   assert.match(f.get("output").textContent,/2\/2 · نجح 1 · فشل 1/);
   assert.match(f.get("output").textContent,/وحدة\.burhan، السطر 2/);
   assert.ok(f.history.filter(msg=>msg.type==="run").every(msg=>msg.backend==="sovereign"));
+});
+
+test("cancelled validation cannot dispatch a late run", async () => {
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  const f = await harness([file("main.burhan", "")], undefined,
+    request => request.startsWith("run-policy-v1\n") ? gate : planWorkspace(request));
+  f.get("mode").value = "app";
+  f.click("run");
+  assert.equal(f.get("run").disabled, true);
+  f.click("cancel");
+  release("ok\n");
+  await f.flush();
+  assert.equal(f.workers(), 0);
+  assert.equal(f.get("run").disabled, false);
+  assert.match(f.get("output").textContent, /أُوقف التشغيل/u);
 });
