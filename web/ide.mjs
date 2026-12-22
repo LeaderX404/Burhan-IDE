@@ -1,4 +1,4 @@
-import { maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, nextFilename, maxFiles } from "./core.mjs";
+import { maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, nextFilename, planTabClose, maxFiles } from "./core.mjs";
 
 import { runModule } from "./runtime.mjs";
 import { formatSuite } from "./suite.mjs";
@@ -193,14 +193,7 @@ function renderFiles() {
     close.className = "icon-button";
     close.textContent = "×";
     close.setAttribute("aria-label", "إغلاق تبويب " + name);
-    close.addEventListener("click", () => {
-      const index = tabs.indexOf(name);
-      tabs = tabs.filter(x => x !== name);
-      if (name === current) {
-        if (!tabs.length) tabs.push(files.find(x => x.name !== name)?.name ?? name);
-        openFile(tabs[Math.min(index, tabs.length - 1)], true);
-      } else { renderFiles(); storeWorkspace(); }
-    });
+    close.addEventListener("click", () => closeWorkspaceTab(name));
     tab.append(select, close);
     strip.append(tab);
   }
@@ -208,6 +201,26 @@ function renderFiles() {
   get("title-file").textContent = current;
   get("breadcrumb-file").textContent = current;
   get("file-name").value = current;
+}
+let tabQueue = Promise.resolve();
+const sameOrder = (before, after) => before.length === after.length && before.every((name, i) => name === after[i]);
+function closeWorkspaceTab(name) {
+  const workspace = files;
+  tabQueue = tabQueue.then(async () => {
+    while (files === workspace && tabs.includes(name)) {
+      const beforeNames = files.map(file => file.name);
+      const beforeTabs = [...tabs];
+      const selected = current;
+      const next = await planTabClose(beforeNames, beforeTabs, selected, name, planWorkspace);
+      if (files !== workspace) return;
+      if (selected !== current || !sameOrder(beforeTabs, tabs) ||
+          !sameOrder(beforeNames, files.map(file => file.name))) continue;
+      tabs = next.tabs;
+      if (name === selected) openFile(next.current, true);
+      else { renderFiles(); storeWorkspace(); }
+      return;
+    }
+  }).catch(error => { status.textContent = error.message; });
 }
 function openFile(name, focus = false, persist = true) {
   const file = files.find(x => x.name === name);

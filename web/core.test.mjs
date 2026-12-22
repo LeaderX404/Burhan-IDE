@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { shareDecode, shareEncode, nextFilename, validWorkspacePath } from "./core.mjs";
+import { shareDecode, shareEncode, nextFilename, validWorkspacePath, planTabClose } from "./core.mjs";
 
 import { readFile } from "node:fs/promises";
 import { runModule } from "../wasm/runtime.mjs";
@@ -73,4 +73,16 @@ test("Burhan chooses unique names for new, imported and shared files", async () 
   const emoji = await nextFilename("import", "😀".repeat(130), [], plan);
   assert.equal(emoji, "😀".repeat(55) + ".burhan");
   assert.equal(await validWorkspacePath(emoji, plan), true);
+});
+
+
+test("Burhan selects the next open tab or preserves the sole workspace file", async () => {
+  const names = ["أ.burhan", "ب.burhan", "ج.burhan"];
+  const [a,b,c] = names;
+  assert.deepEqual(await planTabClose(names, names, b, b, plan), {current:c,tabs:[a,c]});
+  assert.deepEqual(await planTabClose(names, names, c, c, plan), {current:b,tabs:[a,b]});
+  assert.deepEqual(await planTabClose(names, names, a, b, plan), {current:a,tabs:[a,c]});
+  assert.deepEqual(await planTabClose(names, [c], c, c, plan), {current:a,tabs:[a]});
+  assert.deepEqual(await planTabClose([a], [a], a, a, plan), {current:a,tabs:[a]});
+  await assert.rejects(planTabClose(names, names, a, "مفقود.burhan", plan));
 });

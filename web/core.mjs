@@ -48,6 +48,20 @@ export async function readFolder(entries, plan) {
   }
   return { files, current: files[result.index].name };
 }
+export async function planTabClose(names, tabs, current, target, plan) {
+  const fields = [current, target, String(names.length), ...names, ...tabs];
+  let marker = "@burhan-tab-field@";
+  while (fields.some(field => field.includes(marker))) marker += "@";
+  const reply = await plan("tab-close-v1\n" + marker + "\n" + fields.join("\n" + marker + "\n"));
+  if (!/^ok \d+(?: \d+)+\n$/u.test(reply)) throw new Error("تعذّر اختيار التبويب.");
+  const [active, ...indices] = reply.trimEnd().slice(3).split(" ").map(Number);
+  if (active >= names.length || indices.some(i => i >= names.length) ||
+      !indices.includes(active) || new Set(indices).size !== indices.length) {
+    throw new Error("رد تبويب غير صالح من نواة برهان.");
+  }
+  return { current: names[active], tabs: indices.map(i => names[i]) };
+}
+
 export async function nextFilename(action, raw, names, plan) {
   const fields = [action, raw, ...names];
   let marker = "@burhan-name-field@";
