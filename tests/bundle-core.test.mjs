@@ -103,3 +103,10 @@ test("generated narrow layout retains side-panel positions and readable editor t
   assert.match(layout,/\.notebook-panel \{ right: 0; \}/u);
   assert.match(layout,/\.code \{ font-size: 16px; padding-inline: 9px; \}/u);
 });
+
+test("the remaining responsive rules preserve mobile tabs, gutter, and compact toolbar", async () => {
+  const render = section => spliceBundle("ui", "@responsive", section, "@responsive");
+  assert.match(await render("mobile-panels"), /\.file-tab \{ min-width: 107px; max-width: 170px; \}/u);
+  assert.match(await render("mobile-surface"), /minmax\(0, 1fr\) 35px/u);
+  assert.match(await render("tiny-layout"), /^@media \(max-width: 440px\)[\s\S]+\.toolbar button \{ padding-inline: 5px; \}/u);
+});

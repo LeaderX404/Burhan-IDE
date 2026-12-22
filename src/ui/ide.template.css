@@ -106,19 +106,14 @@ h2, p, pre { margin: 0; }
 .explorer { grid-column: 2; grid-row: 1; }
 .editor { grid-column: 3; grid-row: 1; }
 .notebook-panel { grid-column: 4; grid-row: 1; }
-@media @@MOBILE_QUERY_2@@ {
-  .editor { grid-column: 2; }
-  .explorer, .notebook-panel { grid-column: auto; grid-row: auto; }
-  .file-tab { min-width: 107px; max-width: 170px; }
-  .console-body { padding-inline: 10px; }
-}
+@@MOBILE_PANELS@@
 .side-actions { display: inline-flex; align-items: center; gap: 5px; }
 .surface { grid-template-columns: minmax(0, 1fr) minmax(44px, auto); }
 .buffer { grid-row: 1; grid-column: 1; }
 .gutter { grid-row: 1; grid-column: 2; text-align: left; border-right: 0; border-left: 1px solid #313131; }
 .options form { display: inline-flex; align-items: center; gap: 6px; }
 .options form input { width: min(160px, 40vw); }
-@media @@MOBILE_QUERY_3@@ { .surface { grid-template-columns: minmax(0, 1fr) 35px; } }
+@@MOBILE_SURFACE@@
 
 #ecosystem {
   width: min(35rem, calc(100vw - 2rem));
@@ -134,9 +129,4 @@ h2, p, pre { margin: 0; }
 #ecosystem a { color: #9fd4ff; }
 #ecosystem li { margin-block: .5rem; }
 
-@media (max-width: 440px) {
-  .titlebar { grid-template-columns: auto minmax(0, 1fr) auto; }
-  .titlebar .brand strong { display: none; }
-  .toolbar { gap: 4px; }
-  .toolbar button { padding-inline: 5px; }
-}
+@@TINY_LAYOUT@@
