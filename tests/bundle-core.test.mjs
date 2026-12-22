@@ -68,3 +68,14 @@ test("sovereign template transforms keep large UTF-8 bundles unchanged outside t
   assert.equal(await spliceBundle("replace", prefix + "</body>" + suffix, "</body>", "", "<!-- الإصدار -->"),
     prefix + "<!-- الإصدار -->" + suffix);
 });
+
+test("generated notebook samples preserve direction and external tools remain reference links", async () => {
+  const render = section => spliceBundle("ui", "@section", section, "@section");
+  const samples = await render("dialog-examples");
+  assert.equal([...samples.matchAll(/data-example=/gu)].length, 5);
+  assert.match(samples,/data-example="احسب 3 \+ 5"/u);
+  assert.match(samples,/<bdi>احسب <bdi dir="ltr">3 \+ 5<\/bdi><\/bdi>/u);
+  const links = await render("local-tools");
+  assert.equal([...links.matchAll(/target="_blank" rel="noopener noreferrer"/gu)].length,5);
+  assert.match(links,/href="https:\/\/github\.com\/LeaderX404\/nasaq"/u);
+});
