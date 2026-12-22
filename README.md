@@ -1,6 +1,12 @@
 # Burhan-IDE | محرّر برهان
 
+[![Windows x64 Preview](./desktop/windows/artwork/windows-preview.svg)](./desktop/windows/README.md)
+
 واجهة عربية لتشغيل برامج برهان وتصدير WebAssembly محليًا، منفصلة عن مستودع [لغة برهان](https://github.com/LeaderX404/Burhan). لا ترسل الشيفرة أو المدخلات إلى خادم.
+
+## تطبيق سطح المكتب
+
+[نسخة Windows x64 التجريبية](./release-preview/windows-x64-0.1.0-preview/README.md) تطبيق بملف `BurhanIDE.exe` ونافذة مستقلة، يضم المحرّر والمترجمات ولا يحتاج فتح تبويب أو تشغيل خادم. يتطلب Microsoft WebView2 Runtime. الحزمة محمولة، غير موقعة، وتُبنى متقاطعًا؛ اختبار تشغيلها على ويندوز الفعلي ما زال لازمًا. يظل إصدار المتصفح متاحًا بشكل منفصل.
 
 ## افتحها بلا تثبيت
 
