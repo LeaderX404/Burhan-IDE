@@ -1,0 +1,31 @@
+{
+  "schema": "nasij.declaration.v1",
+  "id": "ide",
+  "kind": "editor",
+  "status": "preview",
+  "provides": [
+    "editor-browser",
+    "bundle-wasm"
+  ],
+  "requires": [
+    {
+      "capability": "compiler-wasm-legacy",
+      "provider": "burhan",
+      "relation": "embed",
+      "revision": "fb2b96e09f5182c64ab42541d88f6c6fda8242af"
+    },
+    {
+      "capability": "compiler-wasm-sovereign",
+      "provider": "burhan",
+      "relation": "embed",
+      "revision": ""
+    },
+    {
+      "capability": "cli-arguments",
+      "provider": "marsum",
+      "relation": "embed",
+      "revision": "5f11031385f319249325a575b9148455bb3ce69a"
+    }
+  ],
+  "proof_path": "UPSTREAM"
+}
