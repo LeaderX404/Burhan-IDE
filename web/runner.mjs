@@ -1,4 +1,4 @@
-import { linkProgram, sourceError } from "./linker.mjs";
+import { linkProgram, sourceError, sourceDiagnostic } from "./linker.mjs";
 import { runBrowser, runEditorCore } from "./sovereign-browser.mjs";
 import { highlightDocument } from "./highlight.mjs";
 
@@ -90,6 +90,7 @@ async function loadLibrary(name) {
 
 self.onmessage = async ({ data }) => {
   let sourceSpans = [];
+  let compiling = false;
   try {
     if (data.type === "highlight") {
       const pieces = await highlightDocument(data.source,
@@ -127,6 +128,7 @@ self.onmessage = async ({ data }) => {
       const useSovereign = data.backend === "sovereign";
       const stable = useSovereign ? null : await getStable();
       let wasm;
+      compiling = true;
       if (useSovereign) {
         const result = await runBrowser(await loadSovereign(), {
           args: ["entry.burhan", "-o", "program.wasm"],
@@ -139,6 +141,7 @@ self.onmessage = async ({ data }) => {
       } else {
         wasm = stable.packTransport(await stable.runModule(stable.compiler, linked.source));
       }
+      compiling = false;
       if (data.mode === "check") {
         await WebAssembly.compile(wasm);
         self.postMessage({ kind: "output", text: "صحيحة: فُحصت الشيفرة دون تشغيلها." });
@@ -160,6 +163,11 @@ self.onmessage = async ({ data }) => {
       }
     }
   } catch (error) {
-    await answerRun(data, { kind: "error", text: await sourceError(error, sourceSpans, planLink) });
+    if (compiling && !data.test) {
+      const diagnostic = await sourceDiagnostic(error, sourceSpans, planLink);
+      await answerRun(data, { kind: "error", ...diagnostic });
+    } else {
+      await answerRun(data, { kind: "error", text: await sourceError(error, sourceSpans, planLink) });
+    }
   }
 };

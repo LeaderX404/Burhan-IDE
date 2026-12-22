@@ -231,6 +231,10 @@
                                         ["text"، "لا توجد مخرجات. شغّل الملف لعرض النتيجة."]
                                     ]]،
                                     ["text"، "\n            "]،
+                                    ["element"، "button"، [["id"، "diagnostic-jump"]، ["type"، "button"]، ["hidden"]]، [
+                                        ["text"، "انتقل إلى سطر الخطأ"]
+                                    ]]،
+                                    ["text"، "\n            "]،
                                     ["element"، "a"، [["id"، "download-wasm"]، ["download"، "program.wasm"]، ["hidden"]]، [
                                         ["text"، "نزّل program.wasm"]
                                     ]]،

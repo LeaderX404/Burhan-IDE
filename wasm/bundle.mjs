@@ -83,7 +83,7 @@ async function inlineModule(path, exports) {
 }
 
 let runner = await text("runner.mjs");
-for (const [name, exports] of [["linker", ["linkProgram", "sourceError"]], ["sovereign-browser", ["runBrowser", "runEditorCore"]], ["highlight", ["highlightDocument"]]]) {
+for (const [name, exports] of [["linker", ["linkProgram", "sourceError", "sourceDiagnostic"]], ["sovereign-browser", ["runBrowser", "runEditorCore"]], ["highlight", ["highlightDocument"]]]) {
   runner = await replace(runner, 'import { ' + exports.join(", ") + ' } from "./' + name + '.mjs";',
     "const { " + exports.join(", ") + " } = " + await inlineModule(name + ".mjs", exports) + ";");
 }

@@ -55,6 +55,16 @@ test("native diagnostics map compact spans without rewriting unrelated errors", 
   assert.equal(await sourceError("مخرجات\nالسطر 10", spans, planWorkspace), "مخرجات\nالسطر 10");
   assert.equal(await sourceError("السطر 10", spans, () => { throw new Error("not available"); }), "السطر 10");
 });
+test("native diagnostics return an exact jump target separately from preserved display text", async () => {
+  const delim = "@diagnostic-test@";
+  const request = text => planWorkspace("diagnostic-location-v1\n" + delim + "\n" +
+    [text,"برهان/مال","8","جزء/خلل.burhan","4","main.burhan","5"].join("\n"+delim+"\n"));
+  assert.equal(await request("السطر 10، العمود 7، خطأ\nتفصيل"),
+    "2\nجزء/خلل.burhan\nجزء/خلل.burhan، السطر 2، العمود 7، خطأ\nتفصيل");
+  assert.equal(await request("السطر 13"), "1\nmain.burhan\nmain.burhan، السطر 1");
+  assert.equal(await request("السطر 90"), "0\n\nالسطر 90");
+  assert.equal(await request("مخرجات\nالسطر 10"), "0\n\nمخرجات\nالسطر 10");
+});
 test("builds and runs unmodified Marsum in WASM", async () => {
   const linked = await linkProgram(await read("examples/marsum-demo.burhan"), load);
   assert.match(await runModule(await compile(linked), ""), /ليلى/);
@@ -200,6 +210,37 @@ test("standalone execution worker can reuse a compiled native editor core", asyn
   const plan = messages.pop();
   assert.equal(plan.kind, "test-plan");
   assert.deepEqual([...plan.names], ["test.burhan"]);
+});
+
+test("standalone workers attach source locations only to compilation errors", {timeout: 30000}, async () => {
+  const html = await read("web/Burhan-Editor.html");
+  const code = JSON.parse(html.match(/^const workerCode = (".*");$/mu)[1]);
+  const embeddedCoreWasm = JSON.parse(html.match(/^const embeddedCoreWasm = (".*");$/mu)[1]);
+  const messages = [];
+  const self = { postMessage: message => messages.push(message) };
+  runInNewContext(code, { embeddedCoreWasm, self, TextEncoder, TextDecoder, Uint8Array, WebAssembly, atob });
+  await self.onmessage({data: {type: "init"}});
+  assert.equal(messages.pop().kind, "ready");
+  const name = "مسار/وحدة.burhan";
+  for (const backend of ["legacy", "sovereign"]) {
+    const data = { type: "run", backend, name: "main.burhan", input: "", mode: "check",
+      source: 'استورد "' + name + '"', files: [[name, "# أول\nاجعل ="]] };
+    await self.onmessage({data});
+    const issue = messages.pop();
+    assert.equal(issue.kind, "error");
+    assert.match(issue.text, /مسار\/وحدة\.burhan، السطر 2/u);
+    assert.equal(issue.location.file, name);
+    assert.equal(issue.location.line, 2);
+    await self.onmessage({data:{ ...data, mode: "app", source: 'اطبع_سطر "السطر 1"', files: [] }});
+    const ordinary = messages.pop();
+    assert.equal(ordinary.kind, "output");
+    assert.equal(ordinary.text.trim(), "السطر 1");
+    assert.equal(ordinary.location, undefined);
+    await self.onmessage({data:{ ...data, mode: "app", source: 'ارفض("السطر 1")', files: [] }});
+    const runtime = messages.pop();
+    assert.equal(runtime.kind, "error");
+    assert.equal(runtime.location, undefined);
+  }
 });
 
 test("links same-named modules relative to their importing documents", async () => {

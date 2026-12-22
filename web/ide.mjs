@@ -112,6 +112,7 @@ function scheduleTokens() {
   }
 }
 function render() {
+  refreshDiagnosticJump();
   invalidateNasaq();
   const source = program.value;
   const version = ++highlightVersion;
@@ -161,6 +162,7 @@ function fileLabel(button, name) {
   button.append(icon, label);
 }
 function renderFiles() {
+  refreshDiagnosticJump();
   const list = get("files");
   const strip = get("tabs");
   list.replaceChildren();
@@ -634,6 +636,44 @@ let suite;
 let timer;
 let downloadURL;
 const download = get("download-wasm");
+const diagnosticJump = get("diagnostic-jump");
+let jumpTarget;
+let runWorkspace;
+
+function diagnosticFile(target) {
+  if (!target || target.workspace !== files || !files.includes(target.file) ||
+      target.name !== target.file.name) return null;
+  const source = target.name === current ? program.value : target.file.source;
+  return source === target.source ? target.file : null;
+}
+function refreshDiagnosticJump() {
+  if (jumpTarget && !diagnosticFile(jumpTarget)) jumpTarget = undefined;
+  diagnosticJump.hidden = !jumpTarget;
+}
+function setDiagnosticJump(location, request) {
+  if (!runWorkspace || request?.type !== "run" || !location ||
+      typeof location.file !== "string" || !Number.isSafeInteger(location.line) || location.line < 1) return;
+  const name = location.file || request.name;
+  const file = runWorkspace.byName.get(name);
+  const source = name === request.name ? request.source : request.files.find(([path]) => path === name)?.[1];
+  if (!file || typeof source !== "string" || location.line > source.split("\n").length) return;
+  jumpTarget = { workspace: runWorkspace.files, file, name, source, line: location.line };
+  refreshDiagnosticJump();
+}
+diagnosticJump.addEventListener("click", () => {
+  refreshDiagnosticJump();
+  const target = jumpTarget;
+  if (!target) return;
+  openFile(target.name, true);
+  let start = 0;
+  for (let i = 1; i < target.line; i++) start = program.value.indexOf("\n", start) + 1;
+  const next = program.value.indexOf("\n", start);
+  program.setSelectionRange(start, next < 0 ? program.value.length : next);
+  const rowHeight = Number.parseFloat(getComputedStyle(program).lineHeight);
+  if (Number.isFinite(rowHeight)) program.scrollTop = Math.max(0, (target.line - 2) * rowHeight);
+  syncScroll();
+  updatePosition();
+});
 
 function clearDownload() {
   if (downloadURL) URL.revokeObjectURL(downloadURL);
@@ -643,12 +683,15 @@ function clearDownload() {
 }
 
 function write(text, isError = false) {
+  jumpTarget = undefined;
+  refreshDiagnosticJump();
   output.textContent = text;
   output.toggleAttribute("data-error", isError);
 }
 function idle(message) {
   clearTimeout(timer);
   pending = null;
+  runWorkspace = undefined;
   engine.textContent = message;
   run.disabled = false;
   get("check").disabled = false;
@@ -802,6 +845,7 @@ function startWorker() {
       if (suite) return recordTest(data);
       const error = data.kind === "error";
       write(data.text || "انتهى البرنامج بلا مخرجات.", error);
+      if (error) setDiagnosticJump(data.location, pending);
       if (!error && data.wasm instanceof Uint8Array) {
         downloadURL = URL.createObjectURL(new Blob([data.wasm], {type: "application/wasm"}));
         download.href = downloadURL;
@@ -820,6 +864,7 @@ async function runProgram(check = false) {
   showConsole("output");
   clearDownload();
   const dependencies = files.filter(file => file.name !== current).map(file => [file.name, file.source]);
+  runWorkspace = { files, byName: new Map(files.map(file => [file.name, file])) };
   const request = pending = { type: "run", source: program.value, name: current, files: dependencies,
     input: check ? "" : input.value, mode: check ? "check" : mode.value, backend: get("backend").value };
   lockRun();

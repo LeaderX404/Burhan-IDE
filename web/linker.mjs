@@ -77,16 +77,36 @@ export async function linkProgram(source, load, workspace = new Map(), entry = "
   };
 }
 
-export async function sourceError(error, sourceSpans, plan) {
-  const text = error instanceof Error ? error.message : String(error);
-  if (!sourceSpans.length || text.length > 64 * 1024) return text;
+function errorText(error) {
+  return error instanceof Error ? error.message : String(error);
+}
+function diagnosticRequest(command, text, sourceSpans) {
   const fields = [text, ...sourceSpans.flatMap(({ file, count }) => [file, String(count)])];
   let marker = "@burhan-diagnostic-field@";
   while (fields.some(field => field.includes(marker))) marker += "@";
+  return command + "\n" + marker + "\n" + fields.join("\n" + marker + "\n");
+}
+export async function sourceError(error, sourceSpans, plan) {
+  const text = errorText(error);
+  if (!sourceSpans.length || text.length > 64 * 1024) return text;
   try {
-    return await plan("diagnostic-v1\n" + marker + "\n" + fields.join("\n" + marker + "\n"));
+    return await plan(diagnosticRequest("diagnostic-v1", text, sourceSpans));
   } catch {
     // Never hide the compiler's original message if the diagnostic adapter fails.
     return text;
   }
+}
+export async function sourceDiagnostic(error, sourceSpans, plan) {
+  const text = errorText(error);
+  if (!sourceSpans.length || text.length > 64 * 1024) return { text };
+  try {
+    const output = await plan(diagnosticRequest("diagnostic-location-v1", text, sourceSpans));
+    const response = /^(\d{1,12})\n([^\r\n]*)\n/u.exec(output);
+    if (response) {
+      const result = { text: output.slice(response[0].length) };
+      if (Number(response[1]) > 0) result.location = { file: response[2], line: Number(response[1]) };
+      return result;
+    }
+  } catch {}
+  return { text };
 }
