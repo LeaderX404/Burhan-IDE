@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-const version = "0.1.1"
+const version = "0.1.2"
 const appURL = "https://burhan-editor.invalid/index.html"
 const feedLimit = 16384
 const appHeaders = "Content-Type: text/html; charset=utf-8\r\n" +
