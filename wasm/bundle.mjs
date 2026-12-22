@@ -162,8 +162,19 @@ html = await replace(html, '  <script type="module" src="./ide.mjs"></script>',
   '  <script>\n(() => {\n"use strict";\n' + slashClose(ide, "script") + "\n})();\n  </script>");
 async function withInstallation(html, prefix) {
   const markup = [
-    '      <button id="pwa-install" type="button" hidden>ثبّت محرر برهان</button>',
-    '      <span id="pwa-status" role="status"></span>',
+    '      <details id="pwa-tools" dir="rtl" hidden><summary>التطبيق والتحديثات</summary>',
+    '        <section class="pwa-tools-content">',
+    '          <button id="pwa-install" type="button" hidden>ثبّت محرر برهان</button>',
+    '          <button id="pwa-check-release" type="button" hidden>افحص التحديثات</button>',
+    '          <button id="pwa-notify-release" type="button" hidden>فعّل إشعارات النظام</button>',
+    '          <p id="pwa-status" role="status"></p>',
+    '        </section>',
+    '      </details>',
+    '      <section id="pwa-release-banner" class="pwa-tools-content" dir="rtl" aria-label="تحديث اختياري" hidden>',
+    '        <p role="status">تحديث اختياري جاهز. إصدارك الحالي ما زال فعالًا.</p>',
+    '        <button id="pwa-apply-release" type="button">اختر التحديث</button>',
+    '        <button id="pwa-later-release" type="button">لاحقًا</button>',
+    '      </section>',
   ].join("\n");
   const script = [
     '  <script id="pwa-setup">',
@@ -204,9 +215,7 @@ async function withInstallation(html, prefix) {
     '    manifest.href = new URL(' + JSON.stringify(prefix + "manifest.json") + ', location.href).href;',
     '    document.head.append(manifest);',
     '    const worker = new URL(' + JSON.stringify(prefix + "sw.js") + ', location.href);',
-    '    navigator.serviceWorker.register(worker, { scope: new URL("./", worker).href }).catch(() => {',
-    '      if (!status.textContent) status.textContent = "تعذّر تجهيز نسخة التثبيت. يمكنك تشغيل المحرر من هذه الصفحة.";',
-    '    });',
+    (await readFile(fromRoot("wasm/install-updates.js"), "utf8")).trimEnd(),
     '  })();',
     '  </script>',
   ].join("\n");
@@ -247,7 +256,17 @@ if (workerSource !== null) {
   const assetStart = "const assets = new Map([\n";
   const assetEnd = "].map(([path, type]) => [new URL(path, scope).href, type]));";
   const entries = rows.map(({path,type}) => "  [" + JSON.stringify(path) + ", " + patterns[type] + "],").join("\n");
-  const canonicalWorker = await replaceBlock(workerSource, assetStart, assetEnd, assetStart + entries + "\n" + assetEnd);
+  let canonicalWorker = await replaceBlock(workerSource, assetStart, assetEnd, assetStart + entries + "\n" + assetEnd);
+  const expected = {};
+  for (const {path} of rows) {
+    const bytes = outputs.find(([outputPath]) => outputPath === path)?.[1] ??
+      (path === "manifest.json" ? manifest : await readFile(fromRoot(path)));
+    expected[path] = createHash("sha256").update(bytes).digest("hex");
+  }
+  const integrityMarker = /^const integrity = .*; \/\/ generated-install-integrity\r?$/gm;
+  if ([...canonicalWorker.matchAll(integrityMarker)].length !== 1) throw new Error("Missing install integrity marker.");
+  canonicalWorker = canonicalWorker.replace(integrityMarker,
+    "const integrity = " + JSON.stringify(expected) + "; // generated-install-integrity");
   const marker = /^const cacheName = prefix \+ "v[12](?:-[0-9a-f]{16})?"; \/\/ generated-bundle-revision\r?$/gm;
   if ([...workerSource.matchAll(marker)].length !== 1) {
     throw new Error("sw.js must have one generated-bundle-revision marker.");
