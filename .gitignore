@@ -1,2 +1,4 @@
 __pycache__/
 test-artifacts/
+
+node_modules/

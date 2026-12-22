@@ -1,8 +1,7 @@
-import { maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, nextFilename, planTabClose, planStoredNavigation, maxFiles } from "./core.mjs";
+import { maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, nextFilename, planTabClose, planStoredNavigation, maxFiles, resolveLineInput } from "./core.mjs";
 
 import { runEditorCore } from "./sovereign-browser.mjs";
 import { formatSuite } from "./suite.mjs";
-import { resolveLineInput } from "./navigation.mjs";
 import { indexPreviewFiles, buildStaticPreview } from "./preview.mjs";
 
 const get = id => document.getElementById(id);
@@ -180,17 +179,32 @@ function setPaletteSelection(index, scroll = false) {
     if (scroll) selected.scrollIntoView({block:"nearest"});
   } else paletteQuery.removeAttribute("aria-activedescendant");
 }
-function updatePalette() {
+let paletteRevision = 0;
+async function updatePalette() {
+  const revision = ++paletteRevision;
   const query = paletteQuery.value;
   for(const mode of ["files","commands","lines","symbols"])
     get("palette-"+mode).setAttribute("aria-pressed",String(paletteMode===mode));
   let note = "";
   const terms = normalizePalette(query.replace(/^[>@:]\s*/u, "")).trim().split(/\s+/u);
   if (paletteMode === "lines") {
-    const here = activePaletteTarget() && resolveLineInput(paletteTarget.source,query);
+    const target = paletteTarget;
+    paletteItems = [];
+    paletteResults.replaceChildren();
+    paletteQuery.removeAttribute("aria-activedescendant");
+    get("palette-status").textContent = "جارٍ تحديد الموضع…";
+    let here = null;
+    try {
+      if (activePaletteTarget()) here = await resolveLineInput(target.source,query,planWorkspace);
+    } catch {
+      if (revision === paletteRevision && palette.open) get("palette-status").textContent = "تعذّر تحديد الموضع.";
+      return;
+    }
+    if (revision !== paletteRevision || !palette.open || paletteMode !== "lines" || target !== paletteTarget || query !== paletteQuery.value) return;
+    if (!activePaletteTarget()) here = null;
     paletteItems = here ? [{jump:here,title:"السطر "+here.line+"، العمود "+here.column}] : [];
     if (!here) note = !activePaletteTarget() ? "تغيّر الملف؛ افتح الانتقال من جديد." :
-      /^:?\s*$/u.test(query) ? "اكتب رقم السطر، أو السطر:العمود." : "رقم السطر أو العمود خارج الملف أو غير صالح.";
+      /^:?\s*$/u.test(query) ? "اكتب رقم السطر، أو السطر:العمود." : "رقم السطر أو العمود خارج ملف حتى 32 كيلوبايت، أو غير صالح.";
   } else {
     let options;
     if (paletteMode === "symbols") {
@@ -1146,7 +1160,7 @@ function refreshProblems() {
     meta.className = "problem-meta";
     const location = issue.target ? issue.target.name + "، السطر " + issue.target.line :
       issue.entry + "، موضع غير متاح في مساحة العمل";
-    meta.textContent = location + " · " + (issue.backend === "sovereign" ? "السيادي" : "المستقر");
+    meta.textContent = location + " · " + "السيادي";
     const message = document.createElement("span");
     message.textContent = issue.text;
     content.append(meta, message);
@@ -1376,7 +1390,7 @@ async function runProjectTests() {
   const sources = snapshot.map(({ name, source }) => [name, source]);
   const workspace = { files, byName: new Map(files.map(file => [file.name, file])) };
   const active = suite = { snapshot, tests: null, results: [], locations: [], sources, workspace,
-    backend: get("backend").value };
+    backend: "sovereign" };
   const request = pending = { type: "plan-tests", names: snapshot.map(({name}) => name) };
   lockRun();
   const reason = await runPolicy("suite", request, sources);
@@ -1396,7 +1410,7 @@ function startRun() {
     if (!suite?.tests) return stop(text);
     dropWorker();
     return recordTest({ kind: "error", text });
-  }, pending.backend === "sovereign" ? 60000 : 20000);
+  }, 60000);
 }
 function startWorker() {
   try {
@@ -1473,7 +1487,7 @@ async function runProgram(check = false) {
   const dependencies = files.filter(file => file.name !== current).map(file => [file.name, file.source]);
   runWorkspace = { files, byName: new Map(files.map(file => [file.name, file])) };
   const request = pending = { type: "run", source: program.value, name: current, files: dependencies,
-    input: check ? "" : input.value, mode: check ? "check" : mode.value, backend: get("backend").value };
+    input: check ? "" : input.value, mode: check ? "check" : mode.value, backend: "sovereign" };
   lockRun();
   const reason = await runPolicy(check ? "check" : "run", request);
   if (pending !== request) return;

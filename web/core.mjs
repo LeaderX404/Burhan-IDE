@@ -139,3 +139,21 @@ export async function readProject(raw, plan) {
   return { files: parsed.files.map(({ name, source, mode }) => ({ name, source, mode })),
     current: records[result.index].name };
 }
+
+
+// The native core chooses the line, column and Unicode scalar offset.
+// The DOM uses UTF-16 code units, so the browser translates that offset only.
+export async function resolveLineInput(source, value, plan) {
+  if (typeof value !== "string" || value.length > 1024 ||
+      typeof source !== "string" || new TextEncoder().encode(source).length > maxSourceBytes) return null;
+  let marker = "@burhan-line-field@";
+  while (source.includes(marker) || value.includes(marker)) marker += "@";
+  const reply = await plan("line-navigation-v1\n" + marker + "\n" + value + "\n" + marker + "\n" + source);
+  if (reply === "\n") return null;
+  const match = /^(\d+) (\d+) (\d+)\n$/u.exec(reply);
+  if (!match) throw new Error("رد انتقال غير صالح من نواة برهان.");
+  const [line,column,scalar] = match.slice(1).map(Number);
+  const chars = Array.from(source);
+  if (!line || !column || scalar > chars.length) throw new Error("موضع انتقال غير صالح.");
+  return {line,column,offset:chars.slice(0,scalar).join("").length};
+}

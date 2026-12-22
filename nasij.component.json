@@ -10,12 +10,6 @@
   ],
   "requires": [
     {
-      "capability": "compiler-wasm-legacy",
-      "provider": "burhan",
-      "relation": "embed",
-      "revision": "fb2b96e09f5182c64ab42541d88f6c6fda8242af"
-    },
-    {
       "capability": "compiler-wasm-sovereign",
       "provider": "burhan",
       "relation": "embed",

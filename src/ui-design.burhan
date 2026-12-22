@@ -398,7 +398,7 @@
         أرجع عنصر_اختيار("mode"، [["app"، "برنامج برهان"]، ["asm"، "تصدير WASM"]])
     نهاية
     إن اسم == "backend"
-        أرجع عنصر_اختيار("backend"، [["legacy"، "المستقر (burhan.svc)"]، ["sovereign"، "السيادي، تجريبي (burhan.syscall)"]])
+        أرجع عنصر_اختيار("backend"، [["sovereign"، "برهان السيادي (burhan.syscall)"]])
     نهاية
     أرجع ""
 نهاية

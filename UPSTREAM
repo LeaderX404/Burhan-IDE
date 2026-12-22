@@ -1,7 +1,7 @@
 https://github.com/LeaderX404/Burhan
 666c61bb12948a9f40f8bfb4b1bc7a6df85dc5a3
 
-# compiler.wasm: same Git blob on verified Burhan main (fb2b96e09f5182c64ab42541d88f6c6fda8242af).
+# tests/reference/compiler.wasm: legacy differential-test fixture only; same Git blob on verified Burhan main (fb2b96e09f5182c64ab42541d88f6c6fda8242af).
 wasm/compiler.wasm 1b12b4a4471d2b0504c1dd528c33b0250f33d0e1
 
 # Dialog source from verified Burhan main.

@@ -35,7 +35,7 @@ test("Burhan renders the same machine values for the editor engine and output se
   const render = section => spliceBundle("ui", "@control", section, "@control");
   const extract = html => [...html.matchAll(/<option value="([^"]*)">/gu)].map(m => m[1]);
   assert.deepEqual(extract(await render("run-mode")), ["app", "asm"]);
-  assert.deepEqual(extract(await render("backend")), ["legacy", "sovereign"]);
+  assert.deepEqual(extract(await render("backend")), ["sovereign"]);
   await assert.rejects(render("unregistered"));
 });
 
