@@ -35,7 +35,7 @@ for (const [name, path] of mirrors) {
 }
 // Keep the public modular entry points as generated, checkable assets.
 for (const [source, target, components] of [
-  ["index.template.html", "index.html", [["theme-color", "@@THEME_COLOR@@"], ["run-mode", "@@RUN_MODE@@"], ["backend", "@@BACKEND@@"], ["toolbar", "@@TOOLBAR@@"], ["activity-bar", "@@ACTIVITY_BAR@@"], ["example-options", "@@EXAMPLE_OPTIONS@@"], ["dialog-examples", "@@DIALOG_EXAMPLES@@"], ["local-tools", "@@LOCAL_TOOLS@@"], ["mobile-query", "@@MOBILE_QUERY@@"]]],
+  ["index.template.html", "index.html", [["document-head", "@@DOCUMENT_HEAD@@"], ["icon-defs", "@@ICON_DEFS@@"], ["run-mode", "@@RUN_MODE@@"], ["backend", "@@BACKEND@@"], ["toolbar", "@@TOOLBAR@@"], ["activity-bar", "@@ACTIVITY_BAR@@"], ["example-options", "@@EXAMPLE_OPTIONS@@"], ["dialog-examples", "@@DIALOG_EXAMPLES@@"], ["local-tools", "@@LOCAL_TOOLS@@"], ["mobile-query", "@@MOBILE_QUERY@@"]]],
 ]) {
   let contents = await readFile(fromRoot("src/ui/" + source), "utf8");
   for (const [section, anchor] of components) {

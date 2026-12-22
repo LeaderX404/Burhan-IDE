@@ -119,3 +119,16 @@ test("Burhan generates the entire stylesheet, including desktop cascade and RTL 
   assert.match(stylesheet,/direction: rtl; unicode-bidi: plaintext;/u);
   assert.ok(stylesheet.indexOf("width: 223px;") < stylesheet.indexOf("@media (max-width: 720px)"));
 });
+
+test("native head and SVG sprite retain metadata, theme and accessible icon references", async () => {
+  const render = section => spliceBundle("ui", "@part", section, "@part");
+  const head=await render("document-head"), icons=await render("icon-defs");
+  const theme=await render("theme-color");
+  assert.match(head,/<meta charset="utf-8">/u);
+  assert.ok(head.includes('<meta name="theme-color" content="' + theme + '">'));
+  assert.match(head,/<link rel="stylesheet" href="\.\/ide\.css">/u);
+  assert.match(icons,/<svg class="symbols"[^>]+aria-hidden="true">/u);
+  const ids=[...icons.matchAll(/<symbol id="([^"]+)"/gu)].map(m=>m[1]);
+  const toolbar=(await render("toolbar"))+(await render("activity-bar"));
+  for(const m of toolbar.matchAll(/href="#([^"]+)"/gu)) assert.ok(ids.includes(m[1]),m[1]);
+});
