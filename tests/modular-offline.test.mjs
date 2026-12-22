@@ -3,9 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createHash, webcrypto } from "node:crypto";
 import { runInNewContext } from "node:vm";
-import { runEditorCore } from "../web/sovereign-browser.mjs";
-import { runModule } from "../web/runtime.mjs";
-import { packTransport } from "../web/transport.mjs";
+import { runBrowser, runEditorCore } from "../web/sovereign-browser.mjs";
 import { linkProgram } from "../web/linker.mjs";
 
 const script = await readFile(new URL("../web/sw.js", import.meta.url), "utf8");
@@ -86,7 +84,8 @@ test("native modular catalog matches every published byte and local module depen
       }
     }
   }
-  for(const name of ["index.html","ide.css","runner.mjs","navigation.mjs","suite.mjs","preview.mjs","compiler.wasm","sovereign-seed.wasm","ide-core.wasm","ide-notebook.wasm","ide-nasaq.wasm","ide-hazm.wasm","marsum.burhan","daftar.burhan"])
+  for(const old of ["runtime.mjs","transport.mjs","compiler.wasm","navigation.mjs"]) assert(!Object.hasOwn(assets,old),old);
+  for(const name of ["index.html","ide.css","runner.mjs","suite.mjs","preview.mjs","sovereign-seed.wasm","ide-core.wasm","ide-notebook.wasm","ide-nasaq.wasm","ide-hazm.wasm","marsum.burhan","daftar.burhan"])
     assert(Object.hasOwn(assets,name),name);
 });
 
@@ -106,12 +105,16 @@ test("modular editor installs an exact snapshot, waits for activation, and runs 
     assert.deepEqual(Buffer.from(await (await h.request(name)).arrayBuffer()),bodies.get(name),name);
   assert.deepEqual(Buffer.from(await (await h.request("?demo=1",{mode:"navigate"})).arrayBuffer()),bodies.get("index.html"));
   const cached=async name=>new Uint8Array(await (await h.request(name)).arrayBuffer());
-  const compiler=await WebAssembly.compile(await cached("compiler.wasm"));
+  const compiler=await WebAssembly.compile(await cached("sovereign-seed.wasm"));
   const core=await WebAssembly.compile(await cached("ide-core.wasm"));
   const source='استورد "جزء.burhan"\nاطبع_سطر قيمة()';
   const files=new Map([["جزء.burhan","دالة قيمة()\n أرجع 42\nنهاية"]]);
   const linked=await linkProgram(source,async name=>new TextDecoder().decode(await cached(name)),files,"main.burhan",input=>runEditorCore(core,input));
-  assert.equal((await runModule(packTransport(await runModule(compiler,linked.source)),"")).trim(),"42");
+  const build=await runBrowser(compiler,{args:["entry.burhan","-o","program.wasm"],files:new Map([["entry.burhan",linked.source]])});
+  assert.equal(build.status,0,build.stderr);
+  const result=await runBrowser(build.files.get("program.wasm"));
+  assert.equal(result.status,0,result.stderr);
+  assert.equal(result.stdout.trim(),"42");
 });
 
 test("offline cache excludes private data, unknown requests and outside callers",async()=>{
@@ -120,7 +123,7 @@ test("offline cache excludes private data, unknown requests and outside callers"
   for(const [name,options] of [
     ["unknown.burhan",{}],["ide.mjs?private=1",{}],["../index.html",{}],
     ["https://else.invalid/ide.mjs",{}],["ide.mjs",{method:"POST"}],
-    ["compiler.wasm",{headers:new Headers({range:"bytes=0-8"})}]
+    ["sovereign-seed.wasm",{headers:new Headers({range:"bytes=0-8"})}]
   ]) assert.equal(h.request(name,options),undefined,name);
   assert.equal((await h.ready("https://else.invalid/web/index.html")).ok,false);
   assert.equal((await h.ready(key("ide.mjs"))).ok,false);

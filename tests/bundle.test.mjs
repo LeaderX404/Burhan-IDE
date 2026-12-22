@@ -1,3 +1,4 @@
+import { gunzipSync } from "node:zlib";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -39,13 +40,13 @@ function openPWA(script, href, isSecureContext = true) {
 }
 
 test("named standalone bundles embed the same compiler and gate PWA on secure HTTP(S)", async () => {
-  const seed = await readFile(new URL("../compiler.wasm", import.meta.url));
+  const seed = await readFile(new URL("../wasm/sovereign/seed1.wasm", import.meta.url));
   for (const [name, href] of cases) {
     const html = await asset(name);
-    const embedded = /const embeddedWasm = \\?"([A-Za-z0-9+/=]+)\\?"/u.exec(html);
+    const embedded = /const embeddedSovereignWasm = \\?"([A-Za-z0-9+/=]+)\\?"/u.exec(html);
     assert(embedded, name);
-    assert.deepEqual(Buffer.from(embedded[1], "base64"), seed);
-    assert.match(html, /Uint8Array\.from\(atob\(embeddedWasm\)/u);
+    assert.deepEqual(gunzipSync(Buffer.from(embedded[1], "base64")), seed);
+    assert.match(html, /await inflateWasm\(embeddedSovereignWasm\)/u);
     assert.doesNotMatch(html, /<script[^>]+src=|<link[^>]+href=|import\.meta|fetch\s*\(/u);
     assert.match(html, /id="pwa-install"[^>]+hidden/u);
     const setup = /<script id="pwa-setup">([\s\S]+?)<\/script>/u.exec(html);
