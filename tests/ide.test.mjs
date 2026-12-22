@@ -12,8 +12,8 @@ import { runEditorCore } from "../web/sovereign-browser.mjs";
 const asset = name => new URL("../web/" + name, import.meta.url);
 const seed = await readFile(asset("compiler.wasm"));
 const compiler = await WebAssembly.compile(seed);
-const core = await WebAssembly.compile(await readFile(asset("ide-core.wasm")));
 const source = name => readFile(asset(name), "utf8");
+const core = await WebAssembly.compile(await readFile(asset("ide-core.wasm")));
 async function run(code, input = "") {
   const linked = await linkProgram(code, source, new Map(), "", request => runEditorCore(core, request));
   return runModule(packTransport(await runModule(compiler, linked.source)), input);

@@ -1746,10 +1746,13 @@ get("project-search-form").addEventListener("submit", event => {
   const notice = get("dialog-status");
   const send = get("dialog-send");
   const explicit = get("dialog-explicit");
+  const contractLabel = get("dialog-contract");
+  const insert = get("dialog-insert");
   const tabs = [get("tab-notebook"), get("tab-explicit")];
   const panels = [get("dialog-notebook-panel"), get("dialog-explicit-panel")];
   const emptyPreview = "لا توجد صيغة صريحة بعد.";
   let session = "", waiting = false, worker, pending, timer;
+  let approvedSource = "", insertableSource = "", sessionRevision = 0, approvalToken = "", capability = "";
 
   function selectTab(i, focus = false) {
     tabs.forEach((tab, n) => {
@@ -1772,6 +1775,7 @@ get("project-search-form").addEventListener("submit", event => {
 
   function refresh() {
     send.disabled = Boolean(pending);
+    insert.disabled = Boolean(pending) || !insertableSource;
     field.readOnly = Boolean(pending);
     for (const item of choices.children) item.disabled = Boolean(pending);
     label.textContent = waiting ? "اكتب ردّك" : "اكتب أمرًا بالعربية";
@@ -1796,6 +1800,10 @@ get("project-search-form").addEventListener("submit", event => {
     endWorker();
     session = "";
     waiting = false;
+    sessionRevision++;
+    approvedSource = ""; approvalToken = ""; capability = "";
+    insertableSource = "";
+    contractLabel.textContent = "";
     field.value = "";
     explicit.textContent = emptyPreview;
     notice.textContent = "";
@@ -1834,7 +1842,7 @@ get("project-search-form").addEventListener("submit", event => {
     notice.textContent = message;
     refresh();
   }
-  function receive(result) {
+  function receive(result, intent) {
     const { kind, state, question, output, explicit: preview, options } = result ?? {};
     if (!["confirm", "repair", "done", "error", "idle"].includes(kind) ||
         typeof state !== "string" || /[\r\n]/u.test(state) || state.length > 65536 ||
@@ -1844,12 +1852,43 @@ get("project-search-form").addEventListener("submit", event => {
       failed("وصل رد غير صالح من برهان. أعد المحاولة أو أغلق الجلسة.");
       return;
     }
+    if (kind === "confirm" && (!intent || intent.version !== 1 || intent.requiresConfirmation !== true ||
+        intent.kind !== "preview" || !intent.contract ||
+        typeof intent.contract.source !== "string" || typeof intent.approvalToken !== "string" || !Array.isArray(intent.changes) ||
+        intent.changes.some(change => !change || [change.field, change.before, change.after].some(value => typeof value !== "string")) ||
+        ["operation", "resultType", "effect"].some(key => typeof intent.contract[key] !== "string"))) {
+      failed("لم يصل عقد مقصد صالح؛ لم يُنفَّذ شيء.");
+      return;
+    }
+    if (kind === "done" && approvedSource && preview !== approvedSource) {
+      failed("الصيغة الناتجة لا تطابق المعاينة؛ لن تُدرج في المحرر.");
+      return;
+    }
     clearTimeout(timer);
     pending = null;
     session = state;
     waiting = kind === "confirm" || kind === "repair";
     notice.textContent = "";
-    explicit.textContent = kind === "done" && preview ? preview : emptyPreview;
+    if (kind === "confirm") {
+      approvedSource = intent.contract.source;
+      approvalToken = intent.approvalToken;
+      capability = intent.contract.effect;
+      contractLabel.textContent = "المقصد: " + intent.contract.operation + " | النوع: " +
+        intent.contract.resultType + " | الأثر: " + intent.contract.effect;
+      explicit.textContent = approvedSource;
+      add("engine", contractLabel.textContent + "\n" + approvedSource +
+        intent.changes.map(change => "\n" + change.field + ": " + change.before + " ← " + change.after).join(""));
+      insertableSource = "";
+    } else if (kind === "done" && preview) {
+      explicit.textContent = preview;
+      insertableSource = preview;
+      approvedSource = ""; approvalToken = ""; capability = "";
+    } else {
+      explicit.textContent = emptyPreview;
+      contractLabel.textContent = "";
+      approvedSource = ""; approvalToken = ""; capability = "";
+      insertableSource = "";
+    }
     choices.replaceChildren();
     if (waiting) {
       add("engine", question);
@@ -1869,7 +1908,12 @@ get("project-search-form").addEventListener("submit", event => {
   }
   function request(value, shown = value) {
     if (pending || !value.trim()) return;
-    pending = { type: "dialog", action: waiting ? "reply" : "command", state: session, text: value };
+    if (!waiting) {
+      approvedSource = ""; approvalToken = ""; capability = "";
+      contractLabel.textContent = "";
+    }
+    insertableSource = "";
+    pending = { type: "dialog-transaction", action: waiting ? "reply" : "command", state: session, text: value, approvalToken, capability };
     add("user", shown);
     field.value = "";
     notice.textContent = "جارٍ قراءة طلبك…";
@@ -1884,7 +1928,7 @@ get("project-search-form").addEventListener("submit", event => {
         };
         started.onmessage = ({ data }) => {
           if (worker !== started || !pending) return;
-          if (data.kind === "dialog") receive(data.result);
+          if (data.kind === "dialog") receive(data.result, data.intent);
           else failed(typeof data.text === "string" ? data.text : "تعذّر تشغيل جلسة برهان.");
         };
       }
@@ -1895,6 +1939,25 @@ get("project-search-form").addEventListener("submit", event => {
     }
   }
 
+  insert.addEventListener("click", async () => {
+    if (pending || !insertableSource) return;
+    const source = insertableSource;
+    const revision = sessionRevision;
+    insert.disabled = true;
+    try {
+      const file = await addNamedFile("new", "", source + "\n", "app",
+        () => revision === sessionRevision && source === insertableSource);
+      if (file) {
+        openFile(file.name, true);
+        notice.textContent = "أُنشئ ملف جديد دون تعديل الملفات السابقة أو تشغيله.";
+        insertableSource = "";
+      }
+    } catch (error) {
+      notice.textContent = error.message;
+    } finally {
+      refresh();
+    }
+  });
   open.addEventListener("click", () => showPane());
   close.addEventListener("click", reset);
   pane.addEventListener("keydown", event => {
