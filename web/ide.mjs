@@ -2,6 +2,7 @@ import { maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, vali
 
 import { runEditorCore } from "./sovereign-browser.mjs";
 import { formatSuite } from "./suite.mjs";
+import { resolveLineInput } from "./navigation.mjs";
 import { indexPreviewFiles, buildStaticPreview } from "./preview.mjs";
 
 const get = id => document.getElementById(id);
@@ -123,6 +124,50 @@ const paletteCommands = Array.from(get("palette-registry").content.querySelector
 let paletteMode = "files";
 let paletteItems = [];
 let paletteIndex = 0;
+let paletteTarget;
+let paletteJob;
+let paletteDefinitions;
+let paletteNote = "";
+function stopPaletteOutline() {
+  if (!paletteJob) return;
+  clearTimeout(paletteJob.timer);
+  paletteJob.worker.terminate();
+  paletteJob = undefined;
+}
+function activePaletteTarget() {
+  return paletteTarget && current === paletteTarget.name && diagnosticFile(paletteTarget);
+}
+function requestPaletteOutline() {
+  if (!activePaletteTarget()) return;
+  const target = paletteTarget;
+  try {
+    const worker = makeWorker();
+    const job = paletteJob = {worker};
+    const finish = message => {
+      if (paletteJob !== job) return;
+      stopPaletteOutline();
+      paletteNote = message;
+      if (palette.open) updatePalette();
+    };
+    worker.onerror = event => {
+      event.preventDefault();
+      finish("تعذّر فهرسة الدوال.");
+    };
+    worker.onmessage = ({data}) => {
+      if (paletteJob !== job || !palette.open || paletteMode !== "symbols") return;
+      if (!activePaletteTarget() || target !== paletteTarget) return finish("تغيّر الملف؛ افتح فهرسه من جديد.");
+      if (data.kind !== "outline" || !Array.isArray(data.definitions)) return finish("تعذّر فهرسة الدوال.");
+      paletteDefinitions = data.definitions.filter(d =>
+        typeof d.name === "string" && d.name.length > 0 && Number.isSafeInteger(d.line) && d.line > 0 &&
+        Number.isSafeInteger(d.start) && Number.isSafeInteger(d.end) && d.start >= 0 && d.end > d.start &&
+        target.source.slice(d.start,d.end) === d.name);
+      finish(data.limited ? "الفهرس متاح لملف حتى 32 كيلوبايت." :
+        data.truncated ? "أول 100 تعريف في الملف." : "");
+    };
+    job.timer = setTimeout(()=>finish("تأخّر فهرس الدوال."),5000);
+    postWithWorkspaceCore(worker,{type:"outline",source:target.source,ranges:true});
+  } catch { stopPaletteOutline(); paletteNote = "تعذّر فهرسة الدوال."; }
+}
 const normalizePalette = value => value.normalize("NFKC").toLocaleLowerCase().replace(/[\p{Mn}ـ]/gu, "");
 function setPaletteSelection(index, scroll = false) {
   paletteIndex = index;
@@ -135,14 +180,28 @@ function setPaletteSelection(index, scroll = false) {
   } else paletteQuery.removeAttribute("aria-activedescendant");
 }
 function updatePalette() {
-  if (paletteQuery.value.startsWith(">")) paletteMode = "commands";
-  get("palette-files").setAttribute("aria-pressed", String(paletteMode === "files"));
-  get("palette-commands").setAttribute("aria-pressed", String(paletteMode === "commands"));
-  const terms = normalizePalette(paletteQuery.value.replace(/^>\s*/u, "")).trim().split(/\s+/u);
-  const options = paletteMode === "commands" ? paletteCommands.filter(command => !get(command.id)?.disabled) :
-    files.map(file => ({file, title: file.name}));
-  paletteItems = options.filter(item => terms.every(term => normalizePalette(item.title + " " +
-    (item.terms || "")).includes(term)));
+  const query = paletteQuery.value;
+  for(const mode of ["files","commands","lines","symbols"])
+    get("palette-"+mode).setAttribute("aria-pressed",String(paletteMode===mode));
+  let note = "";
+  const terms = normalizePalette(query.replace(/^[>@:]\s*/u, "")).trim().split(/\s+/u);
+  if (paletteMode === "lines") {
+    const here = activePaletteTarget() && resolveLineInput(paletteTarget.source,query);
+    paletteItems = here ? [{jump:here,title:"السطر "+here.line+"، العمود "+here.column}] : [];
+    if (!here) note = !activePaletteTarget() ? "تغيّر الملف؛ افتح الانتقال من جديد." :
+      /^:?\s*$/u.test(query) ? "اكتب رقم السطر، أو السطر:العمود." : "رقم السطر أو العمود خارج الملف أو غير صالح.";
+  } else {
+    let options;
+    if (paletteMode === "symbols") {
+      const valid = activePaletteTarget();
+      options = valid ? (paletteDefinitions || []).map(symbol=>({symbol,title:symbol.name+"، السطر "+symbol.line})) : [];
+      note = valid ? (paletteJob ? "جارٍ فهرسة دوال الملف…" : paletteNote) : "تغيّر الملف؛ افتح فهرسه من جديد.";
+    } else {
+      options = paletteMode === "commands" ? paletteCommands.filter(command=>!get(command.id)?.disabled) :
+        files.map(file=>({file,title:file.name}));
+    }
+    paletteItems = options.filter(item=>terms.every(term=>normalizePalette(item.title+" "+(item.terms||"")).includes(term)));
+  }
   const nodes = paletteItems.map(({ title }, index) => {
     const option = document.createElement("div");
     option.id = "palette-option-" + index;
@@ -153,21 +212,44 @@ function updatePalette() {
     return option;
   });
   paletteResults.replaceChildren(...nodes);
-  get("palette-status").textContent = nodes.length ? "" : "لا توجد نتائج.";
+  get("palette-status").textContent = note || (nodes.length ? "" : "لا توجد نتائج.");
   setPaletteSelection(0);
 }
-function openPalette(mode) {
+function openPalette(mode, query) {
+  stopPaletteOutline();
   paletteMode = mode;
-  paletteQuery.value = mode === "commands" ? ">" : "";
-  paletteQuery.placeholder = mode === "commands" ? "اكتب اسم أمر" : "اكتب اسم ملف";
-  updatePalette();
+  const prefixes = {files:"",commands:">",lines:":",symbols:"@"};
+  const labels = {files:"اكتب اسم ملف",commands:"اكتب اسم أمر",lines:"رقم السطر:العمود",symbols:"اكتب اسم دالة"};
+  const file = files.find(f=>f.name===current);
+  paletteTarget = file ? { workspace:files,file,name:current,source:program.value } : null;
+  paletteDefinitions = undefined;
+  paletteNote = "";
+  paletteQuery.value = query ?? prefixes[mode];
+  paletteQuery.placeholder = labels[mode];
+  paletteQuery.setAttribute("aria-label",labels[mode]);
   if (!palette.open) palette.showModal();
+  if (mode === "symbols") requestPaletteOutline();
+  updatePalette();
   paletteQuery.focus();
-  paletteQuery.setSelectionRange(paletteQuery.value.length, paletteQuery.value.length);
+  paletteQuery.setSelectionRange(paletteQuery.value.length,paletteQuery.value.length);
 }
 function choosePalette(index) {
   const item = paletteItems[index];
   if (!item || !palette.open) return;
+  if (item.id === "palette-lines" || item.id === "palette-symbols") return openPalette(item.id.slice(8));
+  if (item.jump || item.symbol) {
+    if (!activePaletteTarget()) return updatePalette();
+    const target = item.jump || item.symbol;
+    stopPaletteOutline();
+    palette.close();
+    if (mobile.matches) { showExplorer(false); showNotebook(false); showSearch(false); }
+    program.focus();
+    selectSourceLine(target.line);
+    program.setSelectionRange(target.offset ?? target.start,target.offset ?? target.end);
+    syncScroll();
+    updatePosition();
+    return;
+  }
   palette.close();
   if (item.file) {
     if (files.includes(item.file)) openFile(item.file.name,true);
@@ -189,7 +271,13 @@ function choosePalette(index) {
 get("quick-open").addEventListener("click", () => openPalette("files"));
 get("palette-files").addEventListener("click", () => openPalette("files"));
 get("palette-commands").addEventListener("click", () => openPalette("commands"));
-paletteQuery.addEventListener("input", updatePalette);
+get("palette-lines").addEventListener("click",()=>openPalette("lines"));
+get("palette-symbols").addEventListener("click",()=>openPalette("symbols"));
+paletteQuery.addEventListener("input", () => {
+  const mode = ({">":"commands",":":"lines","@":"symbols"})[paletteQuery.value[0]];
+  if (mode && mode !== paletteMode) openPalette(mode,paletteQuery.value);
+  else updatePalette();
+});
 paletteQuery.addEventListener("keydown", event => {
   if (event.isComposing) return;
   if (event.key === "Escape") {
@@ -210,6 +298,12 @@ paletteQuery.addEventListener("keydown", event => {
 document.addEventListener("keydown", event => {
   if (event.isComposing || event.altKey || event.defaultPrevented || event.repeat) return;
   if (document.querySelector("dialog[open]:not(#quick-palette)")) return;
+  if ((event.ctrlKey || event.metaKey) &&
+      ((!event.shiftKey && event.key.toLowerCase() === "g") || (event.shiftKey && event.key.toLowerCase() === "o"))) {
+    event.preventDefault();
+    openPalette(event.shiftKey ? "symbols" : "lines");
+    return;
+  }
   if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === "f") {
     event.preventDefault();
     if (palette.open) palette.close();
@@ -230,6 +324,9 @@ document.addEventListener("keydown", event => {
 });
 palette.addEventListener("close", () => {
   if (palette.open) return;
+  stopPaletteOutline();
+  paletteTarget = undefined;
+  paletteDefinitions = undefined;
   paletteItems = [];
   paletteResults.replaceChildren();
   paletteQuery.value = "";
@@ -1704,7 +1801,7 @@ async function installOffline() {
     const assets = [
       new URL("./", import.meta.url).href,
       ...["index.html", "core.mjs", "ide.mjs", "runner.mjs", "sw.js",
-        "runtime.mjs", "transport.mjs", "linker.mjs", "highlight.mjs", "search.mjs", "preview.mjs", "ide-core.wasm", "ide-notebook.wasm", "text.burhan", "csv.burhan", "money.burhan", "istidlal.burhan",
+        "runtime.mjs", "transport.mjs", "linker.mjs", "highlight.mjs", "search.mjs", "preview.mjs", "navigation.mjs", "ide-core.wasm", "ide-notebook.wasm", "text.burhan", "csv.burhan", "money.burhan", "istidlal.burhan",
         ...[...samples.keys()].map(name => `${name}.burhan`)]
         .map(name => new URL(`./${name}`, import.meta.url).href),
       ...Array.from(document.querySelectorAll('link[rel="stylesheet"]'), link => link.href),

@@ -133,7 +133,7 @@ self.onmessage = async ({ data }) => {
     }
     if (data.type === "outline") {
       const result = await outlineDocument(data.source,
-        async request => runEditorCore(await getIdeCore(data.core), request));
+        async request => runEditorCore(await getIdeCore(data.core), request),data.ranges === true);
       self.postMessage({ kind: "outline", ...result });
       return;
     }

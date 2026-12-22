@@ -11,11 +11,13 @@ function framedFields(fields, label) {
   while (fields.some(field => field.includes(marker))) marker += "@";
   return label + "\n" + marker + "\n" + fields.join("\n" + marker + "\n");
 }
-export async function outlineDocument(source, plan) {
+export async function outlineDocument(source, plan, withRanges = false) {
   if (typeof source !== "string" || new TextEncoder().encode(source).length > 32 * 1024)
     return { limited: true, definitions: [] };
   const lines = source.split("\n");
   const definitions = [];
+  const offsets = [0];
+  if (withRanges) for (const line of lines) offsets.push(offsets.at(-1) + line.length + 1);
   let batch = [];
   async function flush() {
     if (!batch.length) return;
@@ -29,7 +31,14 @@ export async function outlineDocument(source, plan) {
       const item = batch[index];
       if (!item || index <= last || start >= end || end > item.chars.length)
         throw new Error("نطاق غير صالح لفهرس الدوال.");
-      definitions.push({ line: item.number, name: item.chars.slice(start, end).join("") });
+      const name = item.chars.slice(start, end).join("");
+      const definition = {line:item.number,name};
+      if (withRanges) {
+        const begin=offsets[item.number-1]+item.chars.slice(0,start).join("").length;
+        definition.start=begin;
+        definition.end=begin+name.length;
+      }
+      definitions.push(definition);
       last = index;
     }
     batch = [];

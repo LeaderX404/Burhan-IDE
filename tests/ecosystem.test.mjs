@@ -10,6 +10,7 @@ import { runEditorCore } from "../wasm/sovereign/browser.mjs";
 import { spliceBundle } from "../wasm/bundle-core.mjs";
 
 import { outlineDocument } from "../web/highlight.mjs";
+import { resolveLineInput } from "../web/navigation.mjs";
 import { searchDocuments } from "../web/search.mjs";
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
@@ -388,4 +389,18 @@ test("native project matching preserves literal Unicode, CRLF, and UTF-16 offset
   assert.deepEqual(await searchDocuments("مفقود",["سطر"],planWorkspace),{matches:[],truncated:false});
   await assert.rejects(searchDocuments("أ",["أ".repeat(16385)],async()=>assert.fail("must not inspect oversized source")));
   await assert.rejects(searchDocuments("أ",["أ"],async()=> "1 0 99\n"));
+});
+
+test("quick line navigation accepts Arabic digits, counts scalars, and rejects out-of-range input",()=>{
+ const source="أ\r\n😀ب\nآخر";
+ assert.deepEqual(resolveLineInput(source,":٢:۲"),{line:2,column:2,offset:5});
+ assert.deepEqual(resolveLineInput(source,"3"),{line:3,column:1,offset:7});
+ for (const bad of ["0","4","2:4","abc","2:-1","2:1:1","00000000"]) assert.equal(resolveLineInput(source,bad),null,bad);
+});
+test("native symbol outline exposes precise DOM spans only on request",async()=>{
+ const source="# ن😀x\r\n  دالة 𐐀_برهان٢(س: صحيح)\r\nنهاية";
+ const answer=await outlineDocument(source,planWorkspace,true);
+ assert.equal(answer.limited,false);
+ assert.deepEqual(answer.definitions,[{line:2,name:"𐐀_برهان٢",start:15,end:24}]);
+ assert.equal(source.slice(answer.definitions[0].start,answer.definitions[0].end),"𐐀_برهان٢");
 });
