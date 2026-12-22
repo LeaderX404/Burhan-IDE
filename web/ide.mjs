@@ -1,5 +1,6 @@
 import { lex, maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, maxFiles } from "./core.mjs";
 
+import { runModule } from "./runtime.mjs";
 import { formatSuite } from "./suite.mjs";
 
 const get = id => document.getElementById(id);
@@ -264,18 +265,40 @@ importFile.addEventListener("change", async () => {
     status.textContent = "تعذّرت قراءة الملف كنص UTF-8.";
   }
 });
-get("rename-file").addEventListener("submit", event => {
+let workspaceCore;
+async function loadWorkspaceCore() {
+  const response = await fetch(new URL("./ide-core.wasm", import.meta.url));
+  if (!response.ok) throw new Error("تعذّر تحميل نواة مساحة العمل.");
+  return WebAssembly.compile(await response.arrayBuffer());
+}
+async function planWorkspace(request) {
+  workspaceCore ??= loadWorkspaceCore().catch(error => { workspaceCore = undefined; throw error; });
+  return runModule(await workspaceCore, request);
+}
+let renameRequest = 0;
+get("rename-file").addEventListener("submit", async event => {
   event.preventDefault();
   const field = get("file-name");
   const entered = field.value.trim();
   const name = entered.endsWith(".burhan") ? entered : entered + ".burhan";
-  if (name === current) return;
-  if (!validWorkspacePath(name) || files.some(file => file.name === name)) {
+  const target = files.find(file => file.name === current);
+  const original = current;
+  const ticket = ++renameRequest;
+  if (name === original) return;
+  let valid;
+  try {
+    valid = await validWorkspacePath(name, planWorkspace);
+  } catch (error) {
+    if (ticket === renameRequest) status.textContent = error.message;
+    return;
+  }
+  if (ticket !== renameRequest || current !== original || !files.includes(target)) return;
+  if (!valid || files.some(file => file.name === name)) {
     status.textContent = "اختر مسارًا نسبيًا صالحًا وغير مستخدم.";
     return;
   }
-  files.find(file => file.name === current).name = name;
-  tabs = tabs.map(tab => tab === current ? name : tab);
+  target.name = name;
+  tabs = tabs.map(tab => tab === original ? name : tab);
   current = name;
   renderFiles();
   storeWorkspace();
@@ -294,17 +317,17 @@ folderInput.addEventListener("change", async () => {
   folderInput.value = "";
   if (!selected.length) return;
   try {
-    restoreProject(await readFolder(selected));
+    restoreProject(await readFolder(selected, planWorkspace));
   } catch (error) {
     status.textContent = "تعذّر استيراد المجلد: " + error.message;
   }
 });
 const projectInput = get("project-input");
-get("project-export").addEventListener("click", () => {
+get("project-export").addEventListener("click", async () => {
   try {
     const payload = JSON.stringify({ format: "burhan-ide-project", version: 1, current,
       files: files.map(({name, source, mode}) => ({ name, source, mode })) });
-    readProject(payload);
+    await readProject(payload, planWorkspace);
     const url = URL.createObjectURL(new Blob([payload], { type: "application/json" }));
     const link = document.createElement("a");
     link.href = url;
@@ -323,7 +346,7 @@ projectInput.addEventListener("change", async () => {
   if (!selected) return;
   try {
     if (selected.size > 5 * 1024 * 1024) throw new Error("مساحة العمل أكبر من الحد.");
-    const project = readProject(new TextDecoder("utf-8", { fatal: true }).decode(await selected.arrayBuffer()));
+    const project = await readProject(new TextDecoder("utf-8", { fatal: true }).decode(await selected.arrayBuffer()), planWorkspace);
     restoreProject(project);
   } catch {
     status.textContent = "تعذّر قراءة ملف مساحة العمل؛ لم يُستبدل أي ملف.";
@@ -785,7 +808,7 @@ async function installOffline() {
     const assets = [
       new URL("./", import.meta.url).href,
       ...["index.html", "core.mjs", "ide.mjs", "runner.mjs", "sw.js",
-        "runtime.mjs", "transport.mjs", "linker.mjs", "text.burhan", "csv.burhan", "money.burhan", "istidlal.burhan",
+        "runtime.mjs", "transport.mjs", "linker.mjs", "ide-core.wasm", "text.burhan", "csv.burhan", "money.burhan", "istidlal.burhan",
         ...Object.keys(samples).map(name => `${name}.burhan`)]
         .map(name => new URL(`./${name}`, import.meta.url).href),
       ...Array.from(document.querySelectorAll('link[rel="stylesheet"]'), link => link.href),

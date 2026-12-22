@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 import { readFile } from "node:fs/promises";
-import { readProject, readFolder } from "../web/core.mjs";
+import { readProject, readFolder, validWorkspacePath } from "../web/core.mjs";
 import { linkProgram as link, sourceError } from "../wasm/linker.mjs";
 import { packTransport } from "../wasm/transport.mjs";
 import { runModule } from "../wasm/runtime.mjs";
@@ -12,6 +12,7 @@ const load = name => read("web/" + name);
 const compiler = await WebAssembly.compile(await readFile(new URL("../compiler.wasm", import.meta.url)));
 const compile = async linked => packTransport(await runModule(compiler, linked.source));
 const core = await WebAssembly.compile(await readFile(new URL("../wasm/ide-core.wasm", import.meta.url)));
+const planWorkspace = input => runModule(core, input);
 const linkProgram = (source, loader, files, entry) => link(source, loader, files, entry, input => runModule(core, input));
 
 
@@ -56,16 +57,16 @@ test("current na7w dialogue requests confirmation and returns result", async () 
   assert.ok(result.explicit);
 });
 
-test("project data is versioned, bounded, and excludes inputs", () => {
+test("project data is versioned, bounded, and excludes inputs", async () => {
   const f = { name: "main.burhan", source: "اطبع_سطر 1", mode: "app", input: "لا يُنقل" };
   const p = { format: "burhan-ide-project", version: 1, current: f.name, files: [f] };
   const { input, ...expected } = f;
-  assert.deepEqual(readProject(JSON.stringify(p)), { current: f.name, files: [expected] });
+  assert.deepEqual(await readProject(JSON.stringify(p), planWorkspace), { current: f.name, files: [expected] });
   for (const invalid of [
     { ...p, version: 2 }, { ...p, current: "absent.burhan" }, { ...p, files: [f, f] },
     { ...p, files: [{ ...f, name: "../main.burhan" }] },
     { ...p, files: [{ ...f, source: "س".repeat(16385) }] },
-  ]) assert.throws(() => readProject(JSON.stringify(invalid)));
+  ]) await assert.rejects(readProject(JSON.stringify(invalid), planWorkspace));
 });
 
 test("pinned sovereign compiler and matching adapter compile and run a project", { timeout: 60000 }, async () => {
@@ -142,20 +143,34 @@ test("folder importer and project backup preserve nested source paths", async ()
   });
   const main = make("تجربة/main.burhan", 'استورد "اعتماديات/وحدة.burhan"\nاطبع_سطر رقم()');
   const module = make("تجربة/اعتماديات/وحدة.burhan", "دالة رقم()\n    أرجع 7\nنهاية");
-  const project = await readFolder([main, module, make("تجربة/README.md", "notes")]);
+  const project = await readFolder([main, module, make("تجربة/README.md", "notes")], planWorkspace);
   assert.equal(project.files.length, 2);
   assert.equal(project.current, "main.burhan");
-  const restored = readProject(JSON.stringify({ format: "burhan-ide-project", version: 1, ...project }));
+  const restored = await readProject(JSON.stringify({ format: "burhan-ide-project", version: 1, ...project }), planWorkspace);
   assert.deepEqual(restored, project);
   const sources = new Map(restored.files.map(f => [f.name, f.source]));
   const linked = await linkProgram(sources.get(restored.current), load, sources, restored.current);
   assert.equal((await runModule(await compile(linked), "")).trim(), "7");
   for (const entries of [[module,module], [main,make("other/وحدة.burhan","")],
     [make("تجربة/../وحدة.burhan","")], [make("تجربة/كبير.burhan","",32769)]]) {
-    await assert.rejects(readFolder(entries));
+    await assert.rejects(readFolder(entries, planWorkspace));
   }
 });
 
+test("native workspace policy validates UTF-16 path limits and chooses a folder entry", async () => {
+  const allowed = "😀".repeat(56) + "a.burhan";
+  const oversized = "😀".repeat(57) + "a.burhan";
+  assert.equal(await validWorkspacePath(allowed, planWorkspace), true);
+  for (const name of [oversized, "ت/../x.burhan", "ت/.burhan", "ت/ x.burhan", "ت/\u202eس.burhan", "x\ny.burhan"]) {
+    assert.equal(await validWorkspacePath(name, planWorkspace), false, name);
+  }
+  const make = path => ({ name:path.split("/").at(-1), webkitRelativePath:"جذر/" + path, size:0,
+    arrayBuffer:async () => new ArrayBuffer(0) });
+  const nested = make("a/اختبار.burhan"), root = make("z.burhan");
+  assert.equal((await readFolder([nested, root], planWorkspace)).current, "z.burhan");
+  assert.equal((await readFolder([nested], planWorkspace)).current, "a/اختبار.burhan");
+  assert.equal((await readFolder([nested, root, make("main.burhan")], planWorkspace)).current, "main.burhan");
+});
 test("native linker checks headers, built-in versions and deduplicates dependencies", async () => {
   const loaded = [];
   const capture = async name => { loaded.push(name); return load(name); };

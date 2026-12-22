@@ -15,7 +15,7 @@ const mirrors = [
   ["ide-core.wasm", "wasm/ide-core.wasm"],
   ["sovereign-seed.wasm", "wasm/sovereign/seed1.wasm"],
   ["sovereign-browser.mjs", "wasm/sovereign/browser.mjs"],
-  ...["runtime.mjs", "transport.mjs", "linker.mjs", "paths.mjs"].map(name => [name, "wasm/" + name]),
+  ...["runtime.mjs", "transport.mjs", "linker.mjs"].map(name => [name, "wasm/" + name]),
   ...examples.map(name => [name + ".burhan", "examples/" + name + ".burhan"]),
   ...libraries.map(name => [name + ".burhan", "stdlib/" + name + ".burhan"]),
 ];
@@ -58,11 +58,6 @@ async function inlineModule(path, exports) {
   if (declarations.slice().sort().join(",") !== exports.slice().sort().join(",")) {
     throw new Error("Unexpected module export list: " + path);
   }
-  const pathImport = 'import { isWorkspacePath } from "./paths.mjs";';
-  if (path === "core.mjs") {
-    body = replace(body, pathImport, "const { isWorkspacePath } = " +
-      await inlineModule("paths.mjs", ["isWorkspacePath"]) + ";");
-  }
   body = body.replace(/^export /gm, "");
   if (/^\s*(?:import|export)\s/m.test(body)) throw new Error("Unexpected module dependency: " + path);
   return "(() => {\n" + body + "\nreturn { " + exports.join(", ") + " };\n})()";
@@ -92,6 +87,12 @@ runner = replaceBlock(runner, '      const coreResponse = await fetch(new URL(".
 if (/\b(?:import\.meta|fetch\s*\()/u.test(runner)) throw new Error("Offline worker pulled in an external loader.");
 
 let ide = await text("ide.mjs");
+ide = replace(ide, 'import { runModule } from "./runtime.mjs";',
+  "const { runModule } = " + await inlineModule("runtime.mjs", ["runModule"]) + ";");
+ide = replaceBlock(ide, "async function loadWorkspaceCore() {",
+  "  return WebAssembly.compile(await response.arrayBuffer());\n}",
+  "async function loadWorkspaceCore() {\n  return WebAssembly.compile(Uint8Array.from(atob(" +
+  json(ideCoreWasm) + "), x => x.charCodeAt(0)));\n}");
 ide = replace(ide, 'import { formatSuite } from "./suite.mjs";',
   "const { formatSuite } = " + await inlineModule("suite.mjs", ["formatSuite"]) + ";");
 ide = replace(ide, 'import { lex, maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, maxFiles } from "./core.mjs";',
