@@ -25,7 +25,7 @@ const initial = `# أول برنامج بلغة برهان
 اطبع_سطر "مرحبًا بك في برهان"
 اطبع_سطر الناتج
 `;
-const mobile = matchMedia("(max-width: 720px)");
+const mobile = matchMedia(program.closest(".workspace").dataset.mobileQuery);
 const explorer = get("explorer");
 const notebook = get("notebook-panel");
 function visibility(button, pane, show) {

@@ -101,7 +101,7 @@ h2, p, pre { margin: 0; }
 .sample-list button { text-align: start; }
 .sample-list button span { color: var(--blue); margin-inline-end: 6px; }
 
-@media (max-width: 720px) {
+@media @@MOBILE_QUERY_1@@ {
   .workspace { grid-template-rows: 38px minmax(0, 1fr) 24px; }
   .layout { grid-template-columns: 41px minmax(0, 1fr); position: relative; }
   .activity button { height: 43px; }
@@ -118,7 +118,7 @@ h2, p, pre { margin: 0; }
 .explorer { grid-column: 2; grid-row: 1; }
 .editor { grid-column: 3; grid-row: 1; }
 .notebook-panel { grid-column: 4; grid-row: 1; }
-@media (max-width: 720px) {
+@media @@MOBILE_QUERY_2@@ {
   .editor { grid-column: 2; }
   .explorer, .notebook-panel { grid-column: auto; grid-row: auto; }
   .file-tab { min-width: 107px; max-width: 170px; }
@@ -130,7 +130,7 @@ h2, p, pre { margin: 0; }
 .gutter { grid-row: 1; grid-column: 2; text-align: left; border-right: 0; border-left: 1px solid #313131; }
 .options form { display: inline-flex; align-items: center; gap: 6px; }
 .options form input { width: min(160px, 40vw); }
-@media (max-width: 720px) { .surface { grid-template-columns: minmax(0, 1fr) 35px; } }
+@media @@MOBILE_QUERY_3@@ { .surface { grid-template-columns: minmax(0, 1fr) 35px; } }
 
 #ecosystem {
   width: min(35rem, calc(100vw - 2rem));

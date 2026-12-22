@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spliceBundle } from "../wasm/bundle-core.mjs";
@@ -85,4 +86,12 @@ test("structured control styles keep disabled and keyboard focus cues", async ()
   assert.match(controls,/button:disabled \{ opacity: \.52; cursor: default; \}/u);
   assert.match(controls,/:focus-visible \{ outline: 1px solid var\(--blue\); outline-offset: -1px; \}/u);
   assert.match(controls,/textarea, input \{ width: 100%; border-radius: 3px; padding: 7px; \}/u);
+});
+
+test("the generated editor and stylesheet share the same responsive query", async () => {
+  const query = await spliceBundle("ui", "@query", "mobile-query", "@query");
+  const html = await readFile(new URL("../web/index.html", import.meta.url),"utf8");
+  const css = await readFile(new URL("../web/ide.css", import.meta.url),"utf8");
+  assert.equal(html.match(/data-mobile-query="([^"]+)"/u)?.[1], query);
+  assert.equal(css.split("@media " + query).length - 1, 3);
 });

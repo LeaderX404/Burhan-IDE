@@ -210,7 +210,7 @@ svg:not(.symbols) { height: 17px; width: 17px; fill: none; stroke: currentColor;
     <symbol id="i-open" viewBox="0 0 24 24"><path d="M3 19V5h7l2 3h9v11H3zm0 0 3-7h15"/></symbol>
     <symbol id="i-panel" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 14h18"/></symbol>
   </svg>
-  <main class="workspace" dir="ltr">
+  <main class="workspace" dir="ltr" data-mobile-query="(max-width: 720px)">
     <header class="titlebar">
       <div class="brand"><span class="brand-mark" aria-hidden="true">ب</span><strong>Burhan IDE</strong></div>
       <div class="titlepath"><bdi id="title-file">main.burhan</bdi><span> — Burhan IDE</span></div>
@@ -641,7 +641,7 @@ const initial = `# أول برنامج بلغة برهان
 اطبع_سطر "مرحبًا بك في برهان"
 اطبع_سطر الناتج
 `;
-const mobile = matchMedia("(max-width: 720px)");
+const mobile = matchMedia(program.closest(".workspace").dataset.mobileQuery);
 const explorer = get("explorer");
 const notebook = get("notebook-panel");
 function visibility(button, pane, show) {
