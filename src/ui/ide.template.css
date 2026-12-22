@@ -9,16 +9,7 @@
 body { margin: 0; }
 [hidden], .symbols { display: none !important; }
 h2, p, pre { margin: 0; }
-button, textarea, select, input { font: inherit; color: inherit; }
-button { cursor: pointer; background: transparent; border: 0; padding: 4px 8px; border-radius: 4px; }
-button:hover, a:hover { background: #303030; }
-button:disabled { opacity: .52; cursor: default; }
-:focus-visible { outline: 1px solid var(--blue); outline-offset: -1px; }
-a { color: var(--blue); }
-textarea, input, select { background: #242424; border: 1px solid #414141; }
-textarea, input { width: 100%; border-radius: 3px; padding: 7px; }
-select { border-radius: 3px; padding: 3px; }
-svg:not(.symbols) { height: 17px; width: 17px; fill: none; stroke: currentColor; stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+@@CONTROL_RULES@@
 .workspace { display: grid; grid-template-rows: 39px minmax(0, 1fr) 25px; min-height: 380px; height: 100vh; height: 100dvh; }
 .titlebar { display: grid; grid-template-columns: 1fr minmax(0, 2fr) 1fr; align-items: center; padding: 0 11px; gap: 12px; background: var(--title); border-bottom: 1px solid var(--line); }
 .brand, .toolbar { display: flex; align-items: center; gap: 8px; white-space: nowrap; }

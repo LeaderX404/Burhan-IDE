@@ -149,6 +149,33 @@
     أرجع صل(عناصر، "\n")
 نهاية
 
+دالة قواعد_التحكم()
+    أرجع [
+        ["button, textarea, select, input"، [["font"، "inherit"]، ["color"، "inherit"]]]،
+        ["button"، [["cursor"، "pointer"]، ["background"، "transparent"]، ["border"، "0"]، ["padding"، "4px 8px"]، ["border-radius"، "4px"]]]،
+        ["button:hover, a:hover"، [["background"، "#303030"]]]،
+        ["button:disabled"، [["opacity"، ".52"]، ["cursor"، "default"]]]،
+        [":focus-visible"، [["outline"، "1px solid var(--blue)"]، ["outline-offset"، "-1px"]]]،
+        ["a"، [["color"، "var(--blue)"]]]،
+        ["textarea, input, select"، [["background"، "#242424"]، ["border"، "1px solid #414141"]]]،
+        ["textarea, input"، [["width"، "100%"]، ["border-radius"، "3px"]، ["padding"، "7px"]]]،
+        ["select"، [["border-radius"، "3px"]، ["padding"، "3px"]]]،
+        ["svg:not(.symbols)"، [["height"، "17px"]، ["width"، "17px"]، ["fill"، "none"]، ["stroke"، "currentColor"]، ["stroke-width"، "1.55"]، ["stroke-linecap"، "round"]، ["stroke-linejoin"، "round"]، ["flex-shrink"، "0"]]]
+    ]
+نهاية
+
+دالة أنماط_منظمة(قواعد)
+    اجعل أسطر = []
+    لكل قاعدة في قواعد
+        اجعل خصائص = []
+        لكل خاصية في قاعدة[1]
+            أضف(خصائص، خاصية[0] + ": " + خاصية[1] + ";")
+        نهاية
+        أضف(أسطر، قاعدة[0] + " { " + صل(خصائص، " ") + " }")
+    نهاية
+    أرجع صل(أسطر، "\n")
+نهاية
+
 دالة جزء_واجهة(اسم)
     إن اسم == "dialog-examples"
         أرجع أمثلة_الحوار()
@@ -167,6 +194,9 @@
     نهاية
     إن اسم == "activity-bar"
         أرجع شريط_اللوحات()
+    نهاية
+    إن اسم == "control-rules"
+        أرجع أنماط_منظمة(قواعد_التحكم())
     نهاية
     إن اسم == "palette"
         أرجع لوحة_واجهة()

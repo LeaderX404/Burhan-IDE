@@ -79,3 +79,10 @@ test("generated notebook samples preserve direction and external tools remain re
   assert.equal([...links.matchAll(/target="_blank" rel="noopener noreferrer"/gu)].length,5);
   assert.match(links,/href="https:\/\/github\.com\/LeaderX404\/nasaq"/u);
 });
+
+test("structured control styles keep disabled and keyboard focus cues", async () => {
+  const controls = await spliceBundle("ui", "@controls", "control-rules", "@controls");
+  assert.match(controls,/button:disabled \{ opacity: \.52; cursor: default; \}/u);
+  assert.match(controls,/:focus-visible \{ outline: 1px solid var\(--blue\); outline-offset: -1px; \}/u);
+  assert.match(controls,/textarea, input \{ width: 100%; border-radius: 3px; padding: 7px; \}/u);
+});
