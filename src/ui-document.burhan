@@ -89,6 +89,40 @@
     ]]
 نهاية
 
+دالة لوحة_الأوامر()
+    اجعل وصف = [
+        ["run"، "شغّل الملف"، "تشغيل Run Ctrl+Enter"]،
+        ["check"، "تحقّق من الملف دون تشغيل"، "ترجمة Check Diagnostics LSP"]،
+        ["test-project"، "اختبر المشروع"، "اختبارات Test"]،
+        ["outline-open"، "افتح فهرس دوال الملف"، "رموز Outline Symbols"]،
+        ["open-folder"، "افتح مجلد مشروع"، "ملفات Open Folder"]،
+        ["show-output"، "افتح لوحة النتائج"، "المخرجات Output"]،
+        ["nasaq-preview"، "عاين تنسيق نَسَق"، "تنسيق Format Nasaq"]،
+        ["nasaq-lint"، "دقّق الملف بنَسَق"، "تدقيق Lint Nasaq"]،
+        ["ecosystem-open"، "استكشف موصّلات منظومة برهان"، "موصلات Extensions Nasij LSP DAP Hazm"]،
+        ["guide-open"، "افتح الدليل المرئي"، "مساعدة Guide Help"]
+    ]
+    اجعل بذور = []
+    لكل صف في وصف
+        أضف(بذور، ["element"، "span"، [["data-command"، صف[0]]، ["data-terms"، صف[2]]]، [["text"، صف[1]]]])
+    نهاية
+    أرجع ["element"، "dialog"، [["id"، "quick-palette"]، ["dir"، "rtl"]، ["aria-labelledby"، "palette-title"]]، [
+        ["element"، "h2"، [["id"، "palette-title"]]، [["text"، "الفتح السريع"]]]،
+        ["element"، "div"، [["class"، "palette-tabs"]، ["role"، "group"]، ["aria-label"، "نوع البحث"]]، [
+            ["element"، "button"، [["id"، "palette-files"]، ["type"، "button"]، ["aria-pressed"، "true"]]، [["text"، "الملفات"]]]،
+            ["element"، "button"، [["id"، "palette-commands"]، ["type"، "button"]، ["aria-pressed"، "false"]]، [["text"، "الأوامر"]]]،
+            ["element"، "form"، [["method"، "dialog"]]، [
+                ["element"، "button"، [["type"، "submit"]]، [["text"، "إغلاق"]]]
+            ]]
+        ]]،
+        ["void"، "input"، [["id"، "palette-query"]، ["autofocus"]، ["type"، "search"]، ["autocomplete"، "off"]، ["role"، "combobox"]، ["aria-autocomplete"، "list"]، ["aria-expanded"، "true"]، ["aria-controls"، "palette-results"]، ["aria-label"، "بحث في الملفات أو الأوامر"]]]،
+        ["element"، "div"، [["id"، "palette-results"]، ["role"، "listbox"]، ["aria-label"، "النتائج"]]، []]،
+        ["element"، "p"، [["id"، "palette-status"]، ["role"، "status"]]، []]،
+        ["element"، "p"، [["class"، "palette-tips"]]، [["text"، "↑ ↓ للتنقّل · Enter للاختيار · Esc للإغلاق"]]]،
+        ["element"، "template"، [["id"، "palette-registry"]]، بذور]
+    ]]
+نهاية
+
 دالة وثيقة_المحرر()
     اجعل هيكل = [
         ["doctype"]،
@@ -114,12 +148,12 @@
                             ]]
                         ]]،
                         ["text"، "\n      "]،
-                        ["element"، "div"، [["class"، "titlepath"]]، [
+                        ["element"، "button"، [["class"، "titlepath"]، ["id"، "quick-open"]، ["type"، "button"]، ["aria-label"، "الفتح السريع للملفات"]، ["aria-haspopup"، "dialog"]، ["aria-controls"، "quick-palette"]، ["aria-keyshortcuts"، "Control+P Meta+P"]]، [
                             ["element"، "bdi"، [["id"، "title-file"]]، [
                                 ["text"، "main.burhan"]
                             ]]،
                             ["element"، "span"، []، [
-                                ["text"، " — Burhan IDE"]
+                                ["text"، "  ·  فتح سريع"]
                             ]]
                         ]]،
                         ["text"، "\n      "]،
@@ -517,6 +551,7 @@
                     ["text"، "\n  "]
                 ]]،
                 ["text"، "\n  "]،
+                لوحة_الأوامر()،
                 دليل_المحرر_المرئي()،
                 ["text"، "\n  "]،
                 ["element"، "dialog"، [["id"، "ecosystem"]، ["dir"، "rtl"]، ["aria-labelledby"، "ecosystem-title"]]، [
@@ -529,6 +564,23 @@
                         ["text"، "دليل مشاريع نسيج من داخل محرّر برهان. فتح مثال أو أداة لا يشغّل الشيفرة ولا يرسلها لأي خدمة."]
                     ]]،
                     ["text"، "\n    "]،
+                    ["element"، "details"، [["id"، "connector-contracts"]]، [
+                        ["element"، "summary"، []، [["text"، "عقود الموصلات: نسيج وLSP وDAP"]]]،
+                        ["element"، "ul"، []، [
+                            ["element"، "li"، [["data-connector"، "nasij"]]، [
+                                ["element"، "a"، [["href"، "https://github.com/LeaderX404/Burhan/blob/27a9d35e8e5adf6c3532f1291823589d5ffeb3bf/ecosystem/nasij/README.md"]، ["target"، "_blank"]، ["rel"، "noopener noreferrer"]]، [["text"، "نسيج"]]]،
+                                ["text"، " يصف المكوّنات والقدرات والعلاقات. عرضٌ للعقود، وليس تشغيلًا لمشاريعها."]
+                            ]]،
+                            ["element"، "li"، [["data-connector"، "lsp-session"]]، [
+                                ["element"، "a"، [["href"، "https://github.com/LeaderX404/Burhan-LSP/blob/6ca926285fdb6949377f1b73d59456de332dcc12/nasij.component.json"]، ["target"، "_blank"]، ["rel"، "noopener noreferrer"]]، [["text"، "LSP · خادم لغة برهان"]]]،
+                                ["text"، " معاينة لجلسة JSON-RPC ومزامنة المستندات والتشخيص. ليس متصلًا بالمحرّر؛ الفحص الحالي يعمل بمترجم محلي."]
+                            ]]،
+                            ["element"، "li"، [["data-connector"، "dap-local"]]، [
+                                ["element"، "a"، [["href"، "https://github.com/LeaderX404/Mirsad/blob/fc41d3f793050781f3508069e9a8a47b0b617fa8/nasij.component.json"]، ["target"، "_blank"]، ["rel"، "noopener noreferrer"]]، [["text"، "DAP · مِرصاد"]]]،
+                                ["text"، " مصحّح تجريبي محلي على Linux، لا يتصل به المحرّر في المتصفح."]
+                            ]]
+                        ]]
+                    ]]،
                     ["element"، "h3"، []، [["text"، "يعمل داخل المحرّر"]]]،
                     ["text"، "\n    "]،
                     ["element"، "p"، []، [

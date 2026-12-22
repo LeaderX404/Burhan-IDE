@@ -156,6 +156,10 @@ test("native document model generates the full HTML without a handwritten HTML t
   assert.match(html,/<input id="folder-input" type="file" webkitdirectory multiple hidden>/u);
   assert.match(html, /<dialog id="workspace-guide" dir="rtl" aria-labelledby="guide-title" aria-describedby="guide-lead">/u);
   assert.deepEqual([...html.matchAll(/data-guide-stage="([^"]+)"/gu)].map(x=>x[1]),["files","editor","results"]);
+  assert.match(html, /<dialog id="quick-palette" dir="rtl"/u);
+  assert.match(html, /role="combobox"[^>]+aria-controls="palette-results"/u);
+  assert.match(html, /data-connector="lsp-session"/u);
+  assert.match(html, /data-connector="dap-local"/u);
   assert.match(html,/<dialog id="ecosystem" dir="rtl" aria-labelledby="ecosystem-title">/u);
   assert.doesNotMatch(html,/@@[A-Z_]+@@/u);
 });

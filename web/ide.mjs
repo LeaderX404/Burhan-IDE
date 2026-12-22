@@ -98,6 +98,111 @@ get("guide-ecosystem").addEventListener("click", () => {
   ecosystem.showModal();
 });
 
+const palette = get("quick-palette");
+const paletteQuery = get("palette-query");
+const paletteResults = get("palette-results");
+const paletteCommands = Array.from(get("palette-registry").content.querySelectorAll("[data-command]"),
+  node => ({ id: node.dataset.command, title: node.textContent, terms: node.dataset.terms }));
+let paletteMode = "files";
+let paletteItems = [];
+let paletteIndex = 0;
+const normalizePalette = value => value.normalize("NFKC").toLocaleLowerCase().replace(/[\p{Mn}ـ]/gu, "");
+function setPaletteSelection(index, scroll = false) {
+  paletteIndex = index;
+  for (const item of paletteResults.children)
+    item.setAttribute("aria-selected", String(item.id === "palette-option-" + index));
+  const selected = paletteResults.children[index];
+  if (selected) {
+    paletteQuery.setAttribute("aria-activedescendant", selected.id);
+    if (scroll) selected.scrollIntoView({block:"nearest"});
+  } else paletteQuery.removeAttribute("aria-activedescendant");
+}
+function updatePalette() {
+  if (paletteQuery.value.startsWith(">")) paletteMode = "commands";
+  get("palette-files").setAttribute("aria-pressed", String(paletteMode === "files"));
+  get("palette-commands").setAttribute("aria-pressed", String(paletteMode === "commands"));
+  const terms = normalizePalette(paletteQuery.value.replace(/^>\s*/u, "")).trim().split(/\s+/u);
+  const options = paletteMode === "commands" ? paletteCommands.filter(command => !get(command.id)?.disabled) :
+    files.map(file => ({file, title: file.name}));
+  paletteItems = options.filter(item => terms.every(term => normalizePalette(item.title + " " +
+    (item.terms || "")).includes(term)));
+  const nodes = paletteItems.map(({ title }, index) => {
+    const option = document.createElement("div");
+    option.id = "palette-option-" + index;
+    option.setAttribute("role", "option");
+    option.dir = "auto";
+    option.textContent = title;
+    option.addEventListener("click", () => choosePalette(index));
+    return option;
+  });
+  paletteResults.replaceChildren(...nodes);
+  get("palette-status").textContent = nodes.length ? "" : "لا توجد نتائج.";
+  setPaletteSelection(0);
+}
+function openPalette(mode) {
+  paletteMode = mode;
+  paletteQuery.value = mode === "commands" ? ">" : "";
+  paletteQuery.placeholder = mode === "commands" ? "اكتب اسم أمر" : "اكتب اسم ملف";
+  updatePalette();
+  if (!palette.open) palette.showModal();
+  paletteQuery.focus();
+  paletteQuery.setSelectionRange(paletteQuery.value.length, paletteQuery.value.length);
+}
+function choosePalette(index) {
+  const item = paletteItems[index];
+  if (!item || !palette.open) return;
+  palette.close();
+  if (item.file) {
+    if (files.includes(item.file)) openFile(item.file.name,true);
+    return;
+  }
+  if (item.id === "outline-open" || item.id === "open-folder") {
+    if (mobile.matches) showNotebook(false);
+    showExplorer(true);
+  }
+  if (item.id === "nasaq-preview" || item.id === "nasaq-lint") showConsole("options");
+  const command = get(item.id);
+  if (!command || command.disabled) return;
+  command.click();
+  if (item.id === "ecosystem-open") get("connector-contracts").open = true;
+  if (item.id === "show-output") output.focus();
+}
+get("quick-open").addEventListener("click", () => openPalette("files"));
+get("palette-files").addEventListener("click", () => openPalette("files"));
+get("palette-commands").addEventListener("click", () => openPalette("commands"));
+paletteQuery.addEventListener("input", updatePalette);
+paletteQuery.addEventListener("keydown", event => {
+  if (event.isComposing) return;
+  if (event.key === "Escape") {
+    event.preventDefault();
+    palette.close();
+    return;
+  }
+  if (!paletteItems.length) return;
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    event.preventDefault();
+    const length = paletteItems.length;
+    setPaletteSelection((paletteIndex + (event.key === "ArrowDown" ? 1 : -1) + length) % length,true);
+  } else if (event.key === "Enter") {
+    event.preventDefault();
+    choosePalette(paletteIndex);
+  }
+});
+document.addEventListener("keydown", event => {
+  if (event.isComposing || event.altKey || event.defaultPrevented || event.repeat) return;
+  if (document.querySelector("dialog[open]:not(#quick-palette)")) return;
+  if (event.key === "F1" || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "p")) {
+    event.preventDefault();
+    openPalette(event.key === "F1" || event.shiftKey ? "commands" : "files");
+  }
+});
+palette.addEventListener("close", () => {
+  if (palette.open) return;
+  paletteItems = [];
+  paletteResults.replaceChildren();
+  paletteQuery.value = "";
+});
+
 const validMode = value => value === "asm" ? "asm" : "app";
 const makeFile = (name, source = "", entered = "", kind = "app") => ({ name, source, input: entered, mode: validMode(kind) });
 let files = [makeFile("main.burhan", initial)];
