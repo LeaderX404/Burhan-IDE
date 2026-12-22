@@ -827,6 +827,41 @@ folderInput.addEventListener("change", async () => {
     status.textContent = "تعذّر استيراد المجلد: " + error.message;
   }
 });
+const starterButton = get("starter-add");
+starterButton.addEventListener("click", async () => {
+  const workspace = files;
+  const definitions = [...get("starter-files").content.querySelectorAll("[data-path]")];
+  starterButton.disabled = true;
+  try {
+    while (files === workspace) {
+      if (files.length + definitions.length > maxFiles) {
+        status.textContent = "المشروع التجريبي يحتاج إلى ثلاثة أماكن فارغة في مساحة العمل.";
+        return;
+      }
+      const names = files.map(file => file.name);
+      let folder = "بداية";
+      for (let suffix = 2; names.some(name => name === folder || name.startsWith(folder + "/")); suffix++)
+        folder = "بداية-" + suffix;
+      const project = await readProject(JSON.stringify({format:"burhan-ide-project",version:1,
+        current:folder + "/main.burhan", files:definitions.map(node => ({
+          name:folder + "/" + node.dataset.path, source:node.textContent, mode:"app"
+        }))
+      }), planWorkspace);
+      if (files !== workspace) return;
+      if (!sameOrder(names, files.map(file => file.name))) continue;
+      files.push(...project.files.map(file => makeFile(file.name,file.source,"",file.mode)));
+      renderFiles();
+      storeWorkspace();
+      status.textContent = "أُضيف " + project.current + " واختباره دون تغيير الملف المفتوح.";
+      return;
+    }
+  } catch {
+    if (files === workspace) status.textContent = "تعذّر إضافة المشروع التجريبي؛ لم يتغيّر أي ملف.";
+  } finally {
+    starterButton.disabled = false;
+  }
+});
+
 const projectInput = get("project-input");
 get("project-export").addEventListener("click", async () => {
   try {

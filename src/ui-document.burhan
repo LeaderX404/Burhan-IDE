@@ -101,6 +101,7 @@
         ["palette-lines"، "انتقل إلى السطر والعمود"، "Go to Line Ctrl G"]،
         ["palette-symbols"، "انتقل إلى دالة في الملف"، "Go to Symbol Ctrl Shift O"]،
         ["open-folder"، "افتح مجلد مشروع"، "ملفات Open Folder"]،
+        ["starter-add"، "أضف مشروعًا تجريبيًا"، "مثال قالب مشروع starter template"]،
         ["search-toggle"، "ابحث في ملفات المشروع"، "بحث Search Find Ctrl Shift F"]،
         ["show-output"، "افتح لوحة النتائج"، "المخرجات Output"]،
         ["preview-open"، "افتح معاينة المشروع المعزولة"، "معاينة Preview HTML تصدير ناتج"]،
@@ -222,6 +223,12 @@
                             ]]،
                             ["text"، "\n        "]،
                             ["void"، "input"، [["id"، "folder-input"]، ["type"، "file"]، ["webkitdirectory"]، ["multiple"]، ["hidden"]]]،
+                            ["element"، "button"، [["id"، "starter-add"]، ["type"، "button"]]، [["text"، "أضف مشروعًا تجريبيًا"]]]،
+                            ["element"، "template"، [["id"، "starter-files"]]، [
+                                ["element"، "code"، [["data-path"، "main.burhan"]]، [["text"، "# شغّل هذا الملف لرؤية الناتج، أو اضغط «اختبر المشروع».\nاستورد \"حساب.burhan\"\nاطبع_سطر ضاعف(5)\n"]]]،
+                                ["element"، "code"، [["data-path"، "حساب.burhan"]]، [["text"، "# وحدة مشتركة بين البرنامج والاختبار.\nدالة ضاعف(عدد_مدخل)\n    أرجع عدد_مدخل * 2\nنهاية\n"]]]،
+                                ["element"، "code"، [["data-path"، "tests/حساب.test.burhan"]]، [["text"، "استورد \"../حساب.burhan\"\nإن ضاعف(5) == 10 و ضاعف(0) == 0\n    اطبع_سطر \"نجح: المضاعفة\"\nوإلا\n    اطبع_سطر \"فشل: المضاعفة\"\nنهاية\n"]]]
+                            ]]،
                             ["text"، "\n        "]،
                             ["element"، "details"، [["class"، "examples-tree"]، ["open"]]، [
                                 ["text"، "\n          "]،

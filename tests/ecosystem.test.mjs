@@ -483,3 +483,21 @@ test("Quick Open prefers a literal path when normalization folds two files toget
  assert.deepEqual(rankQuickFiles(files,"lib\\main.burhan"),[lower,upper]);
  assert.deepEqual(rankQuickFiles(files,"LiB/main.BURHAN"),[upper,lower]);
 });
+
+test("built-in project ships a runnable program and a passing relative-import test", async () => {
+ const html = await load("index.html");
+ const template = /<template id="starter-files">([\s\S]*?)<\/template>/u.exec(html)?.[1];
+ assert.ok(template);
+ const staged = [...template.matchAll(/<code data-path="([^"]+)">([\s\S]*?)<\/code>/gu)]
+   .map(([,name,source]) => ({name:"بداية-2/" + name, mode:"app",
+     source:source.replaceAll("&quot;", '"').replaceAll("&#34;", '"').replaceAll("&lt;","<")
+       .replaceAll("&gt;",">").replaceAll("&amp;","&")}));
+ const current = "بداية-2/main.burhan";
+ assert.deepEqual(staged.map(f=>f.name),[current,"بداية-2/حساب.burhan","بداية-2/tests/حساب.test.burhan"]);
+ const project = await readProject(JSON.stringify({format:"burhan-ide-project",version:1,current,files:staged}),planWorkspace);
+ const entries = new Map(project.files.map(file=>[file.name,file.source]));
+ for (const [name, expected] of [[current,"10"],[staged[2].name,"نجح: المضاعفة"]]) {
+   const linked = await linkProgram(entries.get(name), load, entries, name);
+   assert.equal((await runModule(await compile(linked))).trim(),expected);
+ }
+});
