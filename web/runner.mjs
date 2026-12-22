@@ -52,7 +52,7 @@ async function loadLibrary(name) {
 }
 
 self.onmessage = async ({ data }) => {
-  let sourceMap = [];
+  let sourceSpans = [];
   try {
     if (data.type === "highlight") {
       const pieces = await highlightDocument(data.source,
@@ -87,7 +87,7 @@ self.onmessage = async ({ data }) => {
       self.postMessage({ kind: "dialog", result });
     } else if (data.type === "run") {
       const linked = await linkProgram(data.source, loadLibrary, new Map(data.files), data.name, planLink);
-      sourceMap = linked.sourceMap;
+      sourceSpans = linked.sourceSpans;
       const useSovereign = data.backend === "sovereign";
       let wasm;
       if (useSovereign) {
@@ -122,6 +122,6 @@ self.onmessage = async ({ data }) => {
       }
     }
   } catch (error) {
-    await answerRun(data, { kind: "error", text: sourceError(error, sourceMap) });
+    await answerRun(data, { kind: "error", text: await sourceError(error, sourceSpans, planLink) });
   }
 };

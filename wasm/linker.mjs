@@ -22,16 +22,16 @@ export async function linkProgram(source, load, workspace = new Map(), entry = "
   const steps = reply.trimEnd().split("\n");
   if (steps[0].startsWith("E ")) throw new Error(steps[0].slice(2));
   const emitted = new Set();
-  const output = [], sourceMap = [];
+  const output = [], sourceSpans = [];
   let size = 0;
   function emit(file, lines, blanks = new Set()) {
+    sourceSpans.push({ file, count: lines.length });
     for (const [i, line] of lines.entries()) {
       const row = i + 1;
       const text = blanks.has(row) ? "" : line;
       size += bytes.encode(text).length + (output.length ? 1 : 0);
       if (size > 196607) throw new Error("المصدر بعد الربط أطول من الحد.");
       output.push(text);
-      sourceMap.push({ file, row });
     }
   }
   for (const step of steps) {
@@ -52,14 +52,28 @@ export async function linkProgram(source, load, workspace = new Map(), entry = "
     }
   }
   if (!emitted.has("F0")) throw new Error("خطة الربط لا تتضمن ملف الدخول.");
-  return { source: output.join("\n"), sourceMap, addedLines: output.length - files[0].lines.length };
+  return {
+    source: output.join("\n"),
+    sourceSpans,
+    addedLines: output.length - files[0].lines.length,
+    // Keep the older map available to callers without allocating it in the IDE.
+    get sourceMap() {
+      return sourceSpans.flatMap(({ file, count }) =>
+        Array.from({ length: count }, (_, i) => ({ file, row: i + 1 })));
+    },
+  };
 }
 
-export function sourceError(error, sourceMap = []) {
+export async function sourceError(error, sourceSpans, plan) {
   const text = error instanceof Error ? error.message : String(error);
-  return text.replace(/^السطر (\d+)/u, (prefix, row) => {
-    if (typeof sourceMap === "number") return Number(row) > sourceMap ? `السطر ${Number(row) - sourceMap}` : `المكتبة، السطر ${row}`;
-    const item = sourceMap[Number(row) - 1];
-    return item ? `${item.file ? item.file + "، " : ""}السطر ${item.row}` : prefix;
-  });
+  if (!sourceSpans.length || text.length > 64 * 1024) return text;
+  const fields = [text, ...sourceSpans.flatMap(({ file, count }) => [file, String(count)])];
+  let marker = "@burhan-diagnostic-field@";
+  while (fields.some(field => field.includes(marker))) marker += "@";
+  try {
+    return await plan("diagnostic-v1\n" + marker + "\n" + fields.join("\n" + marker + "\n"));
+  } catch {
+    // Never hide the compiler's original message if the diagnostic adapter fails.
+    return text;
+  }
 }

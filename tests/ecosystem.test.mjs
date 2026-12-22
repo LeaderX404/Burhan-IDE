@@ -38,9 +38,21 @@ test("handles circular, missing and nonlocal imports without fetching", async ()
 
 test("maps compiler errors to the originating workspace file", async () => {
   const linked = await linkProgram('استورد "خلل.burhan"\nاطبع_سطر 7', load, new Map([["خلل.burhan", "اجعل ="]]), "main.burhan");
-  await assert.rejects(compile(linked), error => /خلل\.burhan، السطر 1/.test(sourceError(error, linked.sourceMap)));
+  const failure = await compile(linked).then(() => undefined, error => error);
+  assert.ok(failure);
+  assert.match(await sourceError(failure, linked.sourceSpans, planWorkspace), /خلل\.burhan، السطر 1/u);
 });
 
+test("native diagnostics map compact spans without rewriting unrelated errors", async () => {
+  const spans = [{ file:"برهان/مال", count:8 },{ file:"جزء/خلل.burhan", count:4 },{ file:"", count:5 }];
+  assert.equal(await sourceError("السطر 10، العمود 7 — تعذرت القراءة", spans, planWorkspace),
+    "جزء/خلل.burhan، السطر 2، العمود 7 — تعذرت القراءة");
+  assert.equal(await sourceError("السطر 13", spans, planWorkspace), "السطر 1");
+  assert.equal(await sourceError("السطر 1", spans, planWorkspace), "برهان/مال، السطر 1");
+  assert.equal(await sourceError("السطر 90", spans, planWorkspace), "السطر 90");
+  assert.equal(await sourceError("مخرجات\nالسطر 10", spans, planWorkspace), "مخرجات\nالسطر 10");
+  assert.equal(await sourceError("السطر 10", spans, () => { throw new Error("not available"); }), "السطر 10");
+});
 test("builds and runs unmodified Marsum in WASM", async () => {
   const linked = await linkProgram(await read("examples/marsum-demo.burhan"), load);
   assert.match(await runModule(await compile(linked), ""), /ليلى/);
