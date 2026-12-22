@@ -97,6 +97,11 @@ async function answerRun(data, response) {
     const [, status, passed, failed] = match;
     const result = { kind: "test-result", status, passed: Number(passed), failed: Number(failed),
       text: report.slice(match[0].length) };
+    if (response.compilation) {
+      result.compilation = response.compilation;
+      result.dependencies = response.dependencies;
+      if (response.compilation === "error") result.compileMessage = response.text;
+    }
     if (status === "failed" && response.location) result.location = response.location;
     self.postMessage(result);
   } catch {
@@ -116,6 +121,8 @@ async function loadLibrary(name) {
 self.onmessage = async ({ data }) => {
   let sourceSpans = [];
   let compiling = false;
+  let compiled = false;
+  let dependencies = [];
   try {
     if (data.type === "outline") {
       const result = await outlineDocument(data.source,
@@ -163,12 +170,15 @@ self.onmessage = async ({ data }) => {
     } else if (data.type === "run") {
       const linked = await linkProgram(data.source, loadLibrary, new Map(data.files), data.name, planLink);
       sourceSpans = linked.sourceSpans;
+      const workspacePaths = new Set(data.files.map(([path]) => path));
+      dependencies = [...new Set(sourceSpans.map(span => span.file).filter(path => workspacePaths.has(path)))];
       const useSovereign = data.backend === "sovereign";
       const stable = useSovereign ? null : await getStable();
+      const sovereign = useSovereign ? await loadSovereign() : null;
       let wasm;
       compiling = true;
       if (useSovereign) {
-        const result = await runBrowser(await loadSovereign(), {
+        const result = await runBrowser(sovereign, {
           args: ["entry.burhan", "-o", "program.wasm"],
           files: new Map([["entry.burhan", linked.source]]),
         });
@@ -179,15 +189,17 @@ self.onmessage = async ({ data }) => {
       } else {
         wasm = stable.packTransport(await stable.runModule(stable.compiler, linked.source));
       }
+      if (wasm.byteLength === 0) throw new Error("لم ينتج المترجم ملفًا صالحًا.");
+      if (data.mode === "check") await WebAssembly.compile(wasm);
       compiling = false;
+      compiled = true;
       if (data.mode === "check") {
-        await WebAssembly.compile(wasm);
-        self.postMessage({ kind: "output", text: "صحيحة: فُحصت الشيفرة دون تشغيلها." });
+        self.postMessage({ kind: "output", text: "صحيحة: فُحصت الشيفرة دون تشغيلها.", compilation: "ok", dependencies });
       } else if (data.mode === "asm") {
         const request = ["wasm-preview-v1", useSovereign ? "sovereign" : "legacy",
           wasm.length, [...wasm.subarray(0, 256)].join(" ")].join("\n");
         const preview = await runEditorCore(ideCore, request);
-        self.postMessage({ kind: "output", text: preview, wasm }, [wasm.buffer]);
+        self.postMessage({ kind: "output", text: preview, wasm, compilation: "ok", dependencies }, [wasm.buffer]);
       } else {
         let text;
         if (useSovereign) {
@@ -197,15 +209,16 @@ self.onmessage = async ({ data }) => {
         } else {
           text = await stable.runModule(wasm, data.input);
         }
-        await answerRun(data, { kind: "output", text });
+        await answerRun(data, { kind: "output", text, compilation: "ok", dependencies });
       }
     }
   } catch (error) {
     if (compiling) {
       const diagnostic = await sourceDiagnostic(error, sourceSpans, planLink);
-      await answerRun(data, { kind: "error", ...diagnostic });
+      await answerRun(data, { kind: "error", ...diagnostic, compilation: "error", dependencies });
     } else {
-      await answerRun(data, { kind: "error", text: await sourceError(error, sourceSpans, planLink) });
+      await answerRun(data, { kind: "error", text: await sourceError(error, sourceSpans, planLink),
+        ...(compiled ? { compilation: "ok", dependencies } : {}) });
     }
   }
 };

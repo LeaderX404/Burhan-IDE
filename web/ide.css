@@ -83,6 +83,14 @@ svg:not(.symbols) { height: 17px; width: 17px; fill: none; stroke: currentColor;
 .console-head { display: flex; padding: 0 11px; gap: 7px; min-height: 36px; align-items: stretch; }
 .console-head button { border-radius: 0; color: var(--muted); border-bottom: 1px solid transparent; }
 .console-head button[aria-pressed=true] { color: #fff; border-bottom-color: var(--blue); }
+.console-head { overflow-x: auto; }
+.console-head button { white-space: nowrap; }
+.problem-count { color: #ffd5d8; background: #672d40; border-radius: 12px; padding-inline: .4rem; margin-inline-start: .3rem; }
+#problems-status { color: var(--muted); margin-block-end: .4rem; }
+#problems-list { list-style: none; padding: 0; margin: 0; }
+.problem-row { border-block-end: 1px solid var(--line); padding: .38rem .45rem; overflow-wrap: anywhere; }
+.problem-row button { width: 100%; text-align: start; }
+.problem-meta { display: block; color: #ffb4ba; font-size: .84rem; }
 .console-head .close-console { margin-left: auto; }
 .console-body { flex: 1; min-height: 0; overflow: auto; padding: 9px 16px; }
 .console-body label { color: var(--muted); }

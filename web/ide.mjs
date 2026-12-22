@@ -61,7 +61,7 @@ get("notebook-toggle").addEventListener("click", () => {
   showNotebook(notebook.hidden);
   if (mobile.matches && !notebook.hidden) showExplorer(false);
 });
-const consoles = ["output", "input", "options"];
+const consoles = ["output", "input", "options", "problems"];
 function showConsole(name) {
   visibility(get("output-toggle"), get("console"), name !== null);
   if (name === null) return;
@@ -166,6 +166,7 @@ function choosePalette(index) {
   command.click();
   if (item.id === "ecosystem-open") get("connector-contracts").open = true;
   if (item.id === "show-output") output.focus();
+  if (item.id === "show-problems") get("problems-status").focus();
 }
 get("quick-open").addEventListener("click", () => openPalette("files"));
 get("palette-files").addEventListener("click", () => openPalette("files"));
@@ -191,6 +192,13 @@ paletteQuery.addEventListener("keydown", event => {
 document.addEventListener("keydown", event => {
   if (event.isComposing || event.altKey || event.defaultPrevented || event.repeat) return;
   if (document.querySelector("dialog[open]:not(#quick-palette)")) return;
+  if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === "m") {
+    event.preventDefault();
+    if (palette.open) palette.close();
+    showConsole("problems");
+    get("problems-status").focus();
+    return;
+  }
   if (event.key === "F1" || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "p")) {
     event.preventDefault();
     openPalette(event.key === "F1" || event.shiftKey ? "commands" : "files");
@@ -869,9 +877,76 @@ const suiteJumps = get("suite-diagnostic-jumps");
 let suiteTargets = new Map();
 let jumpTarget;
 let runWorkspace;
+const problems = new Map();
+const renderedProblems = new Map();
+function problemKey(problem) {
+  return JSON.stringify([problem.target?.name || problem.entry, problem.target?.line || 0,
+    problem.backend, problem.text]);
+}
+function updateProblems(result, request, workspace) {
+  if (!workspace || request?.type !== "run" ||
+      (result.compilation !== "ok" && result.compilation !== "error")) return;
+  const byName = new Map([[request.name, request.source], ...request.files]);
+  const inputs = [request.name, ...(result.dependencies || [])].map(name => ({
+    workspace: workspace.files, file: workspace.byName.get(name), name, source: byName.get(name)
+  }));
+  if (!inputs.every(diagnosticFile)) return;
+  problems.delete(inputs[0].file);
+  if (result.compilation === "error") {
+    const message = result.compileMessage || result.text || "تعذّرت الترجمة.";
+    problems.set(inputs[0].file, { inputs, target: diagnosticTarget(result.location, request, workspace),
+      text: message.slice(0, 4096), entry: request.name, backend: request.backend });
+    if (problems.size > 24) problems.delete(problems.keys().next().value);
+  }
+  refreshProblems();
+}
+function refreshProblems() {
+  const all = new Map();
+  for (const [producer, problem] of problems) {
+    if (!problem.inputs.every(diagnosticFile)) problems.delete(producer);
+    else {
+      const key = problemKey(problem);
+      if (!all.has(key)) all.set(key, problem);
+    }
+  }
+  for (const [key, row] of renderedProblems) {
+    if (!all.has(key)) { row.remove(); renderedProblems.delete(key); }
+  }
+  for (const [key, issue] of all) {
+    if (renderedProblems.has(key)) continue;
+    const row = document.createElement("li");
+    row.className = "problem-row";
+    const content = document.createElement(issue.target ? "button" : "div");
+    if (issue.target) {
+      content.type = "button";
+      content.addEventListener("click", () => {
+        const active = [...problems.values()].find(candidate => problemKey(candidate) === key);
+        if (active?.inputs.every(diagnosticFile)) jumpToDiagnostic(active.target);
+      });
+    }
+    const meta = document.createElement("span");
+    meta.className = "problem-meta";
+    const location = issue.target ? issue.target.name + "، السطر " + issue.target.line :
+      issue.entry + "، موضع غير متاح في مساحة العمل";
+    meta.textContent = location + " · " + (issue.backend === "sovereign" ? "السيادي" : "المستقر");
+    const message = document.createElement("span");
+    message.textContent = issue.text;
+    content.append(meta, message);
+    row.append(content);
+    get("problems-list").append(row);
+    renderedProblems.set(key, row);
+  }
+  const count = get("problems-count");
+  const status = get("problems-status");
+  count.hidden = !all.size;
+  if (count.textContent !== String(all.size)) count.textContent = String(all.size);
+  const report = all.size ? "أخطاء ترجمة معروفة: " + all.size :
+    "لا توجد مشكلات ترجمة معروفة. اضغط «تحقّق» لفحص الملف.";
+  if (status.textContent !== report) status.textContent = report;
+}
 
 function diagnosticFile(target) {
-  if (!target || target.workspace !== files || !files.includes(target.file) ||
+  if (!target?.file || target.workspace !== files || !files.includes(target.file) ||
       target.name !== target.file.name) return null;
   const source = target.name === current ? program.value : target.file.source;
   return source === target.source ? target.file : null;
@@ -886,6 +961,7 @@ function refreshDiagnosticJump() {
     }
   }
   suiteJumps.hidden = suiteTargets.size === 0;
+  refreshProblems();
 }
 function diagnosticTarget(location, request, workspace) {
   if (!workspace || request?.type !== "run" || !location ||
@@ -981,6 +1057,7 @@ async function stop(text, isError = true) {
 async function recordTest(result) {
   const active = suite;
   const { tests, results } = active;
+  updateProblems(result, pending, active.workspace);
   results.push({ name: pending.name, status: result.status ?? "failed", text: result.text || "" });
   const target = result.status === "failed" && diagnosticTarget(result.location, pending, active.workspace);
   if (target) active.locations.push(target);
@@ -1108,6 +1185,7 @@ function startWorker() {
       }
       if (suite) return recordTest(data);
       const error = data.kind === "error";
+      updateProblems(data, pending, runWorkspace);
       write(data.text || "انتهى البرنامج بلا مخرجات.", error);
       if (error) {
         jumpTarget = diagnosticTarget(data.location, pending, runWorkspace);

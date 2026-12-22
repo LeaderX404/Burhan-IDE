@@ -97,6 +97,7 @@
         ["outline-open"، "افتح فهرس دوال الملف"، "رموز Outline Symbols"]،
         ["open-folder"، "افتح مجلد مشروع"، "ملفات Open Folder"]،
         ["show-output"، "افتح لوحة النتائج"، "المخرجات Output"]،
+        ["show-problems"، "افتح لوحة المشكلات"، "أخطاء الترجمة Problems Diagnostics"]،
         ["nasaq-preview"، "عاين تنسيق نَسَق"، "تنسيق Format Nasaq"]،
         ["nasaq-lint"، "دقّق الملف بنَسَق"، "تدقيق Lint Nasaq"]،
         ["ecosystem-open"، "استكشف موصّلات منظومة برهان"، "موصلات Extensions Nasij LSP DAP Hazm"]،
@@ -288,6 +289,11 @@
                                         ["text"، "المخرجات"]
                                     ]]،
                                     ["text"، "\n            "]،
+                                    ["element"، "button"، [["id"، "show-problems"]، ["type"، "button"]، ["aria-pressed"، "false"]، ["aria-keyshortcuts"، "Control+Shift+M Meta+Shift+M"]]، [
+                                        ["text"، "المشكلات"]،
+                                        ["element"، "span"، [["id"، "problems-count"]، ["class"، "problem-count"]، ["aria-hidden"، "true"]، ["hidden"]]، []]
+                                    ]]،
+                                    ["text"، "\n            "]،
                                     ["element"، "button"، [["id"، "show-input"]، ["type"، "button"]، ["aria-pressed"، "false"]]، [
                                         ["text"، "المدخلات"]
                                     ]]،
@@ -320,6 +326,11 @@
                                         ["text"، "نزّل program.wasm"]
                                     ]]،
                                     ["text"، "\n          "]
+                                ]]،
+                                ["text"، "\n          "]،
+                                ["element"، "section"، [["id"، "problems-pane"]، ["class"، "console-body"]، ["dir"، "rtl"]، ["aria-label"، "مشكلات الترجمة"]، ["hidden"]]، [
+                                    ["element"، "p"، [["id"، "problems-status"]، ["role"، "status"]، ["tabindex"، "0"]]، [["text"، "لا توجد مشكلات ترجمة معروفة. اضغط «تحقّق» لفحص الملف."]]]،
+                                    ["element"، "ul"، [["id"، "problems-list"]، ["aria-label"، "أخطاء المترجم"]]، []]
                                 ]]،
                                 ["text"، "\n          "]،
                                 ["element"، "div"، [["id"، "input-pane"]، ["class"، "console-body"]، ["dir"، "rtl"]، ["hidden"]]، [

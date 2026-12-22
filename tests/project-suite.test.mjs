@@ -104,9 +104,10 @@ async function harness(cases, intercept, policy = planWorkspace) {
     current: "main.burhan", files: cases,
     program: get("program"), input: get("input"), mode: get("mode"), output: get("output"),
     run: get("run"), cancel: get("cancel"), engine: get("engine"),
-    document: { createElement() { return { addEventListener() {}, remove() {
-      this.parent.children = this.parent.children.filter(child => child !== this);
-    } }; } },
+    document: { createElement() { return { children: [], addEventListener() {},
+      append(...children) { children.forEach(child => { child.parent = this; }); this.children.push(...children); },
+      remove() { this.parent.children = this.parent.children.filter(child => child !== this); }
+    }; } },
     maxSourceBytes: 32768, formatSuite, planWorkspace: policy, nativeCore, TextEncoder,
     setTimeout(fn) { const id = ++nextId; timers.set(id, fn); return id; },
     clearTimeout(id) { timers.delete(id); },
@@ -138,6 +139,9 @@ test("standalone project button runs mixed tests, maps imported diagnostics, and
   assert.match(log,/ت\/خلل\.burhan، السطر 2/);
   const links = f.get("suite-diagnostic-jumps");
   assert.equal(links.hidden, false);
+  assert.equal(f.get("problems-count").textContent,"1");
+  const problem=f.get("problems-list").children[0].children[0];
+  assert.match(problem.children[0].textContent,/ت\/خلل\.burhan، السطر 2/u);
   assert.deepEqual(links.children.map(button => button.textContent), ["انتقل إلى ت/خلل.burhan، السطر 2"]);
   assert.match(log,/نجح: قرأ مدخلاته/);
   assert.match(log,/فشل: مثال/);
