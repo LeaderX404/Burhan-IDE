@@ -151,12 +151,13 @@ test("generated standalone worker keeps both compiler engines local", async () =
   assert.match(worker, /function runBrowser/);
 });
 
-test("offline worker handles check-only and sovereign execution from its bundled payload", {timeout: 60000}, async () => {
+test("offline worker checks, runs, and exports WASM from its bundled payload", {timeout: 60000}, async () => {
   const html = await read("web/Burhan-Editor.html");
   const code = JSON.parse(html.match(/^const workerCode = (".*");$/mu)[1]);
   const embeddedCoreWasm = JSON.parse(html.match(/^const embeddedCoreWasm = (".*");$/mu)[1]);
   const messages = [];
-  const self = { postMessage: m => messages.push(m) };
+  let transfer;
+  const self = { postMessage: (message, buffers) => { messages.push(message); transfer = buffers; } };
   runInNewContext(code, { embeddedCoreWasm, self, TextEncoder, TextDecoder, Uint8Array, WebAssembly, atob });
   await self.onmessage({data: { type: "dialog", action: "command", state: "", text: "احسب 3 + 5" }});
   const standaloneDialog = messages.pop();
@@ -171,6 +172,18 @@ test("offline worker handles check-only and sovereign execution from its bundled
   const result = messages.pop();
   assert.equal(result.kind, "output", result.text);
   assert.equal(result.text.trim(), "42");
+  for (const [backend, abi] of [["legacy", "svc"], ["sovereign", "syscall"]]) {
+    await self.onmessage({ data: { ...data, mode: "asm", backend } });
+    const exported = messages.pop();
+    assert.equal(exported.kind, "output", exported.text);
+    assert.equal(transfer.length, 1);
+    assert.equal(transfer[0], exported.wasm.buffer);
+    const compiled = await WebAssembly.compile(exported.wasm);
+    assert.ok(WebAssembly.Module.imports(compiled).some(x => x.module === "burhan" && x.name === abi));
+    const hex = Array.from(exported.wasm.subarray(0, 256), (b, i) =>
+      (i > 0 && i % 16 === 0 ? "\n" : "") + b.toString(16).padStart(2, "0")).join(" ");
+    assert.equal(exported.text, `WebAssembly · ${exported.wasm.length} بايت · burhan.${abi}\n${hex}`);
+  }
 });
 
 test("links same-named modules relative to their importing documents", async () => {
@@ -261,4 +274,17 @@ test("built-in linking and packaged library files share one Burhan catalog", asy
     assert.equal(await read("stdlib/" + filename), await load(filename));
   }
   assert.equal(registryReads, 1);
+});
+
+test("native WASM preview preserves header, hex columns, and the 256-byte cap", async () => {
+  const bytes = Array.from({length:256}, (_, i) => i);
+  const render = (backend, size, preview) => planWorkspace(["wasm-preview-v1", backend, size, preview.join(" ")].join("\n"));
+  const text = await render("sovereign", 900, bytes);
+  const [heading, ...rows] = text.split("\n");
+  assert.equal(heading,"WebAssembly · 900 بايت · burhan.syscall");
+  assert.equal(rows.length,16);
+  assert.equal(rows[0], "00 01 02 03 04 05 06 07 08 09 0a 0b 0c 0d 0e 0f ");
+  assert.equal(rows.at(-1), "f0 f1 f2 f3 f4 f5 f6 f7 f8 f9 fa fb fc fd fe ff");
+  assert.equal(await render("legacy", 4, [0, 97, 115, 109]), "WebAssembly · 4 بايت · burhan.svc\n00 61 73 6d");
+  assert.equal(await render("legacy", 2, [0]), "");
 });

@@ -119,9 +119,10 @@ self.onmessage = async ({ data }) => {
         await WebAssembly.compile(wasm);
         self.postMessage({ kind: "output", text: "صحيحة: فُحصت الشيفرة دون تشغيلها." });
       } else if (data.mode === "asm") {
-        const preview = Array.from(wasm.subarray(0, 256), b => b.toString(16).padStart(2, "0"));
-        const bytes = preview.map((b, i) => i > 0 && i % 16 === 0 ? "\n" + b : b).join(" ");
-        self.postMessage({ kind: "output", text: `WebAssembly · ${wasm.length} بايت · ${useSovereign ? "burhan.syscall" : "burhan.svc"}\n${bytes}`, wasm }, [wasm.buffer]);
+        const request = ["wasm-preview-v1", useSovereign ? "sovereign" : "legacy",
+          wasm.length, [...wasm.subarray(0, 256)].join(" ")].join("\n");
+        const preview = await runEditorCore(ideCore, request);
+        self.postMessage({ kind: "output", text: preview, wasm }, [wasm.buffer]);
       } else {
         let text;
         if (useSovereign) {
