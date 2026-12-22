@@ -2,7 +2,7 @@ import { maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, vali
 
 import { runEditorCore } from "./sovereign-browser.mjs";
 import { formatSuite } from "./suite.mjs";
-import { resolveLineInput } from "./navigation.mjs";
+import { resolveLineInput, rankQuickFiles } from "./navigation.mjs";
 import { indexPreviewFiles, buildStaticPreview } from "./preview.mjs";
 
 const get = id => document.getElementById(id);
@@ -195,6 +195,8 @@ function updatePalette() {
     paletteItems = here ? [{jump:here,title:"السطر "+here.line+"، العمود "+here.column}] : [];
     if (!here) note = !activePaletteTarget() ? "تغيّر الملف؛ افتح الانتقال من جديد." :
       /^:?\s*$/u.test(query) ? "اكتب رقم السطر، أو السطر:العمود." : "رقم السطر أو العمود خارج الملف أو غير صالح.";
+  } else if (paletteMode === "files") {
+    paletteItems = rankQuickFiles(files, query).map(file=>({file,title:file.name}));
   } else {
     let options;
     if (paletteMode === "symbols") {
@@ -202,8 +204,7 @@ function updatePalette() {
       options = valid ? (paletteDefinitions || []).map(symbol=>({symbol,title:symbol.name+"، السطر "+symbol.line})) : [];
       note = valid ? (paletteJob ? "جارٍ فهرسة دوال الملف…" : paletteNote) : "تغيّر الملف؛ افتح فهرسه من جديد.";
     } else {
-      options = paletteMode === "commands" ? paletteCommands.filter(command=>!get(command.id)?.disabled) :
-        files.map(file=>({file,title:file.name}));
+      options = paletteCommands.filter(command=>!get(command.id)?.disabled);
     }
     paletteItems = options.filter(item=>terms.every(term=>normalizePalette(item.title+" "+(item.terms||"")).includes(term)));
   }

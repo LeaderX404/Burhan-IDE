@@ -10,7 +10,7 @@ import { runEditorCore } from "../wasm/sovereign/browser.mjs";
 import { spliceBundle } from "../wasm/bundle-core.mjs";
 
 import { outlineDocument, localDefinition, localImport } from "../web/highlight.mjs";
-import { resolveLineInput } from "../web/navigation.mjs";
+import { resolveLineInput, rankQuickFiles } from "../web/navigation.mjs";
 import { searchDocuments } from "../web/search.mjs";
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
@@ -456,4 +456,20 @@ test("native symbol outline exposes precise DOM spans only on request",async()=>
  assert.equal(answer.limited,false);
  assert.deepEqual(answer.definitions,[{line:2,name:"𐐀_برهان٢",start:15,end:24}]);
  assert.equal(source.slice(answer.definitions[0].start,answer.definitions[0].end),"𐐀_برهان٢");
+});
+
+test("Quick Open ranks exact names before paths and fuzzy matches, preserving file identity", () => {
+ const files = ["old/main.burhan/log.burhan", "lib/main.burhan", "main-extra.burhan",
+   "main.burhan", "نسخة/مُراجعة.burhan", "tests/مراجعة.burhan", "لـغة/𐐀_مثال.burhan"]
+   .map(name => Object.freeze({name}));
+ const names = query => rankQuickFiles(files,query).map(x => x.name);
+ assert.deepEqual(names("main.burhan").slice(0,3), ["main.burhan","lib/main.burhan","old/main.burhan/log.burhan"]);
+ assert.equal(rankQuickFiles(files," LIB\\Main.burhan ")[0],files[1]);
+ assert.deepEqual(names("mbr"),["lib/main.burhan","main.burhan","main-extra.burhan"]);
+ assert.deepEqual(names("المستحيل"),[]);
+ assert.deepEqual(names("مراجعة tests"),["tests/مراجعة.burhan"]);
+ assert.deepEqual(rankQuickFiles(files,"مُراجعة.burhan"),[files[4],files[5]]);
+ assert.equal(rankQuickFiles(files,"𐐨مث")[0],files[6]);
+ assert.deepEqual(rankQuickFiles(files," "),files);
+ assert.deepEqual(rankQuickFiles(files,"x".repeat(241)),[]);
 });
