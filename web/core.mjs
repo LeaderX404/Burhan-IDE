@@ -48,11 +48,11 @@ export async function readFolder(entries, plan) {
   }
   return { files, current: files[result.index].name };
 }
-export async function planTabClose(names, tabs, current, target, plan) {
-  const fields = [current, target, String(names.length), ...names, ...tabs];
+async function navigationPlan(command, names, fields, plan) {
   let marker = "@burhan-tab-field@";
   while (fields.some(field => field.includes(marker))) marker += "@";
-  const reply = await plan("tab-close-v1\n" + marker + "\n" + fields.join("\n" + marker + "\n"));
+  const reply = await plan(command + "\n" + marker + "\n" + fields.join("\n" + marker + "\n"));
+  if (reply === "invalid\n") return null;
   if (!/^ok \d+(?: \d+)+\n$/u.test(reply)) throw new Error("تعذّر اختيار التبويب.");
   const [active, ...indices] = reply.trimEnd().slice(3).split(" ").map(Number);
   if (active >= names.length || indices.some(i => i >= names.length) ||
@@ -60,6 +60,25 @@ export async function planTabClose(names, tabs, current, target, plan) {
     throw new Error("رد تبويب غير صالح من نواة برهان.");
   }
   return { current: names[active], tabs: indices.map(i => names[i]) };
+}
+
+export async function planTabClose(names, tabs, current, target, plan) {
+  const fields = [current, target, String(names.length), ...names, ...tabs];
+  const result = await navigationPlan("tab-close-v1", names, fields, plan);
+  if (!result) throw new Error("تعذّر اختيار التبويب.");
+  return result;
+}
+
+export async function planStoredNavigation(names, tabs, current, plan) {
+  let active = current;
+  if (typeof current !== "string") {
+    active = "@not-a-stored-file@";
+    while (names.includes(active)) active += "@";
+  }
+  const fields = [active, String(names.length), ...names, ...tabs];
+  // UTF-8 cannot carry an unpaired UTF-16 surrogate from an old stored document.
+  if (fields.some(field => /[\uD800-\uDFFF]/u.test(field))) throw new Error("unsupported legacy name");
+  return navigationPlan("restore-navigation-v1", names, fields, plan);
 }
 
 export async function nextFilename(action, raw, names, plan) {

@@ -86,3 +86,10 @@ test("Burhan selects the next open tab or preserves the sole workspace file", as
   assert.deepEqual(await planTabClose([a], [a], a, a, plan), {current:a,tabs:[a]});
   await assert.rejects(planTabClose(names, names, a, "مفقود.burhan", plan));
 });
+
+test("native restore model keeps legacy filenames while dropping stale or duplicate tabs", async () => {
+  const check = fields => plan("restore-navigation-v1\n@restore@\n" + fields.join("\n@restore@\n"));
+  assert.equal(await check(["غير موجود",2,"ا:اسم.burhan","ب.burhan","مفقود","ب.burhan","ب.burhan"]), "ok 0 1 0\n");
+  assert.equal(await check(["ب.burhan",2,"ا.burhan","ب.burhan"]), "ok 1 1\n");
+  assert.equal(await check(["ب.burhan",2,"ب.burhan","ب.burhan"]), "invalid\n");
+});

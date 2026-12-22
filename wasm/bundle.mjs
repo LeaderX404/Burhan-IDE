@@ -96,9 +96,9 @@ ide = await replaceBlock(ide, "async function loadWorkspaceCore() {",
   json(ideCoreWasm) + "), x => x.charCodeAt(0)));\n}");
 ide = await replace(ide, 'import { formatSuite } from "./suite.mjs";',
   "const { formatSuite } = " + await inlineModule("suite.mjs", ["formatSuite"]) + ";");
-ide = await replace(ide, 'import { maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, nextFilename, planTabClose, maxFiles } from "./core.mjs";',
-  "const { maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, nextFilename, planTabClose, maxFiles } = " +
-  await inlineModule("core.mjs", ["maxSourceBytes", "shareDecode", "shareEncode", "readProject", "readFolder", "validWorkspacePath", "nextFilename", "planTabClose", "maxFiles"]) + ";\n" +
+ide = await replace(ide, 'import { maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, nextFilename, planTabClose, planStoredNavigation, maxFiles } from "./core.mjs";',
+  "const { maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, nextFilename, planTabClose, planStoredNavigation, maxFiles } = " +
+  await inlineModule("core.mjs", ["maxSourceBytes", "shareDecode", "shareEncode", "readProject", "readFolder", "validWorkspacePath", "nextFilename", "planTabClose", "planStoredNavigation", "maxFiles"]) + ";\n" +
   "const embeddedExamples = " + json(embeddedExamples) + ";\n" +
   "const workerCode = " + json(runner) + ";\n" +
   'const workerURL = URL.createObjectURL(new Blob([workerCode], { type: "text/javascript" }));');

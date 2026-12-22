@@ -1,4 +1,4 @@
-import { maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, nextFilename, planTabClose, maxFiles } from "./core.mjs";
+import { maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, nextFilename, planTabClose, planStoredNavigation, maxFiles } from "./core.mjs";
 
 import { runModule } from "./runtime.mjs";
 import { formatSuite } from "./suite.mjs";
@@ -252,21 +252,59 @@ function addFile(name, source, entered, kind) {
   files.push(makeFile(name, source, entered, kind));
   return true;
 }
-try {
-  const saved = JSON.parse(localStorage.getItem(workspaceKey));
-  if (Array.isArray(saved?.files) && saved.files.length && saved.files.length <= maxFiles &&
-      saved.files.every(file => typeof file?.name === "string" && file.name.length <= 240 &&
-        typeof file.source === "string" && typeof file.input === "string") &&
-      new Set(saved.files.map(file => file.name)).size === saved.files.length) {
-    files = saved.files.map(file => makeFile(file.name, file.source, file.input, file.mode));
-    tabs = [...new Set(Array.isArray(saved.tabs) ? saved.tabs.filter(name => files.some(file => file.name === name)) : [])];
-    current = files.some(file => file.name === saved.current) ? saved.current : files[0].name;
-  } else {
-    const legacy = JSON.parse(localStorage.getItem(legacyKey));
-    if (typeof legacy?.source === "string") files = [makeFile(current, legacy.source, typeof legacy.input === "string" ? legacy.input : "", legacy.mode)];
+function restoreLegacy() {
+  const legacy = JSON.parse(localStorage.getItem(legacyKey));
+  if (typeof legacy?.source === "string") {
+    files = [makeFile(current, legacy.source, typeof legacy.input === "string" ? legacy.input : "", legacy.mode)];
   }
-} catch { /* storage can be disabled */ }
-openFile(current, false, false);
+}
+
+// A cached page may outlive the WASM that understands its navigation protocol.
+// Use the old restoration rules only on transport failure, not on Burhan rejection.
+function recoverStoredNavigation(names, savedTabs, active) {
+  if (new Set(names).size !== names.length || names.some(name => name.length > 240)) return null;
+  return { tabs: [...new Set(savedTabs.filter(name => names.includes(name)))],
+    current: names.includes(active) ? active : names[0] };
+}
+
+async function startWorkspace() {
+  const workspace = program.closest(".workspace");
+  let timer;
+  try {
+    const saved = JSON.parse(localStorage.getItem(workspaceKey));
+    if (Array.isArray(saved?.files) && saved.files.length && saved.files.length <= maxFiles &&
+        saved.files.every(file => typeof file?.name === "string" &&
+          typeof file.source === "string" && typeof file.input === "string")) {
+      const names = saved.files.map(file => file.name);
+      const savedTabs = Array.isArray(saved.tabs) ? saved.tabs.filter(name => typeof name === "string") : [];
+      workspace.inert = true;
+      workspace.setAttribute("aria-busy", "true");
+      let navigation;
+      try {
+        if (savedTabs.length > 1024) throw new Error("legacy tab list");
+        navigation = await Promise.race([
+          planStoredNavigation(names, savedTabs, saved.current, planWorkspace),
+          new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("restore deadline")), 1200); }),
+        ]);
+      } catch {
+        navigation = recoverStoredNavigation(names, savedTabs, saved.current);
+      }
+      if (navigation) {
+        files = saved.files.map(file => makeFile(file.name, file.source, file.input, file.mode));
+        tabs = navigation.tabs;
+        current = navigation.current;
+      } else restoreLegacy();
+    } else restoreLegacy();
+  } catch { /* storage can be disabled or contain malformed JSON */ }
+  finally {
+    clearTimeout(timer);
+    workspace.inert = false;
+    workspace.removeAttribute("aria-busy");
+  }
+  openFile(current, false, false);
+  void openShareLink(location.hash);
+}
+
 async function addNamedFile(action, raw, source, kind, stillWanted = () => true) {
   const activeFiles = files;
   while (activeFiles === files) {
@@ -342,7 +380,7 @@ importFile.addEventListener("change", async () => {
 });
 let workspaceCore;
 async function loadWorkspaceCore() {
-  const response = await fetch(new URL("./ide-core.wasm", import.meta.url));
+  const response = await fetch(new URL("./ide-core.wasm", import.meta.url), { signal: AbortSignal.timeout(3000) });
   if (!response.ok) throw new Error("تعذّر تحميل نواة مساحة العمل.");
   return WebAssembly.compile(await response.arrayBuffer());
 }
@@ -350,7 +388,6 @@ async function planWorkspace(request) {
   workspaceCore ??= loadWorkspaceCore().catch(error => { workspaceCore = undefined; throw error; });
   return runModule(await workspaceCore, request);
 }
-void openShareLink(location.hash);
 let renameRequest = 0;
 get("rename-file").addEventListener("submit", async event => {
   event.preventDefault();
@@ -881,6 +918,8 @@ program.addEventListener("keydown", event => {
     request(field.value);
   });
 })();
+
+void startWorkspace();
 
 async function installOffline() {
   if (!("serviceWorker" in navigator)) {
