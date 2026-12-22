@@ -56,3 +56,21 @@
     نهاية
     أرجع "{\n" + صل(أسطر، ",\n") + ",\n  \"icons\": [\n" + صل(أيقونات، ",\n") + "\n  ]\n}\n"
 نهاية
+
+# المسار متعدد الملفات له لقطة مستقلة؛ لا يضم ملفات المستخدم أو عامل الخدمة نفسه.
+دالة أصول_المحرر_المجزأ()
+    اجعل أسطر = ["index.html html"، "ide.css css"]
+    لكل اسم في ["ide"، "core"، "runner"، "runtime"، "transport"، "linker"، "highlight"، "search"، "preview"، "navigation"، "suite"، "sovereign-browser"]
+        أضف(أسطر، اسم + ".mjs js")
+    نهاية
+    لكل اسم في ["compiler"، "ide-core"، "ide-notebook"، "ide-nasaq"، "ide-hazm"، "sovereign-seed"]
+        أضف(أسطر، اسم + ".wasm wasm")
+    نهاية
+    لكل اسم في قسم(ملفات_الأمثلة()، "\n")
+        أضف(أسطر، اسم + ".burhan text")
+    نهاية
+    لكل سجل في مكتبات_المحرر()
+        أضف(أسطر، سجل[1] + " text")
+    نهاية
+    أرجع صل(أسطر، "\n")
+نهاية

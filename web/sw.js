@@ -1,196 +1,92 @@
-// Explicit offline snapshots of Burhan-IDE's static build, never runtime data.
+// The modular editor has its own immutable offline snapshot. The generated
+// manifest comes from Burhan's UI/install catalog and the actual build bytes.
 const scope = new URL(self.registration.scope);
-const prefix = "burhan-ide:v3:" + scope.href + ":";
-const metadataCache = prefix + "meta";
-const pointerKey = new URL("./__burhan_ide_snapshot__", scope).href;
-const shellKey = new URL("./index.html", scope).href;
-const scripts = [
-  "ide.mjs", "core.mjs", "runner.mjs", "sw.js", "runtime.mjs", "transport.mjs", "linker.mjs",
-];
-const sources = [
-  "text.burhan", "istidlal.burhan", "csv.burhan", "money.burhan",
-  "qiyas.burhan", "arud.burhan", "muadalat.burhan", "daftar.burhan", "na7w.burhan",
-];
-const compiler = "compiler.wasm";
-const required = [...scripts, ...sources, compiler];
-const assetKinds = new Map([
-  ["", "html"], ["index.html", "html"], ["ide.css", "css"], [compiler, "wasm"],
-  ...scripts.map(name => [name, "js"]), ...sources.map(name => [name, "text"]),
-]);
-const stylesheet = /^ide-[0-9a-f]{8,64}\.css$/i;
+const prefix = "burhan-modular:" + scope.href + ":";
+const cacheName = prefix + "v1-900c92b32e621f46"; // generated-modular-revision
+const assets = {"index.html":{"kind":"html","size":29723,"sha256":"7592b97eacd1cfba34e98bb9c63bd4385d3f3f44d8570c0f9c7ab33e6a6e974a"},"ide.css":{"kind":"css","size":18772,"sha256":"6e026a294d151bced79e108a73ed2277d609e5cb3e501b5f651e82f98fc8ddfd"},"ide.mjs":{"kind":"js","size":81957,"sha256":"5a37db3e83e50aaa0d2e26a28c20d638741cc93c36e98f2c510794d5fa5fbab8"},"core.mjs":{"kind":"js","size":7307,"sha256":"9d2a99bce0a5f76831c39b2b1b6c350ea97a66b20fe114cdf7edb00aff0c4212"},"runner.mjs":{"kind":"js","size":11420,"sha256":"65e3760dee14a13a5ca3e3ed086b288cf2524eee24ec04bda0f141520f8a6d92"},"runtime.mjs":{"kind":"js","size":20069,"sha256":"9b270db76d086f035698eb225896c1795612036feb3ad5648073144b54fe8d63"},"transport.mjs":{"kind":"js","size":1374,"sha256":"909e5b6f431554dcf1d542f4a405333f5314f63707c13bbef48f93492f5928ca"},"linker.mjs":{"kind":"js","size":5016,"sha256":"e2596997747b7c67b5012ff608de8c899cba057e34f7cb854855d99a00708660"},"highlight.mjs":{"kind":"js","size":7350,"sha256":"64d1ca2e35c2517c7f69a10271102765a532b1fd4d63bc4081a109cc487b5b1e"},"search.mjs":{"kind":"js","size":2242,"sha256":"42f399e680678416a1bda26f2efddf886dd4378d0af6d29216405ef747f500a7"},"preview.mjs":{"kind":"js","size":8533,"sha256":"cc5793010e2df70dd2bec2c93911593fb431ebb8bd27361ed72c37ad06fae17a"},"navigation.mjs":{"kind":"js","size":932,"sha256":"af3fb8da68f218a2d234e71caf2b6a1e5b3613886bce8ad48bfc564018a81716"},"suite.mjs":{"kind":"js","size":678,"sha256":"22b46133f433a1f0a6b26d0ce583e8f363181cb3be33123b48255caf9b913fba"},"sovereign-browser.mjs":{"kind":"js","size":3838,"sha256":"d41f33ea5e7107459581e0fad18e398674552cdeb9a0289fa5bee3a81a76df50"},"compiler.wasm":{"kind":"wasm","size":34575,"sha256":"6f3b25cde6a8326ad85b511573024b62a7523b402ec8078c9711313868458209"},"ide-core.wasm":{"kind":"wasm","size":102263,"sha256":"b77cf19e300a8c9ec402fc998feffd1e59445a432b7085fe22b779754e018854"},"ide-notebook.wasm":{"kind":"wasm","size":142377,"sha256":"7f469d84c8f6c15b4cade7a150b76d0acc9f6e9c8f3a37bfa40d7c0c82164eaf"},"ide-nasaq.wasm":{"kind":"wasm","size":74276,"sha256":"5d76e26ceb63eefa7a27caf90a910a7fe6ae8bd0d1f7211d5f48fad09cf8cc5c"},"ide-hazm.wasm":{"kind":"wasm","size":73006,"sha256":"d28d4f43e0459c6092fd2970361389ede5b5c010c6fb986d4dc92156b58a1ce3"},"sovereign-seed.wasm":{"kind":"wasm","size":238963,"sha256":"ed2a992c707d286463da31ef8a6bcbc11b49e2a33a5d9e530c0e8cb8d99a4103"},"qiyas.burhan":{"kind":"text","size":2414,"sha256":"cdbd809d1876b30ef138079d33c780afee8d7ea3ec551b781a3626d72e6c6955"},"arud.burhan":{"kind":"text","size":13893,"sha256":"4f3537f4f8db15b4c3771512ab3b11f149c15ac3f288dcc0804974fce22635ca"},"muadalat.burhan":{"kind":"text","size":9641,"sha256":"378af5a9ec92502d301f61ac0164e3f3dec86273dd5b52e4fbf06ca3c1660e97"},"daftar.burhan":{"kind":"text","size":7489,"sha256":"1012059362e79431b4744ffff1a32a238a2a6a854c8a69c49ed718e7f42da5f2"},"na7w.burhan":{"kind":"text","size":65969,"sha256":"a25555902633ee0e069a3db2823fb38273b51d74435e1e8c462c67a0a051672a"},"marsum-demo.burhan":{"kind":"text","size":242,"sha256":"42038348c5369cb86a3c28e4e648bdb0877ab5f95ef0ab06dc9644c9687c943b"},"masfufa-demo.burhan":{"kind":"text","size":306,"sha256":"a2f928b68674d92587c0d33dacffd0ea75d9c086ee1786344d70360f11fff512"},"text.burhan":{"kind":"text","size":1071,"sha256":"fafb87bb5c5a1f071cc3ba318c79e6c5799897d3a5d9f735066b2950266e5075"},"istidlal.burhan":{"kind":"text","size":11430,"sha256":"586c5f28191da180c22c94d9ceb682c8eabe855da1dd41cf53cb397b24be4229"},"csv.burhan":{"kind":"text","size":1474,"sha256":"79221877c6a3188a62e7098f98fe4077edaa7cba42ba797a7d33e6d47e44c2a3"},"money.burhan":{"kind":"text","size":1662,"sha256":"7a9e76847fdcf4a59bdbfcaa07b1a8e54a5ed9d715fa020b3d4a59f7fff95cd2"},"marsum.burhan":{"kind":"text","size":16342,"sha256":"d009a211ca7640e6f142668bba923d5a488739590a2bf8a25f7318a0395a5676"}}; // generated-modular-assets
 const mime = {
-  html: /^(?:text\/html|application\/xhtml\+xml)$/i,
-  js: /^(?:text|application)\/(?:x-)?(?:java|ecma)script$/i,
+  html: /^text\/html$/i,
   css: /^text\/css$/i,
+  js: /^(?:text|application)\/(?:x-)?(?:java|ecma)script$/i,
   wasm: /^application\/wasm$/i,
   text: /^(?:text\/plain|application\/octet-stream)$/i,
 };
-let pending = Promise.resolve();
-
-function scopedPath(url) {
-  if (url.origin !== scope.origin || url.username || url.password ||
-      url.search || url.hash || !url.pathname.startsWith(scope.pathname)) return null;
-  return url.pathname.slice(scope.pathname.length);
+const key = name => new URL(name, scope).href;
+function pathFor(url, navigation = false) {
+  if (url.origin !== scope.origin || url.username || url.password || url.hash ||
+      !url.pathname.startsWith(scope.pathname) || (!navigation && url.search)) return null;
+  const name = url.pathname.slice(scope.pathname.length);
+  if (navigation) return name === "" || name === "index.html" ? "index.html" : null;
+  return Object.hasOwn(assets, name) ? name : null;
 }
-
-function kind(name) {
-  if (name === null) return null;
-  if (stylesheet.test(name)) return "css";
-  return assetKinds.get(name) || null;
-}
-
-async function activeSnapshot() {
-  // Do not initialize Cache Storage just because online navigation failed.
-  const pointer = await caches.match(pointerKey, { cacheName: metadataCache });
-  if (!pointer) return null;
-  const snapshot = await pointer.json();
-  if (typeof snapshot.current !== "string" || !snapshot.current.startsWith(prefix + "bundle:")) return null;
-  return snapshot;
-}
-
-async function hasCompleteSnapshot(resources) {
-  const active = await activeSnapshot();
-  if (!active) return false;
-  for (const [name, url] of resources) {
-    const key = name === "index.html" ? shellKey : url.href;
-    if (!await caches.match(key, { cacheName: active.current })) return false;
-  }
-  return true;
-}
-
-async function saveSnapshot(urls) {
-  if (!Array.isArray(urls) || urls.length === 0 || urls.length > 32) {
-    throw new Error("قائمة ملفات العمل دون اتصال غير صالحة.");
-  }
-
-  const resources = new Map();
-  for (const url of urls) {
-    if (typeof url !== "string" || url.length > 2048) {
-      throw new Error("عنوان ملف العمل دون اتصال غير صالح.");
-    }
-    const parsed = new URL(url); // No base: incoming addresses must be absolute.
-    const name = scopedPath(parsed);
-    if (!kind(name)) throw new Error("لا يمكن حفظ ملف من خارج حزمة برهان.");
-    resources.set(name, parsed);
-  }
-
-  const shell = resources.get("index.html") || resources.get("");
-  const styles = [...resources.keys()].filter(name => kind(name) === "css");
-  if (!shell || styles.length !== 1 ||
-      !required.every(name => resources.has(name))) {
-    throw new Error("حزمة برهان ناقصة؛ أعد تحميل الصفحة وحاول مرة أخرى.");
-  }
-
-  resources.delete("");
-  resources.set("index.html", shell);
-  const current = prefix + "bundle:" + crypto.randomUUID();
-  const staged = await caches.open(current);
-  let committed = false;
+const hex = bytes => [...new Uint8Array(bytes)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+async function verified(name, spec) {
+  const response = await fetch(key(name), { cache: "reload", credentials: "omit", mode: "same-origin", redirect: "error" });
+  const type = (response.headers.get("content-type") || "").split(";")[0].trim();
+  if (!response.ok || response.redirected || !mime[spec.kind].test(type) || !response.body)
+    throw new Error("تعذّر تنزيل أصل المحرّر: " + name);
+  // Bound the decompressed byte stream before buffering it. Do not allow an
+  // unexpected large or changed response to become a cached release.
+  const bytes = new Uint8Array(spec.size);
+  const reader = response.body.getReader();
+  let size = 0;
   try {
-    // Omit credentials and do not follow redirects: do not save sign-in pages
-    // or personalized responses. Treat a redirect as HTTP, not a network failure.
-    const downloads = await Promise.allSettled([...resources].map(async ([name, url]) => {
-      const response = await fetch(url.href, {
-        cache: "reload", credentials: "omit", mode: "same-origin", redirect: "manual",
-      }).catch(() => {
-        const error = new Error("تعذّر تنزيل الملف الثابت: " + name);
-        error.network = true;
-        throw error;
-      });
-      const contentType = (response.headers.get("content-type") || "").split(";")[0].trim();
-      if (!response.ok || !mime[kind(name)].test(contentType)) {
-        throw new Error("تعذّر حفظ الملف الثابت: " + name);
-      }
-      if (name === "index.html") {
-        const html = await response.clone().text();
-        if (![compiler, styles[0]].every(file => html.includes(file))) {
-          throw new Error("تغيّرت ملفات التجميع؛ أعد تحميل الصفحة وحاول مرة أخرى.");
-        }
-      }
-      await staged.put(name === "index.html" ? shellKey : url.href, response);
-    }));
-    const failed = downloads.filter(result => result.status === "rejected");
-    if (failed.length) {
-      // On an offline reload the UI requests the same manifest again. Do not
-      // replace the active snapshot or report failure if it has every file.
-      if (failed.every(result => result.reason?.network === true) &&
-          await hasCompleteSnapshot(resources)) return;
-      throw (failed.find(result => result.reason?.network !== true) || failed[0]).reason;
+    for (;;) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      if (size + value.length > bytes.length) throw new Error("حجم أصل المحرّر غير مطابق: " + name);
+      bytes.set(value, size); size += value.length;
     }
-
-    const previous = (await activeSnapshot())?.current;
-    const meta = await caches.open(metadataCache);
-    // A single pointer write commits the whole snapshot. Failed refreshes leave
-    // the old pointer untouched, including across worker restarts.
-    await meta.put(pointerKey, new Response(JSON.stringify({ current, previous })));
-    committed = true;
-    // Keep one previous snapshot for the hashed CSS of tabs already open.
-    // Never load unversioned compiler/runtime assets from it.
-    try {
-      for (const entry of await caches.keys()) {
-        if (entry.startsWith(prefix + "bundle:") && entry !== current && entry !== previous) {
-          await caches.delete(entry);
-        }
-      }
-    } catch { /* Old inactive snapshots are harmless if deletion fails. */ }
-  } finally {
-    if (!committed) await caches.delete(current);
-  }
+  } catch (error) {
+    await reader.cancel().catch(() => {});
+    throw error;
+  } finally { reader.releaseLock(); }
+  if (size !== bytes.length || hex(await crypto.subtle.digest("SHA-256", bytes)) !== spec.sha256)
+    throw new Error("بصمة أصل المحرّر غير مطابقة: " + name);
+  const headers = new Headers(response.headers);
+  for (const header of ["content-encoding", "content-length", "transfer-encoding", "set-cookie"]) headers.delete(header);
+  return new Response(bytes, {headers});
 }
-
-self.addEventListener("install", event => event.waitUntil(self.skipWaiting()));
-self.addEventListener("activate", event => event.waitUntil(self.clients.claim()));
-
+self.addEventListener("install", event => event.waitUntil((async () => {
+  // A new worker waits until old controlled tabs close; do not mix their
+  // module graph with this new revision via skipWaiting().
+  const cache = await caches.open(cacheName);
+  try {
+    for (const [name, spec] of Object.entries(assets)) await cache.put(key(name), await verified(name, spec));
+  } catch (error) {
+    await caches.delete(cacheName);
+    throw error;
+  }
+})()));
+self.addEventListener("activate", event => event.waitUntil((async () => {
+  for (const name of await caches.keys()) {
+    if (name.startsWith(prefix) && name !== cacheName) await caches.delete(name);
+  }
+  await self.clients.claim();
+})()));
 self.addEventListener("message", event => {
   const port = event.ports[0];
   if (event.data?.type !== "CACHE_IDE" || !port) return;
-  event.waitUntil(pending = pending.then(async () => {
+  event.waitUntil((async () => {
     try {
-      if (event.source?.type !== "window") {
+      if (event.source?.type !== "window" || pathFor(new URL(event.source.url), true) !== "index.html")
         throw new Error("طلب حفظ غير مصرح به ضمن نطاق برهان.");
+      // No caller-provided URL list, network download, or user data caching.
+      for (const name of Object.keys(assets)) {
+        if (!await caches.match(key(name), {cacheName})) throw new Error("لقطة المحرّر غير مكتملة.");
       }
-      const source = new URL(event.source.url);
-      source.search = "";
-      source.hash = "";
-      if (kind(scopedPath(source)) !== "html") {
-        throw new Error("طلب حفظ غير مصرح به ضمن نطاق برهان.");
-      }
-      await saveSnapshot(event.data.urls);
-      port.postMessage({ ok: true });
-    } catch (error) {
-      port.postMessage({
-        ok: false,
-        error: error instanceof Error ? error.message : "تعذّر الحفظ دون اتصال.",
-      });
-    } finally {
-      port.close();
-    }
-  }).catch(() => {}));
+      port.postMessage({ok:true});
+    } catch (error) { port.postMessage({ok:false, error:String(error.message || error)}); }
+    finally { port.close(); }
+  })());
 });
-
 self.addEventListener("fetch", event => {
   const request = event.request;
   if (request.method !== "GET" || request.headers.has("range")) return;
-  const name = scopedPath(new URL(request.url));
-  const navigation = request.mode === "navigate";
-  if (!kind(name) || (navigation && kind(name) !== "html")) return;
-
-  event.respondWith((async () => {
-    try {
-      // Success, redirects, and authorization failures are all returned verbatim.
-      return await fetch(request);
-    } catch (networkError) {
-      const snapshot = await activeSnapshot();
-      if (snapshot) {
-        const key = kind(name) === "html" ? shellKey : request.url;
-        const saved = await caches.match(key, { cacheName: snapshot.current });
-        if (saved) return saved;
-        if (stylesheet.test(name) && snapshot.previous?.startsWith(prefix + "bundle:")) {
-          const previous = await caches.match(key, { cacheName: snapshot.previous });
-          if (previous) return previous;
-        }
-      }
-      throw networkError;
-    }
-  })());
+  const name = pathFor(new URL(request.url), request.mode === "navigate");
+  if (!name || !Object.hasOwn(assets, name)) return;
+  // An active worker serves only its verified static snapshot, even online.
+  // If storage was evicted, fail closed instead of mixing incompatible builds.
+  event.respondWith((async () => await caches.match(key(name), {cacheName}) ||
+    new Response("Burhan IDE offline snapshot unavailable", {status:503, headers:{"Content-Type":"text/plain; charset=utf-8"}}))());
 });

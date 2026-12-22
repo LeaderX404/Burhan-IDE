@@ -1081,7 +1081,6 @@ hazmDownload.addEventListener("click", () => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 
-const compilerURL = new URL("./compiler.wasm", import.meta.url).href;
 const makeWorker = () => new Worker(new URL("./runner.mjs", import.meta.url), { type: "module" });
 let worker;
 let ready = false;
@@ -1906,31 +1905,41 @@ async function installOffline() {
     offline.textContent = "العمل بلا إنترنت يحتاج HTTPS أو localhost.";
     return;
   }
+  let channel, timer;
   try {
-    await navigator.serviceWorker.register(new URL("./sw.js", import.meta.url));
-    const registration = await navigator.serviceWorker.ready;
-    const channel = new MessageChannel();
-    const ready = new Promise((resolve, reject) => {
-      const timeout = setTimeout(() => reject(new Error("offline cache timeout")), 20000);
-      channel.port1.onmessage = ({ data }) => {
-        clearTimeout(timeout);
-        data.ok ? resolve() : reject(data.error);
+    const registration = await navigator.serviceWorker.register(new URL("./sw.js", import.meta.url), {updateViaCache:"none"});
+    // navigator.serviceWorker.ready could refer to the parent PWA scope.
+    // Wait for this exact modular registration, not a different active worker.
+    const active = registration.active?.state === "activated" ? registration.active : await new Promise((resolve, reject) => {
+      const worker = registration.active ?? registration.installing ?? registration.waiting;
+      if (!worker) { reject(new Error("offline worker missing")); return; }
+      const finish = () => {
+        if (worker.state === "activated" || worker.state === "redundant") {
+          clearTimeout(timer);
+          worker.removeEventListener("statechange", finish);
+          worker.state === "activated" ? resolve(worker) : reject(new Error("offline install failed"));
+        }
       };
+      timer = setTimeout(() => {
+        worker.removeEventListener("statechange", finish);
+        reject(new Error("offline install timeout"));
+      }, 30000);
+      worker.addEventListener("statechange", finish);
+      finish();
     });
-    const assets = [
-      new URL("./", import.meta.url).href,
-      ...["index.html", "core.mjs", "ide.mjs", "runner.mjs", "sw.js",
-        "runtime.mjs", "transport.mjs", "linker.mjs", "highlight.mjs", "search.mjs", "preview.mjs", "navigation.mjs", "ide-core.wasm", "ide-notebook.wasm", "text.burhan", "csv.burhan", "money.burhan", "istidlal.burhan",
-        ...[...samples.keys()].map(name => `${name}.burhan`)]
-        .map(name => new URL(`./${name}`, import.meta.url).href),
-      ...Array.from(document.querySelectorAll('link[rel="stylesheet"]'), link => link.href),
-      compilerURL,
-    ];
-    registration.active.postMessage({ type: "CACHE_IDE", urls: assets }, [channel.port2]);
+    channel = new MessageChannel();
+    const ready = new Promise((resolve, reject) => {
+      timer = setTimeout(() => reject(new Error("offline cache timeout")), 15000);
+      channel.port1.onmessage = ({ data }) => data.ok ? resolve() : reject(data.error);
+    });
+    active.postMessage({ type: "CACHE_IDE" }, [channel.port2]);
     await ready;
     offline.textContent = "جاهز للعمل بلا إنترنت.";
   } catch {
-    offline.textContent = "لم يكتمل التخزين بلا إنترنت. أعد التحميل عند الاتصال.";
+    offline.textContent = "لم يكتمل التخزين بلا إنترنت. أغلق تبويبات نسخة التطوير وأعد فتحها عند الاتصال.";
+  } finally {
+    clearTimeout(timer);
+    channel?.port1.close();
   }
 }
 installOffline();

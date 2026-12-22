@@ -14,17 +14,24 @@ function openPWA(script, href, isSecureContext = true) {
   const links = [], registrations = [];
   const button = { hidden: true, addEventListener: (type, fn) => buttonHandlers.set(type, fn) };
   const status = { textContent: "" };
+  const controls = new Map();
   runInNewContext(script, {
     URL,
     location: new URL(href),
     window: { isSecureContext, matchMedia: () => ({ matches: false }),
       addEventListener: (type, fn) => eventHandlers.set(type, fn) },
     navigator: { serviceWorker: {
-      async register(url, options) { registrations.push([url.href, options.scope]); },
+      async register(url, options) { registrations.push([url.href, options.scope]); return {}; },
+      addEventListener() {}, ready: new Promise(() => {}),
     } },
     document: {
       head: { append: item => links.push(item) },
-      getElementById: id => id === "pwa-install" ? button : status,
+      getElementById(id) {
+        if (id === "pwa-install") return button;
+        if (id === "pwa-status") return status;
+        if (!controls.has(id)) controls.set(id, {hidden:true, addEventListener() {}});
+        return controls.get(id);
+      },
       createElement: () => ({}),
     },
   });
