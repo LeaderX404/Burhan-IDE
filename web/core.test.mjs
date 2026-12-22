@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { shareDecode, shareEncode } from "./core.mjs";
+import { shareDecode, shareEncode, nextFilename, validWorkspacePath } from "./core.mjs";
 
 import { readFile } from "node:fs/promises";
 import { runModule } from "../wasm/runtime.mjs";
@@ -59,4 +59,18 @@ test("native policy preserves old Unicode URLs and rejects unsupported versions 
     {v:1, source, mode:"app\n0"}, {v:1, source: 11, mode:"app"}]) {
     await assert.rejects(shareDecode("#code=" + Buffer.from(JSON.stringify(state)).toString("base64url"), plan));
   }
+});
+
+
+test("Burhan chooses unique names for new, imported and shared files", async () => {
+  assert.equal(await nextFilename("new", "", ["untitled-1.burhan","untitled-3.burhan"], plan), "untitled-2.burhan");
+  assert.equal(await nextFilename("share", "", ["shared.burhan"], plan), "shared-2.burhan");
+  assert.equal(await nextFilename("import", "  ملف.BuRhAn ", ["ملف.burhan","ملف-2.burhan"], plan), "ملف-3.burhan");
+  assert.equal(await nextFilename("import", ".burhan", [], plan), "untitled.burhan");
+  const safe = await nextFilename("import", "قسم/س:ص\nأ\u202e.burhan", [], plan);
+  assert.equal(safe, "قسم_س_ص_أ_.burhan");
+  assert.equal(await validWorkspacePath(safe, plan), true);
+  const emoji = await nextFilename("import", "😀".repeat(130), [], plan);
+  assert.equal(emoji, "😀".repeat(55) + ".burhan");
+  assert.equal(await validWorkspacePath(emoji, plan), true);
 });

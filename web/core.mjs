@@ -48,6 +48,16 @@ export async function readFolder(entries, plan) {
   }
   return { files, current: files[result.index].name };
 }
+export async function nextFilename(action, raw, names, plan) {
+  const fields = [action, raw, ...names];
+  let marker = "@burhan-name-field@";
+  while (fields.some(field => field.includes(marker))) marker += "@";
+  const reply = await plan("file-name-v1\n" + marker + "\n" + fields.join("\n" + marker + "\n"));
+  const match = /^([^\r\n]+\.burhan)\n$/u.exec(reply);
+  if (!match) throw new Error("تعذّر اختيار اسم الملف.");
+  return match[1];
+}
+
 async function sharePolicy(source, mode, version, plan) {
   if (typeof source !== "string" || !wireLine(mode) || !Number.isSafeInteger(version)) return "invalid";
   const bytes = new TextEncoder().encode(source).length;

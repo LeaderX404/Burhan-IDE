@@ -1,4 +1,4 @@
-import { maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, maxFiles } from "./core.mjs";
+import { maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, nextFilename, maxFiles } from "./core.mjs";
 
 import { runModule } from "./runtime.mjs";
 import { formatSuite } from "./suite.mjs";
@@ -254,6 +254,20 @@ try {
   }
 } catch { /* storage can be disabled */ }
 openFile(current, false, false);
+async function addNamedFile(action, raw, source, kind, stillWanted = () => true) {
+  const activeFiles = files;
+  while (activeFiles === files) {
+    if (files.length >= maxFiles) {
+      status.textContent = "بلغت الحد الأقصى للملفات في مساحة العمل.";
+      return undefined;
+    }
+    const name = await nextFilename(action, raw, files.map(file => file.name), planWorkspace);
+    if (activeFiles !== files || !stillWanted()) return undefined;
+    if (files.some(file => file.name === name)) continue;
+    if (addFile(name, source, "", kind)) return files.at(-1);
+    return undefined;
+  }
+}
 async function openShareLink(fragment) {
   if (!fragment.startsWith("#code=")) return;
   const original = { files, current, source: program.value, input: input.value, mode: mode.value };
@@ -261,12 +275,8 @@ async function openShareLink(fragment) {
     const incoming = await shareDecode(fragment, planWorkspace);
     if (!incoming || location.hash !== fragment || files !== original.files) return;
     let sharedFile = files.find(f => f.name.startsWith("shared") && f.source === incoming.source && f.mode === incoming.mode && !f.input);
-    if (!sharedFile) {
-      let name = "shared.burhan";
-      let i = 2;
-      while (files.some(f => f.name === name)) name = `shared-${i++}.burhan`;
-      if (addFile(name, incoming.source, "", incoming.mode)) sharedFile = files.at(-1);
-    }
+    if (!sharedFile) sharedFile = await addNamedFile("share", "", incoming.source, incoming.mode, () => location.hash === fragment);
+    if (location.hash !== fragment || files !== original.files) return;
     if (!sharedFile) {
       status.textContent = "لا توجد مساحة لفتح رابط الشيفرة.";
       return;
@@ -291,15 +301,16 @@ program.addEventListener("input", () => { render(); save(); });
 input.addEventListener("input", save);
 mode.addEventListener("change", save);
 
-get("new-file").addEventListener("click", () => {
-  let i = 1;
-  while (files.some(x => x.name === `untitled-${i}.burhan`)) i++;
-  const name = `untitled-${i}.burhan`;
-  if (addFile(name)) openFile(name, true);
+get("new-file").addEventListener("click", async () => {
+  try {
+    const file = await addNamedFile("new", "", "", "app");
+    if (file) openFile(file.name, true);
+  } catch (error) {
+    status.textContent = error.message;
+  }
 });
 const importFile = get("import-file");
 get("open-file").addEventListener("click", () => importFile.click());
-const cleanName = name => name.trim().replace(/[\\/\x00-\x1f\x7f]/gu, "_").slice(0, 110).replace(/\.burhan$/iu, "") + ".burhan";
 importFile.addEventListener("change", async () => {
   const selected = importFile.files[0];
   importFile.value = "";
@@ -310,11 +321,8 @@ importFile.addEventListener("change", async () => {
   }
   try {
     const text = new TextDecoder("utf-8", { fatal: true }).decode(await selected.arrayBuffer());
-    let name = cleanName(selected.name);
-    const stem = name.slice(0, -7);
-    let i = 2;
-    while (files.some(file => file.name === name)) name = `${stem}-${i++}.burhan`;
-    if (addFile(name, text)) openFile(name, true);
+    const file = await addNamedFile("import", selected.name, text, "app");
+    if (file) openFile(file.name, true);
   } catch {
     status.textContent = "تعذّرت قراءة الملف كنص UTF-8.";
   }
