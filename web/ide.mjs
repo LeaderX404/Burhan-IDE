@@ -764,10 +764,13 @@ program.addEventListener("keydown", event => {
   const notice = get("dialog-status");
   const send = get("dialog-send");
   const explicit = get("dialog-explicit");
+  const contractLabel = get("dialog-contract");
+  const insert = get("dialog-insert");
   const tabs = [get("tab-notebook"), get("tab-explicit")];
   const panels = [get("dialog-notebook-panel"), get("dialog-explicit-panel")];
   const emptyPreview = "لا توجد صيغة صريحة بعد.";
   let session = "", waiting = false, worker, pending, timer;
+  let approvedSource = "", insertableSource = "", sessionRevision = 0;
 
   function selectTab(i, focus = false) {
     tabs.forEach((tab, n) => {
@@ -790,6 +793,7 @@ program.addEventListener("keydown", event => {
 
   function refresh() {
     send.disabled = Boolean(pending);
+    insert.disabled = Boolean(pending) || !insertableSource;
     field.readOnly = Boolean(pending);
     for (const item of choices.children) item.disabled = Boolean(pending);
     label.textContent = waiting ? "اكتب ردّك" : "اكتب أمرًا بالعربية";
@@ -814,6 +818,10 @@ program.addEventListener("keydown", event => {
     endWorker();
     session = "";
     waiting = false;
+    sessionRevision++;
+    approvedSource = "";
+    insertableSource = "";
+    contractLabel.textContent = "";
     field.value = "";
     explicit.textContent = emptyPreview;
     notice.textContent = "";
@@ -852,7 +860,7 @@ program.addEventListener("keydown", event => {
     notice.textContent = message;
     refresh();
   }
-  function receive(result) {
+  function receive(result, intent) {
     const { kind, state, question, output, explicit: preview, options } = result ?? {};
     if (!["confirm", "repair", "done", "error", "idle"].includes(kind) ||
         typeof state !== "string" || /[\r\n]/u.test(state) || state.length > 65536 ||
@@ -862,12 +870,39 @@ program.addEventListener("keydown", event => {
       failed("وصل رد غير صالح من برهان. أعد المحاولة أو أغلق الجلسة.");
       return;
     }
+    if (kind === "confirm" && (!intent || intent.version !== 1 || intent.requiresConfirmation !== true ||
+        intent.kind !== "preview" || !intent.contract ||
+        typeof intent.contract.source !== "string" ||
+        ["operation", "resultType", "effect"].some(key => typeof intent.contract[key] !== "string"))) {
+      failed("لم يصل عقد مقصد صالح؛ لم يُنفَّذ شيء.");
+      return;
+    }
+    if (kind === "done" && approvedSource && preview !== approvedSource) {
+      failed("الصيغة الناتجة لا تطابق المعاينة؛ لن تُدرج في المحرر.");
+      return;
+    }
     clearTimeout(timer);
     pending = null;
     session = state;
     waiting = kind === "confirm" || kind === "repair";
     notice.textContent = "";
-    explicit.textContent = kind === "done" && preview ? preview : emptyPreview;
+    if (kind === "confirm") {
+      approvedSource = intent.contract.source;
+      contractLabel.textContent = "المقصد: " + intent.contract.operation + " | النوع: " +
+        intent.contract.resultType + " | الأثر: " + intent.contract.effect;
+      explicit.textContent = approvedSource;
+      add("engine", contractLabel.textContent + "\n" + approvedSource);
+      insertableSource = "";
+    } else if (kind === "done" && preview) {
+      explicit.textContent = preview;
+      insertableSource = preview;
+      approvedSource = "";
+    } else {
+      explicit.textContent = emptyPreview;
+      contractLabel.textContent = "";
+      approvedSource = "";
+      insertableSource = "";
+    }
     choices.replaceChildren();
     if (waiting) {
       add("engine", question);
@@ -887,7 +922,12 @@ program.addEventListener("keydown", event => {
   }
   function request(value, shown = value) {
     if (pending || !value.trim()) return;
-    pending = { type: "dialog", action: waiting ? "reply" : "command", state: session, text: value };
+    if (!waiting) {
+      approvedSource = "";
+      contractLabel.textContent = "";
+    }
+    insertableSource = "";
+    pending = { type: "dialog-typed", action: waiting ? "reply" : "command", state: session, text: value, approvedSource };
     add("user", shown);
     field.value = "";
     notice.textContent = "جارٍ قراءة طلبك…";
@@ -902,7 +942,7 @@ program.addEventListener("keydown", event => {
         };
         started.onmessage = ({ data }) => {
           if (worker !== started || !pending) return;
-          if (data.kind === "dialog") receive(data.result);
+          if (data.kind === "dialog") receive(data.result, data.intent);
           else failed(typeof data.text === "string" ? data.text : "تعذّر تشغيل جلسة برهان.");
         };
       }
@@ -913,6 +953,25 @@ program.addEventListener("keydown", event => {
     }
   }
 
+  insert.addEventListener("click", async () => {
+    if (pending || !insertableSource) return;
+    const source = insertableSource;
+    const revision = sessionRevision;
+    insert.disabled = true;
+    try {
+      const file = await addNamedFile("new", "", source + "\n", "app",
+        () => revision === sessionRevision && source === insertableSource);
+      if (file) {
+        openFile(file.name, true);
+        notice.textContent = "أُنشئ ملف جديد دون تعديل الملفات السابقة أو تشغيله.";
+        insertableSource = "";
+      }
+    } catch (error) {
+      notice.textContent = error.message;
+    } finally {
+      refresh();
+    }
+  });
   open.addEventListener("click", () => showPane());
   close.addEventListener("click", reset);
   pane.addEventListener("keydown", event => {

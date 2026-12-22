@@ -387,9 +387,11 @@
                                             ["text"، "هذه معاينة للصيغة التي يفهمها برهان، وليست أمرًا للتنفيذ."]
                                         ]]،
                                         ["text"، "\n          "]،
+                                        ["element"، "p"، [["id"، "dialog-contract"]، ["role"، "status"]]، []]،
                                         ["element"، "pre"، [["id"، "dialog-explicit"]، ["dir"، "auto"]، ["tabindex"، "0"]]، [
                                             ["text"، "لا توجد صيغة صريحة بعد."]
                                         ]]،
+                                        ["element"، "button"، [["id"، "dialog-insert"]، ["type"، "button"]، ["disabled"، "disabled"]]، [["text"، "أنشئ ملفًا من الصيغة"]] ]،
                                         ["text"، "\n        "]
                                     ]]،
                                     ["text"، "\n      "]
