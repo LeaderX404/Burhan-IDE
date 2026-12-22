@@ -22,7 +22,8 @@ export function resolveLineInput(source, value) {
 // their paths stay untouched, including when distinct names normalize alike.
 export function rankQuickFiles(files, value) {
   const normalize = text => text.normalize("NFKC").toLowerCase().replace(/[\p{Mn}ـ]/gu, "");
-  const query = normalize(value).trim().replaceAll("\\", "/");
+  const literal = value.trim().replaceAll("\\", "/");
+  const query = normalize(literal).trim();
   if (!query) return files.slice();
   if (query.length > 240) return [];
   const terms = query.split(/\s+/u);
@@ -32,7 +33,8 @@ export function rankQuickFiles(files, value) {
     const path = normalize(file.name);
     const name = path.slice(path.lastIndexOf("/") + 1);
     let tier, gap = 0;
-    if (path === query) tier = 0;
+    if (file.name === literal) tier = -1;
+    else if (path === query) tier = 0;
     else if (name === query) tier = 1;
     else if (name.startsWith(query)) tier = 2;
     else if (name.includes(query)) tier = 3;

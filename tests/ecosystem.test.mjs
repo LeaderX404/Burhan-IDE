@@ -473,3 +473,13 @@ test("Quick Open ranks exact names before paths and fuzzy matches, preserving fi
  assert.deepEqual(rankQuickFiles(files," "),files);
  assert.deepEqual(rankQuickFiles(files,"x".repeat(241)),[]);
 });
+
+test("Quick Open prefers a literal path when normalization folds two files together", () => {
+ const plain = {name:"بحث.burhan"}, marked = {name:"بَحث.burhan"};
+ const upper = {name:"LIB/main.burhan"}, lower = {name:"lib/main.burhan"};
+ const files = [plain, marked, upper, lower];
+ assert.deepEqual(rankQuickFiles(files,"بَحث.burhan"),[marked,plain]);
+ assert.deepEqual(rankQuickFiles(files,"بُحث.BURHAN"),[plain,marked]);
+ assert.deepEqual(rankQuickFiles(files,"lib\\main.burhan"),[lower,upper]);
+ assert.deepEqual(rankQuickFiles(files,"LiB/main.BURHAN"),[upper,lower]);
+});
