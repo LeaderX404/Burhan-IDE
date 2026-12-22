@@ -61,3 +61,10 @@ test("one Burhan example catalog defines packaging, browser visibility and sampl
   assert.match(controls,/value="qiyas" data-input="كل إنسان فان&#10;سقراط إنسان"/u);
   assert.match(controls,/value="na7w" data-input="اضرب 6 في 7"/u);
 });
+
+test("sovereign template transforms keep large UTF-8 bundles unchanged outside their anchor", async () => {
+  const prefix = "أ🌙".repeat(100000);
+  const suffix = "ز".repeat(110000);
+  assert.equal(await spliceBundle("replace", prefix + "</body>" + suffix, "</body>", "", "<!-- الإصدار -->"),
+    prefix + "<!-- الإصدار -->" + suffix);
+});
