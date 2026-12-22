@@ -1254,8 +1254,10 @@ function showSuiteDiagnostics(targets) {
 function jumpToDiagnostic(target) {
   refreshDiagnosticJump();
   if (!diagnosticFile(target)) return;
+  const from = captureNavigationPoint();
   openFile(target.name, true);
   selectSourceLine(target.line);
+  recordNavigationJump(from);
 }
 function selectSourceLine(line) {
   let start = 0;
@@ -1760,12 +1762,14 @@ get("project-search-form").addEventListener("submit", event => {
         button.addEventListener("click", () => {
           if (!validSearch(snapshot) || target.source.slice(match.start, match.end) !== query)
             return refreshProjectSearch();
+          const from = captureNavigationPoint();
           openFile(target.name, true);
           if (mobile.matches) showSearch(false);
           selectSourceLine(match.line);
           program.setSelectionRange(match.start, match.end);
           syncScroll();
           updatePosition();
+          recordNavigationJump(from);
         });
         row.append(button);
         searchResults.append(row);
