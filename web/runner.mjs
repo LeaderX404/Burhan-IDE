@@ -25,6 +25,14 @@ async function loadSovereign() {
   return sovereign;
 }
 let dialogModule;
+async function getNotebook() {
+  if (!dialogModule) {
+    const dialogResponse = await fetch(new URL("./ide-notebook.wasm", import.meta.url));
+    if (!dialogResponse.ok) throw new Error("تعذّر تحميل دفتر برهان.");
+    dialogModule = await WebAssembly.compile(await dialogResponse.arrayBuffer());
+  }
+  return dialogModule;
+}
 
 const planLink = input => runEditorCore(ideCore, input);
 async function answerRun(data, response) {
@@ -77,13 +85,8 @@ self.onmessage = async ({ data }) => {
           typeof data.text !== "string" || data.text.length > 4096) {
         throw new Error("طلب الحوار غير صالح.");
       }
-      if (!dialogModule) {
-        const source = await loadLibrary("na7w.burhan");
-        const linked = await linkProgram(source, loadLibrary, new Map(), "", planLink);
-        dialogModule = await WebAssembly.compile(packTransport(await runModule(compiler, linked.source)));
-      }
       const input = ["@burhan-dialog-v1", data.action, data.state, data.text].join("\n");
-      const result = JSON.parse(await runModule(dialogModule, input));
+      const result = JSON.parse(await runEditorCore(await getNotebook(), input));
       self.postMessage({ kind: "dialog", result });
     } else if (data.type === "run") {
       const linked = await linkProgram(data.source, loadLibrary, new Map(data.files), data.name, planLink);

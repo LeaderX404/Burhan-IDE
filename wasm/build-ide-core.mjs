@@ -1,23 +1,40 @@
-// Compile the editor's Burhan core with the pinned sovereign bootstrap.
+// Compile the editor and its notebook with the pinned sovereign bootstrap.
 import {readFile, writeFile} from "node:fs/promises";
-import {runBrowser} from "./sovereign/browser.mjs";
+import {runBrowser, runEditorCore} from "./sovereign/browser.mjs";
+import {linkProgram} from "./linker.mjs";
+
+const checking = process.argv.includes("--check");
+const local = path => new URL(path, import.meta.url);
 const pieces = await Promise.all(["highlight", "suite-report", "file-names", "diagnostics", "tabs", "ide-core"].map(name =>
-  readFile(new URL("../src/" + name + ".burhan", import.meta.url), "utf8")));
-const source = pieces.join("\n");
-const seed = await readFile(new URL("./sovereign/seed1.wasm", import.meta.url));
-const compiled = await runBrowser(seed, {
-  args: ["entry.burhan", "-o", "ide-core.wasm"],
-  files: new Map([["entry.burhan", source]]),
-});
-const output = compiled.files.get("ide-core.wasm");
-if (compiled.status !== 0 || !output?.length) throw new Error(compiled.stderr || "Core build failed");
-const payload = Buffer.from(output);
-const module = await WebAssembly.compile(payload);
-if (!WebAssembly.Module.imports(module).some(item => item.module === "burhan" && item.name === "syscall") ||
-    WebAssembly.Module.imports(module).some(item => item.module !== "burhan" || item.name !== "syscall")) {
-  throw new Error("Unexpected IDE core ABI");
+  readFile(local("../src/" + name + ".burhan"), "utf8")));
+const seed = await readFile(local("./sovereign/seed1.wasm"));
+
+async function compileApplication(source, name) {
+  const compiled = await runBrowser(seed, {
+    args: ["entry.burhan", "-o", name],
+    files: new Map([["entry.burhan", source]]),
+  });
+  const output = compiled.files.get(name);
+  if (compiled.status !== 0 || !output?.length) throw new Error(compiled.stderr || name + " build failed");
+  const payload = Buffer.from(output);
+  const module = await WebAssembly.compile(payload);
+  const imports = WebAssembly.Module.imports(module);
+  if (imports.length !== 1 || imports[0].module !== "burhan" || imports[0].name !== "syscall") {
+    throw new Error("Unexpected ABI: " + name);
+  }
+  return { payload, module, name };
 }
-const target = new URL("./ide-core.wasm", import.meta.url);
-if (process.argv.includes("--check")) {
-  if (!(await readFile(target)).equals(payload)) throw new Error("Stale ide-core.wasm");
-} else await writeFile(target, payload);
+async function emit({payload,name}) {
+  const target = local("./" + name);
+  if (checking) {
+    if (!(await readFile(target)).equals(payload)) throw new Error("Stale " + name);
+  } else await writeFile(target, payload);
+}
+
+const core = await compileApplication(pieces.join("\n"), "ide-core.wasm");
+const dialogue = await readFile(local("../examples/na7w.burhan"), "utf8");
+const linked = await linkProgram(dialogue, name => readFile(local("../stdlib/" + name), "utf8"), new Map(), "",
+  request => runEditorCore(core.module, request));
+const notebook = await compileApplication(linked.source, "ide-notebook.wasm");
+await emit(core);
+await emit(notebook);

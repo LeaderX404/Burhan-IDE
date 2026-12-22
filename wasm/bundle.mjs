@@ -18,6 +18,7 @@ const checking = process.argv.includes("--check");
 const mirrors = [
   ["compiler.wasm", "compiler.wasm"],
   ["ide-core.wasm", "wasm/ide-core.wasm"],
+  ["ide-notebook.wasm", "wasm/ide-notebook.wasm"],
   ["sovereign-seed.wasm", "wasm/sovereign/seed1.wasm"],
   ["sovereign-browser.mjs", "wasm/sovereign/browser.mjs"],
   ...["runtime.mjs", "transport.mjs", "linker.mjs"].map(name => [name, "wasm/" + name]),
@@ -46,9 +47,10 @@ for (const [source, target, components] of [
   } else await writeFile(url(target), contents);
 }
 const load = names => Promise.all(names.map(async name => [name, await text(name + ".burhan")]));
-const data = Object.fromEntries((await load([...libraries, "na7w"])).map(([name, value]) => [name + ".burhan", value]));
+const data = Object.fromEntries((await load(libraries)).map(([name, value]) => [name + ".burhan", value]));
 const embeddedExamples = Object.fromEntries(await load(examples));
 const wasm = (await readFile(url("compiler.wasm"))).toString("base64");
+const notebookWasm = (await readFile(url("ide-notebook.wasm"))).toString("base64");
 const ideCoreWasm = (await readFile(url("ide-core.wasm"))).toString("base64");
 const sovereignWasm = (await readFile(url("sovereign-seed.wasm"))).toString("base64");
 const json = value => JSON.stringify(value).replaceAll("<", "\\u003c").replaceAll("\u2028", "\\u2028").replaceAll("\u2029", "\\u2029");
@@ -89,6 +91,9 @@ runner = await replaceBlock(runner, '    const response = await fetch(new URL(".
 runner = await replaceBlock(runner, '    const coreResponse = await fetch(new URL("./ide-core.wasm", import.meta.url));',
   "    ideCore = await WebAssembly.compile(await coreResponse.arrayBuffer());",
   "    ideCore = await WebAssembly.compile(Uint8Array.from(atob(embeddedCoreWasm), x => x.charCodeAt(0)));");
+runner = await replaceBlock(runner, '    const dialogResponse = await fetch(new URL("./ide-notebook.wasm", import.meta.url));',
+  "    dialogModule = await WebAssembly.compile(await dialogResponse.arrayBuffer());",
+  "    dialogModule = await WebAssembly.compile(Uint8Array.from(atob(" + json(notebookWasm) + "), x => x.charCodeAt(0)));");
 if (/\b(?:import\.meta|fetch\s*\()/u.test(runner)) throw new Error("Offline worker pulled in an external loader.");
 
 let ide = await text("ide.mjs");

@@ -745,7 +745,7 @@ program.addEventListener("keydown", event => {
   const tabs = [get("tab-notebook"), get("tab-explicit")];
   const panels = [get("dialog-notebook-panel"), get("dialog-explicit-panel")];
   const emptyPreview = "لا توجد صيغة صريحة بعد.";
-  let session = "", waiting = false, worker, ready = false, pending, timer;
+  let session = "", waiting = false, worker, pending, timer;
 
   function selectTab(i, focus = false) {
     tabs.forEach((tab, n) => {
@@ -786,7 +786,6 @@ program.addEventListener("keydown", event => {
     clearTimeout(timer);
     worker?.terminate();
     worker = null;
-    ready = false;
     pending = null;
   }
   function reset() {
@@ -881,14 +880,11 @@ program.addEventListener("keydown", event => {
         };
         started.onmessage = ({ data }) => {
           if (worker !== started || !pending) return;
-          if (data.kind === "ready") {
-            ready = true;
-            started.postMessage(pending);
-          } else if (data.kind === "dialog") receive(data.result);
+          if (data.kind === "dialog") receive(data.result);
           else failed(typeof data.text === "string" ? data.text : "تعذّر تشغيل جلسة برهان.");
         };
-        started.postMessage({ type: "init" });
-      } else if (ready) worker.postMessage(pending);
+      }
+      worker.postMessage(pending);
       timer = setTimeout(() => failed("توقّفت الجلسة لأنها استغرقت وقتًا طويلًا."), 20000);
     } catch {
       failed("تعذّر تشغيل جلسة برهان.");
@@ -933,7 +929,7 @@ async function installOffline() {
     const assets = [
       new URL("./", import.meta.url).href,
       ...["index.html", "core.mjs", "ide.mjs", "runner.mjs", "sw.js",
-        "runtime.mjs", "transport.mjs", "linker.mjs", "highlight.mjs", "ide-core.wasm", "text.burhan", "csv.burhan", "money.burhan", "istidlal.burhan",
+        "runtime.mjs", "transport.mjs", "linker.mjs", "highlight.mjs", "ide-core.wasm", "ide-notebook.wasm", "text.burhan", "csv.burhan", "money.burhan", "istidlal.burhan",
         ...[...samples.keys()].map(name => `${name}.burhan`)]
         .map(name => new URL(`./${name}`, import.meta.url).href),
       ...Array.from(document.querySelectorAll('link[rel="stylesheet"]'), link => link.href),

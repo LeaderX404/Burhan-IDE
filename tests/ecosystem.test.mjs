@@ -59,15 +59,28 @@ test("builds and runs unmodified Marsum in WASM", async () => {
   assert.match(await runModule(await compile(linked), ""), /ليلى/);
 });
 
-test("current na7w dialogue requests confirmation and returns result", async () => {
+test("precompiled sovereign notebook preserves the established dialogue protocol", async () => {
   const linked = await linkProgram(await read("examples/na7w.burhan"), load);
-  const dialog = await compile(linked);
-  const call = async (action, state, text) => JSON.parse(await runModule(dialog, ["@burhan-dialog-v1", action, state, text].join("\n")));
-  const prompt = await call("command", "", "احسب 3 + 5");
-  assert.equal(prompt.kind, "confirm");
-  const result = await call("reply", prompt.state, "نعم");
-  assert.match(result.output, /8/);
-  assert.ok(result.explicit);
+  const stable = await compile(linked);
+  const sovereign = await WebAssembly.compile(await readFile(new URL("../wasm/ide-notebook.wasm", import.meta.url)));
+  assert.deepEqual(WebAssembly.Module.imports(sovereign), [
+    { module: "burhan", name: "syscall", kind: "function" },
+  ]);
+  let state = "";
+  const actions = [["command", "احسب 3 + 5", "confirm"], ["reply", "نعم", "done"],
+    ["command", "احسب ٢ + ٣", "confirm"], ["reply", "لا", "idle"],
+    ["reset", "", "idle"], ["command", "اختبار غير معروف", "repair"]];
+  for (const [action,text,kind] of actions) {
+    const input = ["@burhan-dialog-v1", action, state, text].join("\n");
+    const actual = JSON.parse(await runEditorCore(sovereign, input));
+    assert.deepEqual(actual, JSON.parse(await runModule(stable, input)));
+    assert.equal(actual.kind, kind);
+    if (kind === "done") {
+      assert.match(actual.output, /8/);
+      assert.ok(actual.explicit);
+    }
+    state = actual.state;
+  }
 });
 
 test("project data is versioned, bounded, and excludes inputs", async () => {
@@ -144,6 +157,10 @@ test("offline worker handles check-only and sovereign execution from its bundled
   const messages = [];
   const self = { postMessage: m => messages.push(m) };
   runInNewContext(code, { embeddedCoreWasm, self, TextEncoder, TextDecoder, Uint8Array, WebAssembly, atob });
+  await self.onmessage({data: { type: "dialog", action: "command", state: "", text: "احسب 3 + 5" }});
+  const standaloneDialog = messages.pop();
+  assert.equal(standaloneDialog.kind, "dialog", standaloneDialog.text);
+  assert.equal(standaloneDialog.result.kind, "confirm");
   await self.onmessage({data: { type: "init" }});
   assert.equal(messages.pop().kind, "ready");
   const data = { type: "run", name: "main.burhan", files: [], input: "", source: 'اطبع_سطر 42' };
