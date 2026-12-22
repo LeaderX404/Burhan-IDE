@@ -4,15 +4,18 @@ ManifestDPIAware true
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 SetDateSave off
-Name "Burhan IDE 0.1.0 Preview"
-OutFile "BurhanIDE-Setup-Windows-x64-0.1.0-preview.exe"
+!ifndef APP_VERSION
+!define APP_VERSION "0.1.0"
+!endif
+Name "Burhan IDE ${APP_VERSION} Preview"
+OutFile "BurhanIDE-Setup-Windows-x64-${APP_VERSION}-preview.exe"
 InstallDir "$LOCALAPPDATA\Programs\BurhanIDE"
-VIProductVersion "0.1.0.0"
+VIProductVersion "${APP_VERSION}.0"
 VIAddVersionKey /LANG=1033 "ProductName" "Burhan IDE"
 VIAddVersionKey /LANG=1033 "CompanyName" "Burhan IDE Project"
 VIAddVersionKey /LANG=1033 "FileDescription" "Burhan IDE Windows x64 Preview Setup"
-VIAddVersionKey /LANG=1033 "FileVersion" "0.1.0.0"
-VIAddVersionKey /LANG=1033 "ProductVersion" "0.1.0 Preview"
+VIAddVersionKey /LANG=1033 "FileVersion" "${APP_VERSION}.0"
+VIAddVersionKey /LANG=1033 "ProductVersion" "${APP_VERSION} Preview"
 VIAddVersionKey /LANG=1033 "LegalCopyright" "See the bundled license and notices"
 
 !include "MUI2.nsh"
@@ -60,7 +63,7 @@ Section "Burhan IDE"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateShortCut "$SMPROGRAMS\Burhan IDE.lnk" "$INSTDIR\BurhanIDE.exe"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "Burhan IDE (Preview)"
-  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayVersion" "0.1.0-preview"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayVersion" "${APP_VERSION}-preview"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "Publisher" "Burhan IDE Project"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\BurhanIDE.exe"

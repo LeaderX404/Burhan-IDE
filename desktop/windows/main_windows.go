@@ -13,7 +13,6 @@ import (
 	"runtime"
 	"sync"
 	"syscall"
-	"time"
 	"unsafe"
 
 	"github.com/jchv/go-webview2/pkg/edge"
@@ -30,10 +29,14 @@ var kernel = windows.NewLazySystemDLL("kernel32.dll")
 var messageBox = user.NewProc("MessageBoxW")
 var edgeView *edge.Chromium
 var aWindow uintptr
-var feedAddress string
-var quietCheckLock sync.Mutex
+
+// Preferences and the current cancellation token belong to the window thread.
+var savedPreferences, activePreferences updatePreferences
+var updateSequence uintptr
+var cancelUpdate context.CancelFunc
 var resultLock sync.Mutex
-var updateResult struct {
+var result struct {
+	sequence   uintptr
 	text, link string
 	quiet      bool
 }
@@ -43,8 +46,10 @@ const wmSetFocus = 0x0007
 const wmDestroy = 0x0002
 const wmCommand = 0x0111
 const wmRelease = 0x8001
+const wmStartupCheck = 0x8002
 const idCheck = 1001
 const idAbout = 1002
+const idUpdateSettings = 1003
 
 type wndclass struct {
 	cbSize, style                 uint32
@@ -65,40 +70,66 @@ type msg struct {
 }
 
 func wide(s string) *uint16 { return windows.StringToUTF16Ptr(s) }
-func box(textValue string, kind uintptr) uintptr {
-	r, _, _ := messageBox.Call(aWindow, uintptr(unsafe.Pointer(wide(textValue))), uintptr(unsafe.Pointer(wide("برهان IDE"))), kind)
+func ownedBox(owner uintptr, textValue string, kind uintptr) uintptr {
+	r, _, _ := messageBox.Call(owner, uintptr(unsafe.Pointer(wide(textValue))), uintptr(unsafe.Pointer(wide("برهان IDE"))), kind|0x00180000)
 	return r
 }
 
+func box(textValue string, kind uintptr) uintptr { return ownedBox(aWindow, textValue, kind) }
+
+func stopUpdateCheck() {
+	if cancelUpdate != nil {
+		cancelUpdate()
+		cancelUpdate = nil
+	}
+	resultLock.Lock()
+	updateSequence++
+	result.text, result.link = "", ""
+	resultLock.Unlock()
+}
+
 func checkUpdate(quiet bool) {
-	if feedAddress == "" {
+	address := activePreferences.Feed
+	if address == "" {
 		if !quiet {
-			box("لم يُضبط مصدر تحديث HTTPS. لا ينزّل التطبيق أو يثبّت أي تحديث تلقائيًا.", 0x40)
+			box("أضف عنوان موجز HTTPS من «إعدادات التحديث». لا ينزّل التطبيق أو يثبّت أي تحديث تلقائيًا.", 0x40)
 		}
 		return
 	}
-	if !quietCheckLock.TryLock() {
-		return
+	if cancelUpdate != nil {
+		if quiet {
+			return
+		}
+		// Give an explicit check its own visible result even if a launch check is in flight.
+		stopUpdateCheck()
 	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancelUpdate = cancel
+	resultLock.Lock()
+	updateSequence++
+	sequence := updateSequence
+	resultLock.Unlock()
+	hwnd := aWindow
 	go func() {
-		defer quietCheckLock.Unlock()
-		feed, available, err := checkFeed(context.Background(), feedAddress, nil)
+		defer cancel()
+		feed, available, err := checkFeed(ctx, address, nil)
 		message := "لا يوجد إصدار أحدث."
 		link := ""
 		if err != nil {
 			message = "تعذّر التحقق من مصدر التحديث الموثوق."
 		}
 		if available {
-			message = "يتوفر الإصدار " + feed.Version + " . فتح صفحة التحميل اختياري، ولا يثبّت شيئًا تلقائيًا."
+			message = "يتوفر الإصدار " + feed.Version + ". هل تريد فتح صفحة التنزيل؟ لا يثبّت برهان التحديث تلقائيًا."
 			link = feed.Download
 		}
-		if quiet && !available {
+		resultLock.Lock()
+		if sequence != updateSequence {
+			resultLock.Unlock()
 			return
 		}
-		resultLock.Lock()
-		updateResult.text, updateResult.link, updateResult.quiet = message, link, quiet
+		result.sequence, result.text, result.link, result.quiet = sequence, message, link, quiet
 		resultLock.Unlock()
-		user.NewProc("PostMessageW").Call(aWindow, wmRelease, 0, 0)
+		user.NewProc("PostMessageW").Call(hwnd, wmRelease, sequence, 0)
 	}()
 }
 
@@ -119,14 +150,27 @@ func windowProc(hwnd uintptr, message uint32, wparam, lparam uintptr) uintptr {
 		case idCheck:
 			checkUpdate(false)
 			return 0
+		case idUpdateSettings:
+			editUpdatePreferences(hwnd)
+			return 0
 		case idAbout:
 			box("برهان IDE "+version+"\r\nتطبيق ويندوز بنواة محرر برهان وواجهة WebView2؛ لا يتطلب متصفحًا مفتوحًا.", 0x40)
 			return 0
 		}
+	case wmStartupCheck:
+		if activePreferences.Notify {
+			checkUpdate(true)
+		}
+		return 0
 	case wmRelease:
 		resultLock.Lock()
-		r := updateResult
+		r := result
+		current := wparam == updateSequence && wparam == r.sequence
 		resultLock.Unlock()
+		if !current {
+			return 0
+		}
+		stopUpdateCheck()
 		if r.link != "" {
 			if box(r.text, 0x24) == 6 {
 				shell.NewProc("ShellExecuteW").Call(hwnd, uintptr(unsafe.Pointer(wide("open"))), uintptr(unsafe.Pointer(wide(r.link))), 0, 0, 1)
@@ -136,6 +180,7 @@ func windowProc(hwnd uintptr, message uint32, wparam, lparam uintptr) uintptr {
 		}
 		return 0
 	case wmDestroy:
+		stopUpdateCheck()
 		user.NewProc("PostQuitMessage").Call(0)
 		return 0
 	}
@@ -147,11 +192,26 @@ var callback = syscall.NewCallback(windowProc)
 
 func run() error {
 	runtime.LockOSThread()
-	flag.StringVar(&feedAddress, "update-feed", "", "trusted HTTPS JSON feed for optional updates")
-	announce := flag.Bool("notify-updates", false, "check the configured feed on launch without downloading or installing")
+	feed := flag.String("update-feed", "", "session-only trusted HTTPS JSON feed")
+	announce := flag.Bool("notify-updates", false, "session-only check at startup without downloading or installing")
 	flag.Parse()
-	if feedAddress != "" {
-		if _, err := trustedHTTPS(feedAddress); err != nil {
+	if p, err := loadUpdatePreferences(); err == nil {
+		savedPreferences = p
+	}
+	activePreferences = savedPreferences
+	flag.Visit(func(f *flag.Flag) {
+		switch f.Name {
+		case "update-feed":
+			activePreferences = updatePreferences{Feed: *feed}
+		}
+	})
+	flag.Visit(func(f *flag.Flag) {
+		if f.Name == "notify-updates" {
+			activePreferences.Notify = *announce
+		}
+	})
+	if activePreferences.Feed != "" {
+		if _, err := trustedHTTPS(activePreferences.Feed); err != nil {
 			return err
 		}
 	}
@@ -190,6 +250,7 @@ func run() error {
 		return fmt.Errorf("RegisterClassExW: %v", e)
 	}
 	menu, _, _ := user.NewProc("CreateMenu").Call()
+	user.NewProc("AppendMenuW").Call(menu, 0, idUpdateSettings, uintptr(unsafe.Pointer(wide("إعدادات التحديث"))))
 	user.NewProc("AppendMenuW").Call(menu, 0, idCheck, uintptr(unsafe.Pointer(wide("افحص التحديثات"))))
 	user.NewProc("AppendMenuW").Call(menu, 0, idAbout, uintptr(unsafe.Pointer(wide("حول برهان"))))
 	aWindow, _, err = user.NewProc("CreateWindowExW").Call(0, uintptr(unsafe.Pointer(class)), uintptr(unsafe.Pointer(wide("Burhan IDE | برهان"))),
@@ -234,8 +295,8 @@ func run() error {
 	edgeView.Resize()
 	user.NewProc("ShowWindow").Call(aWindow, 5)
 	edgeView.Navigate(appURL)
-	if *announce && feedAddress != "" {
-		go func() { time.Sleep(time.Second); checkUpdate(true) }()
+	if activePreferences.Notify && activePreferences.Feed != "" {
+		user.NewProc("PostMessageW").Call(aWindow, wmStartupCheck, 0, 0)
 	}
 	var event msg
 	for {

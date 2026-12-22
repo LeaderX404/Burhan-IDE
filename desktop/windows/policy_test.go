@@ -32,7 +32,7 @@ func TestFeed(t *testing.T) {
 		success, newer bool
 	}{
 		{"new", `{"schema":"burhan.desktop.release.v1","version":"0.10.0","download":"https://updates.example/next.zip"}`, true, true},
-		{"same", `{"schema":"burhan.desktop.release.v1","version":"0.1.0","download":"https://updates.example/next.zip"}`, true, false},
+		{"same", `{"schema":"burhan.desktop.release.v1","version":"` + version + `","download":"https://updates.example/next.zip"}`, true, false},
 		{"other-origin", `{"schema":"burhan.desktop.release.v1","version":"0.2.0","download":"https://other.example/next.zip"}`, false, false},
 		{"noncanonical", `{"schema":"burhan.desktop.release.v1","version":"0.02.0","download":"https://updates.example/next.zip"}`, false, false},
 		{"extra object", `{"schema":"burhan.desktop.release.v1","version":"0.2.0","download":"https://updates.example/next.zip"}{}`, false, false},
