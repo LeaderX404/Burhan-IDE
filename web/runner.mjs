@@ -1,7 +1,7 @@
 import { searchDocuments } from "./search.mjs";
 import { linkProgram, sourceError, sourceDiagnostic } from "./linker.mjs";
 import { runBrowser, runEditorCore } from "./sovereign-browser.mjs";
-import { highlightDocument, outlineDocument, localDefinition } from "./highlight.mjs";
+import { highlightDocument, outlineDocument, localDefinition, localImport } from "./highlight.mjs";
 
 let stablePromise;
 async function loadStable() {
@@ -138,8 +138,9 @@ self.onmessage = async ({ data }) => {
       return;
     }
     if (data.type === "local-definition") {
-      const result = await localDefinition(data.source, data.start, data.end,
-        async request => runEditorCore(await getIdeCore(data.core), request));
+      const plan = async request => runEditorCore(await getIdeCore(data.core), request);
+      const result = await localImport(data.source, data.entry, data.start, data.end, plan) ??
+        await localDefinition(data.source, data.start, data.end, plan);
       self.postMessage({ kind: "local-definition", ...result });
       return;
     }

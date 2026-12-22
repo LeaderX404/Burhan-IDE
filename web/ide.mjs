@@ -1516,16 +1516,28 @@ function jumpToLocalDefinition(start = program.selectionStart, end = program.sel
       if (localDefinitionJob !== job) return;
       stopLocalDefinition();
       if (!active()) return;
-      status.textContent = message;
-      if (target) {
+      if (target?.importFile) {
+        if (!files.includes(target.importFile)) return;
+        openFile(target.importFile.name,true);
+        selectSourceLine(1);
+        program.setSelectionRange(0,0);
+        syncScroll();
+        updatePosition();
+      } else if (target) {
         selectSourceLine(target.line);
         program.setSelectionRange(target.start,target.end);
         syncScroll();
         updatePosition();
       }
+      status.textContent = message;
     };
     worker.onerror = event => { event.preventDefault(); finish("تعذّر فهرسة تعريفات الملف."); };
     worker.onmessage = ({data}) => {
+      if (data.kind === "local-definition" && data.state === "import" && typeof data.path === "string") {
+        const importFile = files.find(candidate => candidate.name === data.path);
+        return importFile ? finish("فتح ملف الاستيراد: " + importFile.name,{importFile}) :
+          finish("ملف الاستيراد غير موجود في مساحة العمل.");
+      }
       const target = data.target;
       if (data.kind === "local-definition" && data.state === "found" && target &&
           Number.isSafeInteger(target.line) && target.line >= 1 && target.line <= source.split("\n").length &&
@@ -1534,16 +1546,18 @@ function jumpToLocalDefinition(start = program.selectionStart, end = program.sel
           source.slice(target.start,target.end) === target.name)
         return finish("التعريف المحلي: " + target.name, target);
       const messages = {
-        "not-call": "ضع المؤشر على اسم دالة في استدعاء.",
+        "not-call": "ضع المؤشر على اسم دالة أو مسار استيراد.",
         "ambiguous": "أكثر من تعريف مطابق في الملف؛ لم يتم الانتقال.",
         "missing": "لا يوجد تعريف مطابق في الملف الحالي.",
+        "import-invalid": "مسار الاستيراد أو موضعه في الملف غير صالح.",
+        "import-builtin": "هذه مكتبة مضمّنة، وليست ملفًا في مساحة العمل.",
         "unavailable": "لا يمكن فهرسة هذا الموضع أو الملف كاملًا."
       };
       finish((data.kind === "local-definition" && Object.hasOwn(messages,data.state) ? messages[data.state] : "") ||
         "تعذّر فهرسة تعريفات الملف.");
     };
     job.timer = setTimeout(() => finish("استغرق البحث عن التعريف وقتًا طويلًا."),5000);
-    postWithWorkspaceCore(worker,{type:"local-definition",source,start,end});
+    postWithWorkspaceCore(worker,{type:"local-definition",entry:file.name,source,start,end});
   } catch {
     stopLocalDefinition();
     status.textContent = "تعذّر فهرسة تعريفات الملف.";

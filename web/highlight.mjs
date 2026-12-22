@@ -128,6 +128,28 @@ export async function localDefinition(source, start, end, plan) {
     { state: matches.length ? "ambiguous" : "missing" };
 }
 
+// Report direct import navigation only when the caret is in the first quoted span.
+// The native workspace core decides whether it is a valid import and resolves it.
+export async function localImport(source, entry, start, end, plan) {
+  if (typeof source !== "string" || typeof entry !== "string" || !entry || /[\r\n]/u.test(entry) ||
+      !Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end < start ||
+      end > source.length || new TextEncoder().encode(source).length > 32768) return null;
+  const begin = start ? source.lastIndexOf("\n",start-1)+1 : 0;
+  const split = source.indexOf("\n",start);
+  const line = source.slice(begin,split < 0 ? source.length : split);
+  const left = line.indexOf('"');
+  if (left < 0) return null;
+  const right = line.indexOf('"',left+1);
+  if (right <= left+1 || start < begin+left+1 || end > begin+right) return null;
+  const row = source.slice(0,begin).split("\n").length;
+  const result = (await plan(framedFields([entry,String(row),source],"import-location-v1"))).replace(/\n$/u,"");
+  if (result === "not-import") return null;
+  if (result === "invalid" || result === "builtin") return {state: "import-" + result};
+  if (!result.startsWith("import ") || /[\r\n]/u.test(result) || result.length < 8)
+    throw new Error("رد غير صالح لمسار الاستيراد.");
+  return {state:"import", path:result.slice(7)};
+}
+
 export async function highlightDocument(source, plan, cache = new Map()) {
   if (typeof source !== "string" || source.length > 256 * 1024) return [];
   const lines = source.split("\n");

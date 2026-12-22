@@ -9,7 +9,7 @@ import { runModule } from "../wasm/runtime.mjs";
 import { runEditorCore } from "../wasm/sovereign/browser.mjs";
 import { spliceBundle } from "../wasm/bundle-core.mjs";
 
-import { outlineDocument, localDefinition } from "../web/highlight.mjs";
+import { outlineDocument, localDefinition, localImport } from "../web/highlight.mjs";
 import { resolveLineInput } from "../web/navigation.mjs";
 import { searchDocuments } from "../web/search.mjs";
 
@@ -53,6 +53,26 @@ test("each editor exposes accessible previous and next problem controls with sho
     assert.match(page, /<button id="problem-previous" type="button" aria-keyshortcuts="Shift\+F8" disabled>/u, path);
     assert.match(page, /<button id="problem-next" type="button" aria-keyshortcuts="F8" disabled>/u, path);
   }
+});
+
+test("import navigation uses native header and relative-path rules without loading dependencies", async () => {
+  const entry = "مصدر/رئيسي.burhan";
+  async function jump(prefix,literal,suffix = "") {
+    const source = prefix + '"' + literal + '"' + suffix;
+    const start = prefix.length+1;
+    return localImport(source,entry,start,start+literal.length,planWorkspace);
+  }
+  assert.deepEqual(await jump('# 🌙\r\n\tاستورد ', "../وحدات/نص.burhan"," # تعليق"),
+    {state:"import",path:"وحدات/نص.burhan"});
+  assert.deepEqual(await jump('استورد "./أول.burhan"\nاستورد ', "./ثان.burhan"),
+    {state:"import",path:"مصدر/ثان.burhan"});
+  assert.deepEqual(await jump("استورد ", "برهان/نصوص"),{state:"import-builtin"});
+  for (const path of ["/root.burhan","../../خارج.burhan","https://example.invalid/a.burhan","./bad.txt"])
+    assert.deepEqual(await jump("استورد ",path),{state:"import-invalid"},path);
+  assert.deepEqual(await jump("اطبع_سطر ١\nاستورد ","./أول.burhan"),{state:"import-invalid"});
+  assert.deepEqual(await jump("استورد ","./أول.burhan"," زائد"),{state:"import-invalid"});
+  assert.equal(await jump("# استورد ","./أول.burhan"),null);
+  assert.equal(await jump("اطبع_سطر ","./أول.burhan"),null);
 });
 
 test("links workspace modules and culls duplicate dependencies before compiling", async () => {
