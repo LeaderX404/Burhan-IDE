@@ -75,7 +75,8 @@ async function harness(cases, intercept, policy = planWorkspace) {
     if (!nodes.has(id)) nodes.set(id, {
       disabled: false, hidden: false, value: "", textContent: "", events: new Map(),
       addEventListener(name, fn) { this.events.set(name, fn); },
-      toggleAttribute() {}, removeAttribute() {},
+      children: [], append(child) { child.parent = this; this.children.push(child); },
+      replaceChildren() { this.children = []; }, toggleAttribute() {}, removeAttribute() {},
     });
     return nodes.get(id);
   }
@@ -103,6 +104,9 @@ async function harness(cases, intercept, policy = planWorkspace) {
     current: "main.burhan", files: cases,
     program: get("program"), input: get("input"), mode: get("mode"), output: get("output"),
     run: get("run"), cancel: get("cancel"), engine: get("engine"),
+    document: { createElement() { return { addEventListener() {}, remove() {
+      this.parent.children = this.parent.children.filter(child => child !== this);
+    } }; } },
     maxSourceBytes: 32768, formatSuite, planWorkspace: policy, nativeCore, TextEncoder,
     setTimeout(fn) { const id = ++nextId; timers.set(id, fn); return id; },
     clearTimeout(id) { timers.delete(id); },
@@ -132,6 +136,9 @@ test("standalone project button runs mixed tests, maps imported diagnostics, and
   const log = f.get("output").textContent;
   assert.match(log,/4\/4 · نجح 1 · فشل 2 · بلا نتيجة 1/);
   assert.match(log,/ت\/خلل\.burhan، السطر 2/);
+  const links = f.get("suite-diagnostic-jumps");
+  assert.equal(links.hidden, false);
+  assert.deepEqual(links.children.map(button => button.textContent), ["انتقل إلى ت/خلل.burhan، السطر 2"]);
   assert.match(log,/نجح: قرأ مدخلاته/);
   assert.match(log,/فشل: مثال/);
   assert.doesNotMatch(log,/لا يُشغّل/);

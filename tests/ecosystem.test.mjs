@@ -231,6 +231,13 @@ test("standalone workers attach source locations only to compilation errors", {t
     assert.match(issue.text, /مسار\/وحدة\.burhan، السطر 2/u);
     assert.equal(issue.location.file, name);
     assert.equal(issue.location.line, 2);
+    await self.onmessage({data:{ ...data, test: true, mode: "app" }});
+    const testIssue = messages.pop();
+    assert.equal(testIssue.kind, "test-result");
+    assert.equal(testIssue.status, "failed");
+    assert.match(testIssue.text, /مسار\/وحدة\.burhan، السطر 2/u);
+    assert.equal(testIssue.location.file, name);
+    assert.equal(testIssue.location.line, 2);
     await self.onmessage({data:{ ...data, mode: "app", source: 'اطبع_سطر "السطر 1"', files: [] }});
     const ordinary = messages.pop();
     assert.equal(ordinary.kind, "output");

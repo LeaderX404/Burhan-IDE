@@ -95,8 +95,10 @@ async function answerRun(data, response) {
     const match = /^(passed|failed|unreported)\n(\d+)\n(\d+)\n/u.exec(report);
     if (!match) throw new Error("رد غير صالح");
     const [, status, passed, failed] = match;
-    self.postMessage({ kind: "test-result", status, passed: Number(passed), failed: Number(failed),
-      text: report.slice(match[0].length) });
+    const result = { kind: "test-result", status, passed: Number(passed), failed: Number(failed),
+      text: report.slice(match[0].length) };
+    if (status === "failed" && response.location) result.location = response.location;
+    self.postMessage(result);
   } catch {
     self.postMessage({ kind: "test-result", status: "failed", text: "تعذّر تصنيف مخرجات الاختبار بنواة برهان." });
   }
@@ -193,7 +195,7 @@ self.onmessage = async ({ data }) => {
       }
     }
   } catch (error) {
-    if (compiling && !data.test) {
+    if (compiling) {
       const diagnostic = await sourceDiagnostic(error, sourceSpans, planLink);
       await answerRun(data, { kind: "error", ...diagnostic });
     } else {

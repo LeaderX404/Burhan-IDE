@@ -235,6 +235,8 @@
                                         ["text"، "انتقل إلى سطر الخطأ"]
                                     ]]،
                                     ["text"، "\n            "]،
+                                    ["element"، "nav"، [["id"، "suite-diagnostic-jumps"]، ["aria-label"، "مواضع أخطاء الاختبارات"]، ["hidden"]]، []]،
+                                    ["text"، "\n            "]،
                                     ["element"، "a"، [["id"، "download-wasm"]، ["download"، "program.wasm"]، ["hidden"]]، [
                                         ["text"، "نزّل program.wasm"]
                                     ]]،

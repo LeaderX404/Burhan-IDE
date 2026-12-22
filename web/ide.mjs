@@ -735,6 +735,8 @@ let timer;
 let downloadURL;
 const download = get("download-wasm");
 const diagnosticJump = get("diagnostic-jump");
+const suiteJumps = get("suite-diagnostic-jumps");
+let suiteTargets = new Map();
 let jumpTarget;
 let runWorkspace;
 
@@ -747,21 +749,40 @@ function diagnosticFile(target) {
 function refreshDiagnosticJump() {
   if (jumpTarget && !diagnosticFile(jumpTarget)) jumpTarget = undefined;
   diagnosticJump.hidden = !jumpTarget;
+  for (const [key, entry] of suiteTargets) {
+    if (!diagnosticFile(entry.target)) {
+      entry.button.remove();
+      suiteTargets.delete(key);
+    }
+  }
+  suiteJumps.hidden = suiteTargets.size === 0;
 }
-function setDiagnosticJump(location, request) {
-  if (!runWorkspace || request?.type !== "run" || !location ||
+function diagnosticTarget(location, request, workspace) {
+  if (!workspace || request?.type !== "run" || !location ||
       typeof location.file !== "string" || !Number.isSafeInteger(location.line) || location.line < 1) return;
   const name = location.file || request.name;
-  const file = runWorkspace.byName.get(name);
+  const file = workspace.byName.get(name);
   const source = name === request.name ? request.source : request.files.find(([path]) => path === name)?.[1];
   if (!file || typeof source !== "string" || location.line > source.split("\n").length) return;
-  jumpTarget = { workspace: runWorkspace.files, file, name, source, line: location.line };
+  return { workspace: workspace.files, file, name, source, line: location.line };
+}
+function showSuiteDiagnostics(targets) {
+  for (const target of targets) {
+    if (!diagnosticFile(target)) continue;
+    const key = JSON.stringify([target.name, target.line]);
+    if (suiteTargets.has(key)) continue;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "انتقل إلى " + target.name + "، السطر " + target.line;
+    button.addEventListener("click", () => jumpToDiagnostic(target));
+    suiteJumps.append(button);
+    suiteTargets.set(key, { target, button });
+  }
   refreshDiagnosticJump();
 }
-diagnosticJump.addEventListener("click", () => {
+function jumpToDiagnostic(target) {
   refreshDiagnosticJump();
-  const target = jumpTarget;
-  if (!target) return;
+  if (!diagnosticFile(target)) return;
   openFile(target.name, true);
   let start = 0;
   for (let i = 1; i < target.line; i++) start = program.value.indexOf("\n", start) + 1;
@@ -771,7 +792,8 @@ diagnosticJump.addEventListener("click", () => {
   if (Number.isFinite(rowHeight)) program.scrollTop = Math.max(0, (target.line - 2) * rowHeight);
   syncScroll();
   updatePosition();
-});
+}
+diagnosticJump.addEventListener("click", () => jumpToDiagnostic(jumpTarget));
 
 function clearDownload() {
   if (downloadURL) URL.revokeObjectURL(downloadURL);
@@ -780,8 +802,12 @@ function clearDownload() {
   download.removeAttribute("href");
 }
 
-function write(text, isError = false) {
+function write(text, isError = false, keepSuiteDiagnostics = false) {
   jumpTarget = undefined;
+  if (!keepSuiteDiagnostics && suiteTargets.size) {
+    suiteJumps.replaceChildren();
+    suiteTargets = new Map();
+  }
   refreshDiagnosticJump();
   output.textContent = text;
   output.toggleAttribute("data-error", isError);
@@ -810,9 +836,11 @@ async function stop(text, isError = true) {
   if (previous?.tests) {
     try {
       const report = await formatSuite(previous.results, previous.tests.length, text, planWorkspace);
-      write(report.text, isError || report.failed);
+      write(report.text, isError || report.failed, true);
+      showSuiteDiagnostics(previous.locations);
     } catch {
-      write(text, isError);
+      write(text, isError, true);
+      showSuiteDiagnostics(previous.locations);
     }
   } else write(text, isError);
   idle("يمكنك إعادة التشغيل.");
@@ -821,6 +849,8 @@ async function recordTest(result) {
   const active = suite;
   const { tests, results } = active;
   results.push({ name: pending.name, status: result.status ?? "failed", text: result.text || "" });
+  const target = result.status === "failed" && diagnosticTarget(result.location, pending, active.workspace);
+  if (target) active.locations.push(target);
   let report;
   try {
     report = await formatSuite(results, tests.length, "", planWorkspace);
@@ -829,7 +859,8 @@ async function recordTest(result) {
     return;
   }
   if (suite !== active) return; // cancellation may occur while Burhan prepares the report.
-  write(report.text, report.failed);
+  write(report.text, report.failed, true);
+  showSuiteDiagnostics(active.locations);
   if (results.length < tests.length) return startNextTest();
   suite = null;
   idle(report.failed ? "راجع نتائج الاختبارات." : "اكتمل تشغيل الاختبارات.");
@@ -876,7 +907,9 @@ async function runProjectTests() {
     { ...file, source: program.value, input: input.value } : { ...file });
 
   const sources = snapshot.map(({ name, source }) => [name, source]);
-  const active = suite = { snapshot, tests: null, results: [], sources, backend: get("backend").value };
+  const workspace = { files, byName: new Map(files.map(file => [file.name, file])) };
+  const active = suite = { snapshot, tests: null, results: [], locations: [], sources, workspace,
+    backend: get("backend").value };
   const request = pending = { type: "plan-tests", names: snapshot.map(({name}) => name) };
   lockRun();
   const reason = await runPolicy("suite", request, sources);
@@ -943,7 +976,10 @@ function startWorker() {
       if (suite) return recordTest(data);
       const error = data.kind === "error";
       write(data.text || "انتهى البرنامج بلا مخرجات.", error);
-      if (error) setDiagnosticJump(data.location, pending);
+      if (error) {
+        jumpTarget = diagnosticTarget(data.location, pending, runWorkspace);
+        refreshDiagnosticJump();
+      }
       if (!error && data.wasm instanceof Uint8Array) {
         downloadURL = URL.createObjectURL(new Blob([data.wasm], {type: "application/wasm"}));
         download.href = downloadURL;
