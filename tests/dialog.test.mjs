@@ -59,6 +59,48 @@ test("dialog runner speaks plain-state v1 to the real bundled Burhan program", a
     assert.match((await approved("ما هو الاسم؟")).output, /أحمد/u);
     await say("reset", "");
     assert(!((await approved("ما هو الاسم؟")).output ?? "").includes("أحمد"));
+
+    // Burhan #99, cdc3e3e: packaged plain-state v1 arithmetic/negation cases.
+    for (const [id, text, kind, question] of [
+      [
+        "msa-nested-condition-negation-cause-concession",
+        "إذا أمكن، احسب لي ٢ زائد ٣. وإذا كانت العملية جمعًا، لا تشرح الحل. ولا تعرض خطوات الحساب لأنني أحتاج الناتج، رغم أن العدد أصغر من ٣.",
+        "confirm",
+        "«احسب ٢+٣»"
+      ],
+      [
+        "egyptian-nested-condition-negation-cause-concession",
+        "لو ينفع، احسبلي ٢ زائد ٣. ولو العملية جمع، ما تشرحش الحل. وما تعرضش خطوات الحساب عشان أعرف الناتج، مع إن العدد أصغر من ٣.",
+        "confirm",
+        "«احسب ٢+٣»"
+      ],
+      [
+        "msa-nested-negated-output-abstains",
+        "إذا أمكن، احسب لي ٢ زائد ٣. وإذا كانت العملية جمعًا، لا تشرح الحل. ولا تطبع الناتج لأنني أحتاج الناتج، رغم أن العدد أصغر من ٣.",
+        "idle",
+        "قد تكون نهيًا أو نفيًا خبريًا"
+      ],
+      [
+        "egyptian-nested-negated-output-abstains",
+        "لو ينفع، احسبلي ٢ زائد ٣. ولو العملية جمع، ما تشرحش الحل. وما تطبعش الناتج عشان أعرف الناتج، مع إن العدد أصغر من ٣.",
+        "idle",
+        "أُلغي النهي"
+      ]
+    ]) {
+      await say("reset", "");
+      const result = await say("command", text);
+      assert.equal(result.kind, kind, id);
+      assert.ok(result.question.includes(question), id);
+      assert.equal(result.output, "", id);
+      assert.equal(result.explicit, "", id);
+      if (kind === "confirm") {
+        const done = await say("reply", "نعم");
+        assert.equal(done.kind, "done", id);
+        assert.equal(done.output.trim(), "5", id);
+      } else {
+        assert.deepEqual(result.options, [], id);
+      }
+    }
   } finally {
     globalThis.fetch = originalFetch;
     if (originalSelf === undefined) delete globalThis.self;

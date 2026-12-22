@@ -4,8 +4,9 @@ https://github.com/LeaderX404/Burhan
 # compiler.wasm: same Git blob on verified Burhan main (fb2b96e09f5182c64ab42541d88f6c6fda8242af).
 wasm/compiler.wasm 1b12b4a4471d2b0504c1dd528c33b0250f33d0e1
 
-# Dialog source from verified Burhan main.
-apps/na7w.burhan 77cd8deb35fa914226c0ebdc4cf403dd48856ef2
+# Dialog source from Burhan cdc3e3e50eaf7a8908980d5aa92ecaee3ebcc045 (PR #99).
+# This pin updates only the dialogue application, not either compiler.
+apps/na7w.burhan fc5f0fd6f7dd4c2d488c2bb391bf80c58d0c1b7e
 
 # Marsum: upstream at 5f11031385f319249325a575b9148455bb3ce69a (MIT, see licenses/).
 https://github.com/LeaderX404/Marsum
