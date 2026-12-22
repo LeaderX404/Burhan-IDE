@@ -2,6 +2,7 @@
 // native compiler, without Node dependencies or any compiler rebuild.
 import { readFile, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
+import { spliceBundle } from "./bundle-core.mjs";
 const url = name => new URL("../web/" + name, import.meta.url);
 const text = name => readFile(url(name), "utf8");
 const examples = ["qiyas", "arud", "muadalat", "daftar", "na7w", "marsum-demo", "masfufa-demo"];
@@ -36,22 +37,9 @@ const sovereignWasm = (await readFile(url("sovereign-seed.wasm"))).toString("bas
 const json = value => JSON.stringify(value).replaceAll("<", "\\u003c").replaceAll("\u2028", "\\u2028").replaceAll("\u2029", "\\u2029");
 const slashClose = (s, tag) => s.replace(new RegExp("</" + tag, "gi"), m => "<\\/" + m.slice(2));
 
-function anchor(s, original) {
-  const pos = s.indexOf(original);
-  if (pos < 0 || pos !== s.lastIndexOf(original)) {
-    throw new Error("Expected exactly one source anchor: " + original);
-  }
-  return pos;
-}
-function replace(s, original, replacement) {
-  const i = anchor(s, original);
-  return s.slice(0, i) + replacement + s.slice(i + original.length);
-}
-function replaceBlock(s, start, end, replacement) {
-  const lo = anchor(s, start), hi = anchor(s, end) + end.length;
-  if (hi <= lo) throw new Error("Reversed source anchors.");
-  return s.slice(0, lo) + replacement + s.slice(hi);
-}
+const replace = (source, anchor, output) => spliceBundle("replace", source, anchor, "", output);
+const replaceBlock = (source, start, end, output) => spliceBundle("block", source, start, end, output);
+const truncate = (source, anchor, output) => spliceBundle("truncate", source, anchor, "", output);
 async function inlineModule(path, exports) {
   let body = await text(path);
   const declarations = [...body.matchAll(/^export (?:async )?(?:function|const) (\w+)/gm)].map(m => m[1]);
@@ -65,50 +53,50 @@ async function inlineModule(path, exports) {
 
 let runner = await text("runner.mjs");
 for (const [name, exports] of [["linker", ["linkProgram", "sourceError"]], ["transport", ["packTransport"]], ["runtime", ["runModule"]], ["sovereign-browser", ["runBrowser"]], ["highlight", ["highlightDocument"]]]) {
-  runner = replace(runner, 'import { ' + exports.join(", ") + ' } from "./' + name + '.mjs";',
+  runner = await replace(runner, 'import { ' + exports.join(", ") + ' } from "./' + name + '.mjs";',
     "const { " + exports.join(", ") + " } = " + await inlineModule(name + ".mjs", exports) + ";");
 }
-runner = replace(runner, "let compiler;",
+runner = await replace(runner, "let compiler;",
   "const libraryData = " + json(data) + ";\nconst embeddedWasm = " + json(wasm) + ";\nlet compiler;");
-runner = replaceBlock(runner, "    const response = await fetch(new URL(name, import.meta.url));",
+runner = await replaceBlock(runner, "    const response = await fetch(new URL(name, import.meta.url));",
   "    modules.set(name, await response.text());",
   '    if (!Object.hasOwn(libraryData, name)) throw new Error("وحدة مكتبة غير مضمّنة.");\n' +
   '    modules.set(name, libraryData[name]);');
-runner = replaceBlock(runner, '      const response = await fetch(new URL("./compiler.wasm", import.meta.url));',
+runner = await replaceBlock(runner, '      const response = await fetch(new URL("./compiler.wasm", import.meta.url));',
   "      compiler = await WebAssembly.compile(await response.arrayBuffer());",
   "      compiler = await WebAssembly.compile(Uint8Array.from(atob(embeddedWasm), x => x.charCodeAt(0)));");
 
-runner = replaceBlock(runner, '    const response = await fetch(new URL("./sovereign-seed.wasm", import.meta.url));',
+runner = await replaceBlock(runner, '    const response = await fetch(new URL("./sovereign-seed.wasm", import.meta.url));',
   "    sovereign = new Uint8Array(await response.arrayBuffer());",
   "    sovereign = Uint8Array.from(atob(" + json(sovereignWasm) + "), x => x.charCodeAt(0));");
-runner = replaceBlock(runner, '    const coreResponse = await fetch(new URL("./ide-core.wasm", import.meta.url));',
+runner = await replaceBlock(runner, '    const coreResponse = await fetch(new URL("./ide-core.wasm", import.meta.url));',
   "    ideCore = await WebAssembly.compile(await coreResponse.arrayBuffer());",
   "    ideCore = await WebAssembly.compile(Uint8Array.from(atob(" + json(ideCoreWasm) + "), x => x.charCodeAt(0)));");
 if (/\b(?:import\.meta|fetch\s*\()/u.test(runner)) throw new Error("Offline worker pulled in an external loader.");
 
 let ide = await text("ide.mjs");
-ide = replace(ide, 'import { runModule } from "./runtime.mjs";',
+ide = await replace(ide, 'import { runModule } from "./runtime.mjs";',
   "const { runModule } = " + await inlineModule("runtime.mjs", ["runModule"]) + ";");
-ide = replaceBlock(ide, "async function loadWorkspaceCore() {",
+ide = await replaceBlock(ide, "async function loadWorkspaceCore() {",
   "  return WebAssembly.compile(await response.arrayBuffer());\n}",
   "async function loadWorkspaceCore() {\n  return WebAssembly.compile(Uint8Array.from(atob(" +
   json(ideCoreWasm) + "), x => x.charCodeAt(0)));\n}");
-ide = replace(ide, 'import { formatSuite } from "./suite.mjs";',
+ide = await replace(ide, 'import { formatSuite } from "./suite.mjs";',
   "const { formatSuite } = " + await inlineModule("suite.mjs", ["formatSuite"]) + ";");
-ide = replace(ide, 'import { maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, maxFiles } from "./core.mjs";',
+ide = await replace(ide, 'import { maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, maxFiles } from "./core.mjs";',
   "const { maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, maxFiles } = " +
   await inlineModule("core.mjs", ["maxSourceBytes", "shareDecode", "shareEncode", "readProject", "readFolder", "validWorkspacePath", "maxFiles"]) + ";\n" +
   "const embeddedExamples = " + json(embeddedExamples) + ";\n" +
   "const workerCode = " + json(runner) + ";\n" +
   'const workerURL = URL.createObjectURL(new Blob([workerCode], { type: "text/javascript" }));');
-ide = replaceBlock(ide, "    const response = await fetch(new URL(", "    const text = await response.text();",
+ide = await replaceBlock(ide, "    const response = await fetch(new URL(", "    const text = await response.text();",
   "    const text = embeddedExamples[sample];");
-ide = replace(ide, 'const compilerURL = new URL("./compiler.wasm", import.meta.url).href;\n', "");
-ide = replace(ide, 'const makeWorker = () => new Worker(new URL("./runner.mjs", import.meta.url), { type: "module" });',
+ide = await replace(ide, 'const compilerURL = new URL("./compiler.wasm", import.meta.url).href;\n', "");
+ide = await replace(ide, 'const makeWorker = () => new Worker(new URL("./runner.mjs", import.meta.url), { type: "module" });',
   "const makeWorker = () => new Worker(workerURL);");
-const offline = anchor(ide, "\nasync function installOffline()");
 if (!ide.trimEnd().endsWith("installOffline();")) throw new Error("Unexpected offline adapter.");
-ide = ide.slice(0, offline) + '\noffline.textContent = "نسخة محلية مستقلة: لا تحتاج إلى الإنترنت.";\n';
+ide = await truncate(ide, "\nasync function installOffline()",
+  '\noffline.textContent = "نسخة محلية مستقلة: لا تحتاج إلى الإنترنت.";\n');
 if (/\b(?:import\.meta|fetch\s*\(|serviceWorker)/u.test(ide) || /^\s*import /m.test(ide)) {
   throw new Error("Standalone page pulled in an external loader.");
 }
@@ -116,12 +104,12 @@ if (/\b(?:import\.meta|fetch\s*\(|serviceWorker)/u.test(ide) || /^\s*import /m.t
 let html = await text("index.html");
 const notice = await readFile(fromRoot("licenses/Marsum-MIT.txt"), "utf8");
 if (notice.includes("--")) throw new Error("Invalid HTML license comment");
-html = replace(html, "<!doctype html>", "<!doctype html>\n<!-- مَرسوم (Marsum)\n" + notice + "-->");
-html = replace(html, '  <link rel="preload" href="./compiler.wasm" as="fetch" type="application/wasm" crossorigin>\n', "");
-html = replace(html, '  <link rel="stylesheet" href="./ide.css">', "  <style>\n" + slashClose(await text("ide.css"), "style") + "  </style>");
-html = replace(html, '  <script type="module" src="./ide.mjs"></script>',
+html = await replace(html, "<!doctype html>", "<!doctype html>\n<!-- مَرسوم (Marsum)\n" + notice + "-->");
+html = await replace(html, '  <link rel="preload" href="./compiler.wasm" as="fetch" type="application/wasm" crossorigin>\n', "");
+html = await replace(html, '  <link rel="stylesheet" href="./ide.css">', "  <style>\n" + slashClose(await text("ide.css"), "style") + "  </style>");
+html = await replace(html, '  <script type="module" src="./ide.mjs"></script>',
   '  <script>\n(() => {\n"use strict";\n' + slashClose(ide, "script") + "\n})();\n  </script>");
-function withInstallation(html, prefix) {
+async function withInstallation(html, prefix) {
   const markup = [
     '      <button id="pwa-install" type="button" hidden>ثبّت محرر برهان</button>',
     '      <span id="pwa-status" role="status"></span>',
@@ -171,14 +159,14 @@ function withInstallation(html, prefix) {
     '  })();',
     '  </script>',
   ].join("\n");
-  return replace(replace(html, "    </footer>", markup + "\n    </footer>"),
+  return replace(await replace(html, "    </footer>", markup + "\n    </footer>"),
     "</body>", script + "\n</body>");
 }
 
 const outputs = [
   ["index.html", html],
-  ["Burhan-Editor.html", withInstallation(html, "./")],
-  ["web/Burhan-Editor.html", withInstallation(html, "../")],
+  ["Burhan-Editor.html", await withInstallation(html, "./")],
+  ["web/Burhan-Editor.html", await withInstallation(html, "../")],
 ];
 for (const [path, contents] of outputs) {
   const output = fromRoot(path);
