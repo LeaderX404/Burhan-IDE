@@ -71,19 +71,23 @@ async function inlineModule(path, exports) {
 }
 
 let runner = await text("runner.mjs");
-for (const [name, exports] of [["linker", ["linkProgram", "sourceError"]], ["transport", ["packTransport"]], ["runtime", ["runModule"]], ["sovereign-browser", ["runBrowser", "runEditorCore"]], ["highlight", ["highlightDocument"]]]) {
+for (const [name, exports] of [["linker", ["linkProgram", "sourceError"]], ["sovereign-browser", ["runBrowser", "runEditorCore"]], ["highlight", ["highlightDocument"]]]) {
   runner = await replace(runner, 'import { ' + exports.join(", ") + ' } from "./' + name + '.mjs";',
     "const { " + exports.join(", ") + " } = " + await inlineModule(name + ".mjs", exports) + ";");
 }
-runner = await replace(runner, "let compiler;",
-  "const libraryData = " + json(data) + ";\nconst embeddedWasm = " + json(wasm) + ";\nlet compiler;");
+runner = await replace(runner, "let stablePromise;",
+  "const libraryData = " + json(data) + ";\nconst embeddedWasm = " + json(wasm) + ";\nlet stablePromise;");
 runner = await replaceBlock(runner, "    const response = await fetch(new URL(name, import.meta.url));",
   "    modules.set(name, await response.text());",
   '    if (!Object.hasOwn(libraryData, name)) throw new Error("وحدة مكتبة غير مضمّنة.");\n' +
   '    modules.set(name, libraryData[name]);');
-runner = await replaceBlock(runner, '      const response = await fetch(new URL("./compiler.wasm", import.meta.url));',
-  "      compiler = await WebAssembly.compile(await response.arrayBuffer());",
-  "      compiler = await WebAssembly.compile(Uint8Array.from(atob(embeddedWasm), x => x.charCodeAt(0)));");
+runner = await replaceBlock(runner, "async function loadStable() {",
+  "  return { compiler, runModule, packTransport };\n}",
+  "async function loadStable() {\n" +
+  "  const { runModule } = " + await inlineModule("runtime.mjs", ["runModule"]) + ";\n" +
+  "  const { packTransport } = " + await inlineModule("transport.mjs", ["packTransport"]) + ";\n" +
+  "  const compiler = await WebAssembly.compile(Uint8Array.from(atob(embeddedWasm), x => x.charCodeAt(0)));\n" +
+  "  return { compiler, runModule, packTransport };\n}");
 
 runner = await replaceBlock(runner, '    const response = await fetch(new URL("./sovereign-seed.wasm", import.meta.url));',
   "    sovereign = new Uint8Array(await response.arrayBuffer());",
@@ -94,7 +98,7 @@ runner = await replaceBlock(runner, '    const coreResponse = await fetch(new UR
 runner = await replaceBlock(runner, '    const dialogResponse = await fetch(new URL("./ide-notebook.wasm", import.meta.url));',
   "    dialogModule = await WebAssembly.compile(await dialogResponse.arrayBuffer());",
   "    dialogModule = await WebAssembly.compile(Uint8Array.from(atob(" + json(notebookWasm) + "), x => x.charCodeAt(0)));");
-if (/\b(?:import\.meta|fetch\s*\()/u.test(runner)) throw new Error("Offline worker pulled in an external loader.");
+if (/\b(?:import\.meta|(?:import|fetch)\s*\()/u.test(runner)) throw new Error("Offline worker pulled in an external loader.");
 
 let ide = await text("ide.mjs");
 ide = await replace(ide, 'import { runEditorCore } from "./sovereign-browser.mjs";',
@@ -127,7 +131,6 @@ let html = await text("index.html");
 const notice = await readFile(fromRoot("licenses/Marsum-MIT.txt"), "utf8");
 if (notice.includes("--")) throw new Error("Invalid HTML license comment");
 html = await replace(html, "<!doctype html>", "<!doctype html>\n<!-- مَرسوم (Marsum)\n" + notice + "-->");
-html = await replace(html, '  <link rel="preload" href="./compiler.wasm" as="fetch" type="application/wasm" crossorigin>\n', "");
 html = await replace(html, '  <link rel="stylesheet" href="./ide.css">', "  <style>\n" + slashClose(await text("ide.css"), "style") + "  </style>");
 html = await replace(html, '  <script type="module" src="./ide.mjs"></script>',
   '  <script>\n(() => {\n"use strict";\n' + slashClose(ide, "script") + "\n})();\n  </script>");

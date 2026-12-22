@@ -1,10 +1,22 @@
 import { linkProgram, sourceError } from "./linker.mjs";
-import { packTransport } from "./transport.mjs";
-import { runModule } from "./runtime.mjs";
 import { runBrowser, runEditorCore } from "./sovereign-browser.mjs";
 import { highlightDocument } from "./highlight.mjs";
 
-let compiler;
+let stablePromise;
+async function loadStable() {
+  const [{ runModule }, { packTransport }, response] = await Promise.all([
+    import("./runtime.mjs"),
+    import("./transport.mjs"),
+    fetch(new URL("./compiler.wasm", import.meta.url)),
+  ]);
+  if (!response.ok) throw new Error("تعذّر تحميل compiler.wasm.");
+  const compiler = await WebAssembly.compile(await response.arrayBuffer());
+  return { compiler, runModule, packTransport };
+}
+function getStable() {
+  stablePromise ??= loadStable().catch(error => { stablePromise = undefined; throw error; });
+  return stablePromise;
+}
 let ideCore;
 async function getIdeCore() {
   if (!ideCore) {
@@ -67,9 +79,6 @@ self.onmessage = async ({ data }) => {
         async request => runEditorCore(await getIdeCore(), request), highlightCache);
       self.postMessage({ kind: "highlight", version: data.version, parts: pieces });
     } else if (data.type === "init") {
-      const response = await fetch(new URL("./compiler.wasm", import.meta.url));
-      if (!response.ok) throw new Error("تعذّر تحميل compiler.wasm.");
-      compiler = await WebAssembly.compile(await response.arrayBuffer());
       await getIdeCore();
       self.postMessage({ kind: "ready" });
     } else if (data.type === "plan-tests") {
@@ -92,6 +101,7 @@ self.onmessage = async ({ data }) => {
       const linked = await linkProgram(data.source, loadLibrary, new Map(data.files), data.name, planLink);
       sourceSpans = linked.sourceSpans;
       const useSovereign = data.backend === "sovereign";
+      const stable = useSovereign ? null : await getStable();
       let wasm;
       if (useSovereign) {
         const result = await runBrowser(await loadSovereign(), {
@@ -103,7 +113,7 @@ self.onmessage = async ({ data }) => {
           throw new Error((result.stderr || result.stdout).trim() || "تعذّرت الترجمة بالبذرة السيادية.");
         }
       } else {
-        wasm = packTransport(await runModule(compiler, linked.source));
+        wasm = stable.packTransport(await stable.runModule(stable.compiler, linked.source));
       }
       if (data.mode === "check") {
         await WebAssembly.compile(wasm);
@@ -119,7 +129,7 @@ self.onmessage = async ({ data }) => {
           if (result.status !== 0) throw new Error(result.stderr.trim() || `أنهى البرنامج التنفيذ برمز ${result.status}.`);
           text = result.stdout;
         } else {
-          text = await runModule(wasm, data.input);
+          text = await stable.runModule(wasm, data.input);
         }
         await answerRun(data, { kind: "output", text });
       }
