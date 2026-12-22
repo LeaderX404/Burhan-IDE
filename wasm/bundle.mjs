@@ -41,6 +41,14 @@ for (const [target, section] of [["index.html", "editor-document"], ["ide.css", 
     if (contents !== await text(target)) throw new Error("Stale generated UI asset: " + target);
   } else await writeFile(url(target), contents);
 }
+// The same Burhan description feeds the install manifest and its shell cache.
+const installAnchor = "@@INSTALL@@";
+const manifest = await spliceBundle("ui", installAnchor, "install-manifest", installAnchor);
+const installAssets = (await spliceBundle("ui", installAnchor, "install-assets", installAnchor)).split("\n");
+const manifestPath = fromRoot("manifest.json");
+if (checking && manifest !== await readFile(manifestPath, "utf8")) throw new Error("Stale generated install manifest.");
+if (!checking) await writeFile(manifestPath, manifest);
+
 const load = names => Promise.all(names.map(async name => [name, await text(name + ".burhan")]));
 const data = Object.fromEntries((await load(libraries)).map(([name, value]) => [name + ".burhan", value]));
 const embeddedExamples = Object.fromEntries(await load(examples));
@@ -205,15 +213,31 @@ const workerSource = await readFile(workerPath, "utf8").catch(error => {
   return null; // The standalone-only build requires no service worker.
 });
 if (workerSource !== null) {
+  const patterns = { html: /^text\/html$/i, manifest: /^application\/(?:manifest\+)?json$/i, png: /^image\/png$/i };
+  const rows = installAssets.map(line => {
+    const [path, type, extra] = line.split(" ");
+    if (extra !== undefined || !/^(?:Burhan-Editor\.html|web\/Burhan-Editor\.html|manifest\.json|icons\/icon-\d+\.png)$/u.test(path) ||
+        !Object.hasOwn(patterns, type)) throw new Error("Invalid install asset: " + line);
+    return { path, type };
+  });
+  if (new Set(rows.map(row => row.path)).size !== rows.length) throw new Error("Duplicate install assets.");
+  const assetStart = "const assets = new Map([\n";
+  const assetEnd = "].map(([path, type]) => [new URL(path, scope).href, type]));";
+  const entries = rows.map(({path,type}) => "  [" + JSON.stringify(path) + ", " + patterns[type] + "],").join("\n");
+  const canonicalWorker = await replaceBlock(workerSource, assetStart, assetEnd, assetStart + entries + "\n" + assetEnd);
   const marker = /^const cacheName = prefix \+ "v[12](?:-[0-9a-f]{16})?"; \/\/ generated-bundle-revision\r?$/gm;
   if ([...workerSource.matchAll(marker)].length !== 1) {
     throw new Error("sw.js must have one generated-bundle-revision marker.");
   }
   const hash = createHash("sha256");
   for (const [path, contents] of outputs.slice(1)) hash.update(path).update("\0").update(contents).update("\0");
-  hash.update("sw.js\0").update(workerSource.replace(marker, "const cacheName = prefix; // generated-bundle-revision")).update("\0");
+  hash.update("manifest.json\0").update(manifest).update("\0");
+  for (const {path,type} of rows) {
+    if (type === "png") hash.update(path).update("\0").update(await readFile(fromRoot(path))).update("\0");
+  }
+  hash.update("sw.js\0").update(canonicalWorker.replace(marker, "const cacheName = prefix; // generated-bundle-revision")).update("\0");
   const version = "v2-" + hash.digest("hex").slice(0, 16);
-  const updated = workerSource.replace(marker, line => line.replace(/"v[12](?:-[0-9a-f]{16})?"/u, JSON.stringify(version)));
+  const updated = canonicalWorker.replace(marker, line => line.replace(/"v[12](?:-[0-9a-f]{16})?"/u, JSON.stringify(version)));
   if (workerSource !== updated) {
     if (checking) throw new Error("sw.js has a stale generated-bundle-revision.");
     await writeFile(workerPath, updated);

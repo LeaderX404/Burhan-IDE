@@ -142,3 +142,14 @@ test("native document model generates the full HTML without a handwritten HTML t
   assert.match(html,/<dialog id="ecosystem" dir="rtl" aria-labelledby="ecosystem-title">/u);
   assert.doesNotMatch(html,/@@[A-Z_]+@@/u);
 });
+
+test("install metadata and offline assets share the same Burhan icon catalog", async () => {
+  const render = section => spliceBundle("ui", "@install", section, "@install");
+  const manifestText = await render("install-manifest");
+  const manifest = JSON.parse(manifestText);
+  assert.equal(manifestText, await readFile(new URL("../manifest.json", import.meta.url), "utf8"));
+  const offline = (await render("install-assets")).split("\n");
+  assert.deepEqual(offline.slice(0,3), [manifest.start_url + " html", "web/" + manifest.start_url + " html", "manifest.json manifest"]);
+  assert.deepEqual(offline.slice(3), manifest.icons.map(icon => icon.src + " png"));
+  assert.equal(manifest.theme_color, await render("theme-color"));
+});
