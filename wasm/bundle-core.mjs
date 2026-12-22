@@ -5,11 +5,12 @@ import { packTransport } from "./transport.mjs";
 
 let modulePromise;
 async function buildCore() {
-  const [source, seed] = await Promise.all([
+  const [design, renderer, seed] = await Promise.all([
+    readFile(new URL("../src/ui-design.burhan", import.meta.url), "utf8"),
     readFile(new URL("../src/bundle.burhan", import.meta.url), "utf8"),
     readFile(new URL("../compiler.wasm", import.meta.url)),
   ]);
-  return WebAssembly.compile(packTransport(await runModule(seed, source)));
+  return WebAssembly.compile(packTransport(await runModule(seed, design + "\n" + renderer)));
 }
 
 export async function spliceBundle(operation, source, start, end = "", replacement = "") {
@@ -26,7 +27,7 @@ export async function spliceBundle(operation, source, start, end = "", replaceme
   if (status === "ok") return reply.slice(stop + 1);
   if (status === "order") throw new Error("Reversed source anchors.");
   if (status === "start" || status === "end") {
-    throw new Error("Expected exactly one source anchor: " + (status === "start" ? start : end));
+    throw new Error("Expected exactly one source anchor: " + (status === "start" && operation !== "ui" ? start : end));
   }
   throw new Error("Invalid response from the Burhan bundle core.");
 }

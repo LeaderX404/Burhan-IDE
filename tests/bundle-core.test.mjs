@@ -19,3 +19,21 @@ test("Burhan bundle rejects missing, duplicate, overlapping and reversed anchors
   await assert.rejects(spliceBundle("block", "<end><begin>", "<begin>", "<end>"), /Reversed/u);
   await assert.rejects(spliceBundle("block", "<begin><end><end>", "<begin>", "<end>"), /exactly one source anchor/u);
 });
+
+test("one Burhan palette drives both the browser theme and the CSS variables", async () => {
+  const css = await spliceBundle("ui", ":root {\n@palette\n}", "palette", "@palette");
+  const theme = await spliceBundle("ui", 'content="@theme"', "theme-color", "@theme");
+  const title = /--title: (#[a-f0-9]{6});/u.exec(css)?.[1];
+  assert.ok(title);
+  assert.equal(theme, `content="${title}"`);
+  const syntax = await spliceBundle("ui", "@tokens", "syntax-colors", "@tokens");
+  assert.deepEqual([...syntax.matchAll(/^\.token-(\w+)/gmu)].map(m => m[1]),
+    ["keyword", "string", "number", "comment", "operator"]);
+});
+test("Burhan renders the same machine values for the editor engine and output selectors", async () => {
+  const render = section => spliceBundle("ui", "@control", section, "@control");
+  const extract = html => [...html.matchAll(/<option value="([^"]*)">/gu)].map(m => m[1]);
+  assert.deepEqual(extract(await render("run-mode")), ["app", "asm"]);
+  assert.deepEqual(extract(await render("backend")), ["legacy", "sovereign"]);
+  await assert.rejects(render("unregistered"));
+});

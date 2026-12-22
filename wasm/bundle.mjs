@@ -28,6 +28,19 @@ for (const [name, path] of mirrors) {
     await writeFile(url(name), canonical);
   }
 }
+// Keep the public modular entry points as generated, checkable assets.
+for (const [source, target, components] of [
+  ["index.template.html", "index.html", [["theme-color", "@@THEME_COLOR@@"], ["run-mode", "@@RUN_MODE@@"], ["backend", "@@BACKEND@@"]]],
+  ["ide.template.css", "ide.css", [["palette", "@@UI_PALETTE@@"], ["syntax-colors", "@@TOKEN_PALETTE@@"]]],
+]) {
+  let contents = await readFile(fromRoot("src/ui/" + source), "utf8");
+  for (const [section, anchor] of components) {
+    contents = await spliceBundle("ui", contents, section, anchor);
+  }
+  if (checking) {
+    if (contents !== await text(target)) throw new Error("Stale generated UI asset: " + target);
+  } else await writeFile(url(target), contents);
+}
 const load = names => Promise.all(names.map(async name => [name, await text(name + ".burhan")]));
 const data = Object.fromEntries((await load([...libraries, "na7w"])).map(([name, value]) => [name + ".burhan", value]));
 const embeddedExamples = Object.fromEntries(await load(examples));
