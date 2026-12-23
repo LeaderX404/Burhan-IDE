@@ -40,9 +40,9 @@ await emit(core);
 await emit(notebook);
 
 // Use the same pinned sovereign seed for the pure Nasaq core, not the Linux CLI.
-const nasaqSource = await readFile(local("../src/vendor/nasaq/nasaq.burhan"), "utf8");
-const nasaqFlow = await readFile(local("../src/vendor/nasaq/flow.burhan"), "utf8");
-await emit(await compileApplication(nasaqSource, "ide-nasaq.wasm", [["flow.burhan", nasaqFlow]]));
+const nasaqSource = await readFile(local("../src/vendor/nasaq/نسق.برهان"), "utf8");
+const nasaqFlow = await readFile(local("../src/vendor/nasaq/تدفق.برهان"), "utf8");
+await emit(await compileApplication(nasaqSource, "ide-nasaq.wasm", [["تدفق.برهان", nasaqFlow]]));
 
 // Build the read-only lock reader separately from Hazm's Linux CLI.
 const hazmCore = await readFile(local("../src/vendor/hazm/lock-review.burhan"), "utf8");
