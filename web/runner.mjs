@@ -1,23 +1,8 @@
 import { searchDocuments } from "./search.mjs";
 import { linkProgram, sourceError, sourceDiagnostic } from "./linker.mjs";
 import { runBrowser, runEditorCore } from "./sovereign-browser.mjs";
-import { highlightDocument, outlineDocument, localDefinition, localImport } from "./highlight.mjs";
+import { highlightDocument, outlineDocument, localDefinition, localImport, projectDefinition } from "./highlight.mjs";
 
-let stablePromise;
-async function loadStable() {
-  const [{ runModule }, { packTransport }, response] = await Promise.all([
-    import("./runtime.mjs"),
-    import("./transport.mjs"),
-    fetch(new URL("./compiler.wasm", import.meta.url)),
-  ]);
-  if (!response.ok) throw new Error("تعذّر تحميل compiler.wasm.");
-  const compiler = await WebAssembly.compile(await response.arrayBuffer());
-  return { compiler, runModule, packTransport };
-}
-function getStable() {
-  stablePromise ??= loadStable().catch(error => { stablePromise = undefined; throw error; });
-  return stablePromise;
-}
 let ideCore;
 let pendingCore;
 async function getIdeCore(shared) {
@@ -140,7 +125,10 @@ self.onmessage = async ({ data }) => {
     if (data.type === "local-definition") {
       const plan = async request => runEditorCore(await getIdeCore(data.core), request);
       const result = await localImport(data.source, data.entry, data.start, data.end, plan) ??
-        await localDefinition(data.source, data.start, data.end, plan);
+        (Array.isArray(data.documents) ?
+          await projectDefinition(data.source,data.entry,data.start,data.end,data.documents,plan,
+            (source,workspace,entry) => linkProgram(source,loadLibrary,workspace,entry,plan)) :
+          await localDefinition(data.source, data.start, data.end, plan));
       self.postMessage({ kind: "local-definition", ...result });
       return;
     }
@@ -186,22 +174,16 @@ self.onmessage = async ({ data }) => {
       sourceSpans = linked.sourceSpans;
       const workspacePaths = new Set(data.files.map(([path]) => path));
       dependencies = [...new Set(sourceSpans.map(span => span.file).filter(path => workspacePaths.has(path)))];
-      const useSovereign = data.backend === "sovereign";
-      const stable = useSovereign ? null : await getStable();
-      const sovereign = useSovereign ? await loadSovereign() : null;
-      let wasm;
+      if (data.backend !== undefined && data.backend !== "sovereign") throw new Error("المترجم القديم غير مضمّن في هذا الإصدار. اختر برهان السيادي.");
+      const sovereign = await loadSovereign();
       compiling = true;
-      if (useSovereign) {
-        const result = await runBrowser(sovereign, {
+      const build = await runBrowser(sovereign, {
           args: ["entry.burhan", "-o", "program.wasm"],
           files: new Map([["entry.burhan", linked.source]]),
-        });
-        wasm = result.files.get("program.wasm");
-        if (result.status !== 0 || !wasm?.length) {
-          throw new Error((result.stderr || result.stdout).trim() || "تعذّرت الترجمة بالبذرة السيادية.");
-        }
-      } else {
-        wasm = stable.packTransport(await stable.runModule(stable.compiler, linked.source));
+      });
+      const wasm = build.files.get("program.wasm");
+      if (build.status !== 0 || !wasm?.length) {
+        throw new Error((build.stderr || build.stdout).trim() || "تعذّرت الترجمة بالبذرة السيادية.");
       }
       if (wasm.byteLength === 0) throw new Error("لم ينتج المترجم ملفًا صالحًا.");
       if (data.mode === "check") await WebAssembly.compile(wasm);
@@ -210,20 +192,14 @@ self.onmessage = async ({ data }) => {
       if (data.mode === "check") {
         self.postMessage({ kind: "output", text: "صحيحة: فُحصت الشيفرة دون تشغيلها.", compilation: "ok", dependencies });
       } else if (data.mode === "asm") {
-        const request = ["wasm-preview-v1", useSovereign ? "sovereign" : "legacy",
+        const request = ["wasm-preview-v1", "sovereign",
           wasm.length, [...wasm.subarray(0, 256)].join(" ")].join("\n");
         const preview = await runEditorCore(ideCore, request);
         self.postMessage({ kind: "output", text: preview, wasm, compilation: "ok", dependencies }, [wasm.buffer]);
       } else {
-        let text;
-        if (useSovereign) {
-          const result = await runBrowser(wasm, { input: data.input });
-          if (result.status !== 0) throw new Error(result.stderr.trim() || `أنهى البرنامج التنفيذ برمز ${result.status}.`);
-          text = result.stdout;
-        } else {
-          text = await stable.runModule(wasm, data.input);
-        }
-        await answerRun(data, { kind: "output", text, compilation: "ok", dependencies });
+        const result = await runBrowser(wasm, { input: data.input });
+        if (result.status !== 0) throw new Error(result.stderr.trim() || `أنهى البرنامج التنفيذ برمز ${result.status}.`);
+        await answerRun(data, { kind: "output", text:result.stdout, compilation: "ok", dependencies });
       }
     }
   } catch (error) {

@@ -139,3 +139,62 @@ export async function readProject(raw, plan) {
   return { files: parsed.files.map(({ name, source, mode }) => ({ name, source, mode })),
     current: records[result.index].name };
 }
+
+
+// The native core chooses the line, column and Unicode scalar offset.
+// The DOM uses UTF-16 code units, so the browser translates that offset only.
+export async function resolveLineInput(source, value, plan) {
+  if (typeof value !== "string" || value.length > 1024 ||
+      typeof source !== "string" || new TextEncoder().encode(source).length > maxSourceBytes) return null;
+  let marker = "@burhan-line-field@";
+  while (source.includes(marker) || value.includes(marker)) marker += "@";
+  const reply = await plan("line-navigation-v1\n" + marker + "\n" + value + "\n" + marker + "\n" + source);
+  if (reply === "\n") return null;
+  const match = /^(\d+) (\d+) (\d+)\n$/u.exec(reply);
+  if (!match) throw new Error("رد انتقال غير صالح من نواة برهان.");
+  const [line,column,scalar] = match.slice(1).map(Number);
+  const chars = Array.from(source);
+  if (!line || !column || scalar > chars.length) throw new Error("موضع انتقال غير صالح.");
+  return {line,column,offset:chars.slice(0,scalar).join("").length};
+}
+
+// Rank workspace names for the file picker only. The original file objects and
+// their paths stay untouched, including when distinct names normalize alike.
+export function rankQuickFiles(files, value) {
+  const normalize = text => text.normalize("NFKC").toLowerCase().replace(/[\p{Mn}ـ]/gu, "");
+  const literal = value.trim().replaceAll("\\", "/");
+  const query = normalize(literal).trim();
+  if (!query) return files.slice();
+  if (query.length > 240) return [];
+  const terms = query.split(/\s+/u);
+  const fuzzy = terms.length === 1 && !query.includes("/") ? Array.from(query) : [];
+  const ranked = [];
+  for (const file of files) {
+    const path = normalize(file.name);
+    const name = path.slice(path.lastIndexOf("/") + 1);
+    let tier, gap = 0;
+    if (file.name === literal) tier = -1;
+    else if (path === query) tier = 0;
+    else if (name === query) tier = 1;
+    else if (name.startsWith(query)) tier = 2;
+    else if (name.includes(query)) tier = 3;
+    else if (terms.every(term => path.includes(term))) tier = 4;
+    else if (fuzzy.length > 1) {
+      let index = 0, start = -1, offset = 0;
+      for (const char of name) {
+        if (char === fuzzy[index]) {
+          if (index++ === 0) start = offset;
+          if (index === fuzzy.length) break;
+        }
+        offset++;
+      }
+      if (index !== fuzzy.length) continue;
+      tier = 5;
+      gap = offset - start + 1 - fuzzy.length;
+    } else continue;
+    ranked.push({file, tier, gap});
+  }
+  // Stable ties preserve the current workspace order rather than picking a
+  // different same-name file on different platform locale settings.
+  return ranked.sort((a,b) => a.tier - b.tier || a.gap - b.gap).map(item => item.file);
+}

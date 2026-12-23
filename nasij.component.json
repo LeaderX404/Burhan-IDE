@@ -6,20 +6,15 @@
   "provides": [
     "editor-browser",
     "bundle-wasm",
-    "hazm-lock-review"
+    "hazm-lock-review",
+    "workspace-disk-adapter"
   ],
   "requires": [
-    {
-      "capability": "compiler-wasm-legacy",
-      "provider": "burhan",
-      "relation": "embed",
-      "revision": "fb2b96e09f5182c64ab42541d88f6c6fda8242af"
-    },
     {
       "capability": "compiler-wasm-sovereign",
       "provider": "burhan",
       "relation": "embed",
-      "revision": "fb2b96e09f5182c64ab42541d88f6c6fda8242af"
+      "revision": "30b420a1461072dc58238db7a3257766a8d86ee0"
     },
     {
       "capability": "cli-arguments",

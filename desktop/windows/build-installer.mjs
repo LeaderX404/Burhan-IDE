@@ -37,7 +37,7 @@ try {
   mkdirSync(join(payload, "licenses"), {recursive:true});
   if (current) {
     execFileSync(process.execPath, [join(source, "build-windows.mjs"), join(payload, "BurhanIDE.exe")], {stdio:"inherit"});
-    for (const name of ["LICENSE", "LICENSING.md", "UPSTREAM"]) copyFileSync(join(root, name), join(payload, name));
+    for (const name of ["LICENSE", "NOTICE", "LICENSING.md", "UPSTREAM"]) copyFileSync(join(root, name), join(payload, name));
     copyFileSync(join(source, "README.md"), join(payload, "README.md"));
     const names = new Set();
     for (const dir of [join(root, "licenses"), join(source, "licenses")]) {
@@ -64,7 +64,7 @@ try {
     if (core.size) throw Error("Portable archive is incomplete");
   }
   copyFileSync(join(source, "installer.nsi"), join(stage, "installer.nsi"));
-  execFileSync(process.env.BURHAN_MAKENSIS || "makensis", ["-NOCD", "-WX", "-DAPP_VERSION=" + version, "installer.nsi"],
+  execFileSync(process.env.BURHAN_MAKENSIS || "makensis", ["-NOCD", "-WX", "-DAPP_VERSION=" + version, ...(current ? ["-DCURRENT_NOTICE"] : []), "installer.nsi"],
     {cwd:stage, stdio:"inherit"});
   const output = readFileSync(join(stage, setupName));
   if (output.toString("ascii", 0, 2) !== "MZ") throw Error("Setup is not a Windows executable");

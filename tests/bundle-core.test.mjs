@@ -35,7 +35,7 @@ test("Burhan renders the same machine values for the editor engine and output se
   const render = section => spliceBundle("ui", "@control", section, "@control");
   const extract = html => [...html.matchAll(/<option value="([^"]*)">/gu)].map(m => m[1]);
   assert.deepEqual(extract(await render("run-mode")), ["app", "asm"]);
-  assert.deepEqual(extract(await render("backend")), ["legacy", "sovereign"]);
+  assert.deepEqual(extract(await render("backend")), ["sovereign"]);
   await assert.rejects(render("unregistered"));
 });
 
@@ -108,7 +108,7 @@ test("the generated editor and stylesheet share the same responsive query", asyn
   const html = await readFile(new URL("../web/index.html", import.meta.url),"utf8");
   const css = await readFile(new URL("../web/ide.css", import.meta.url),"utf8");
   assert.equal(html.match(/data-mobile-query="([^"]+)"/u)?.[1], query);
-  assert.equal(css.split("@media " + query).length - 1, 3);
+  assert.equal(css.split("@media " + query).length - 1, 4);
 });
 
 test("generated narrow layout retains side-panel positions and readable editor text", async () => {

@@ -1,8 +1,8 @@
-import { maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, nextFilename, planTabClose, planStoredNavigation, maxFiles } from "./core.mjs";
+import { maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, nextFilename, planTabClose, planStoredNavigation, maxFiles, resolveLineInput, rankQuickFiles } from "./core.mjs";
 
 import { runEditorCore } from "./sovereign-browser.mjs";
+import { readDiskFile, saveDiskFile, diskPickerOptions } from "./disk.mjs";
 import { formatSuite } from "./suite.mjs";
-import { resolveLineInput, rankQuickFiles } from "./navigation.mjs";
 import { indexPreviewFiles, buildStaticPreview } from "./preview.mjs";
 
 const get = id => document.getElementById(id);
@@ -184,17 +184,32 @@ function setPaletteSelection(index, scroll = false) {
     if (scroll) selected.scrollIntoView({block:"nearest"});
   } else paletteQuery.removeAttribute("aria-activedescendant");
 }
-function updatePalette() {
+let paletteRevision = 0;
+async function updatePalette() {
+  const revision = ++paletteRevision;
   const query = paletteQuery.value;
   for(const mode of ["files","commands","lines","symbols"])
     get("palette-"+mode).setAttribute("aria-pressed",String(paletteMode===mode));
   let note = "";
   const terms = normalizePalette(query.replace(/^[>@:]\s*/u, "")).trim().split(/\s+/u);
   if (paletteMode === "lines") {
-    const here = activePaletteTarget() && resolveLineInput(paletteTarget.source,query);
+    const target = paletteTarget;
+    paletteItems = [];
+    paletteResults.replaceChildren();
+    paletteQuery.removeAttribute("aria-activedescendant");
+    get("palette-status").textContent = "جارٍ تحديد الموضع…";
+    let here = null;
+    try {
+      if (activePaletteTarget()) here = await resolveLineInput(target.source,query,planWorkspace);
+    } catch {
+      if (revision === paletteRevision && palette.open) get("palette-status").textContent = "تعذّر تحديد الموضع.";
+      return;
+    }
+    if (revision !== paletteRevision || !palette.open || paletteMode !== "lines" || target !== paletteTarget || query !== paletteQuery.value) return;
+    if (!activePaletteTarget()) here = null;
     paletteItems = here ? [{jump:here,title:"السطر "+here.line+"، العمود "+here.column}] : [];
     if (!here) note = !activePaletteTarget() ? "تغيّر الملف؛ افتح الانتقال من جديد." :
-      /^:?\s*$/u.test(query) ? "اكتب رقم السطر، أو السطر:العمود." : "رقم السطر أو العمود خارج الملف أو غير صالح.";
+      /^:?\s*$/u.test(query) ? "اكتب رقم السطر، أو السطر:العمود." : "رقم السطر أو العمود خارج ملف حتى 32 كيلوبايت، أو غير صالح.";
   } else if (paletteMode === "files") {
     paletteItems = rankQuickFiles(files, query).map(file=>({file,title:file.name}));
   } else {
@@ -316,6 +331,11 @@ paletteQuery.addEventListener("keydown", event => {
 document.addEventListener("keydown", event => {
   if (event.isComposing || event.altKey || event.defaultPrevented || event.repeat) return;
   if (document.querySelector("dialog[open]:not(#quick-palette)")) return;
+  if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === "s") {
+    event.preventDefault();
+    get("studio-save").click();
+    return;
+  }
   if (event.key === "F8" && !event.ctrlKey && !event.metaKey && !palette.open) {
     event.preventDefault();
     stepProblem(event.shiftKey ? -1 : 1);
@@ -734,6 +754,50 @@ get("new-file").addEventListener("click", async () => {
   } catch (error) {
     status.textContent = error.message;
   }
+});
+// User-owned file handles are deliberately session-only. File picker cancellation
+// never changes the current workspace; the existing download remains available.
+const diskLinks = new WeakMap();
+let diskBusy = false;
+get("studio-open-linked").addEventListener("click", async () => {
+  if (diskBusy) return;
+  if (typeof window.showOpenFilePicker !== "function") { get("open-file").click(); return; }
+  diskBusy = true;
+  try {
+    const [handle] = await window.showOpenFilePicker(diskPickerOptions());
+    if (!handle) return;
+    const original = await readDiskFile(handle,maxSourceBytes);
+    const file = await addNamedFile("import",original.name,original.source,"app");
+    if (!file) return;
+    diskLinks.set(file,{handle,baseline:original.bytes});
+    openFile(file.name,true);
+    status.textContent = "ارتبط الملف بالجهاز. الحفظ المباشر اختياري.";
+  } catch (error) {
+    if (error.name !== "AbortError") status.textContent = "تعذّر فتح الملف: " + error.message;
+  } finally { diskBusy = false; }
+});
+get("studio-save").addEventListener("click", async () => {
+  if (diskBusy) return;
+  const file=files.find(f=>f.name===current);
+  if (!file) return;
+  // Capture the work at the explicit user action, not after the OS picker closes.
+  const source=program.value;
+  const linked=diskLinks.get(file);
+  if (!linked && typeof window.showSaveFilePicker !== "function") {
+    get("save-source").click(); return;
+  }
+  diskBusy=true;
+  try {
+    const handle=linked?.handle ?? await window.showSaveFilePicker(diskPickerOptions(file.name));
+    if (!handle) return;
+    const baseline=linked?.baseline ?? (await readDiskFile(handle,maxSourceBytes)).bytes;
+    const written=await saveDiskFile(handle,baseline,source,maxSourceBytes);
+    diskLinks.set(file,{handle,baseline:written});
+    status.textContent= "حُفظت نسخة الملف على الجهاز.";
+    if (file.source !== source) status.textContent += " توجد تعديلات أحدث في مساحة العمل.";
+  } catch(error) {
+    if (error.name !== "AbortError") status.textContent="لم يُحفظ الملف: "+error.message;
+  } finally { diskBusy=false; }
 });
 const importFile = get("import-file");
 get("open-file").addEventListener("click", () => importFile.click());
@@ -1194,7 +1258,7 @@ function refreshProblems() {
     meta.className = "problem-meta";
     const location = issue.target ? issue.target.name + "، السطر " + issue.target.line :
       issue.entry + "، موضع غير متاح في مساحة العمل";
-    meta.textContent = location + " · " + (issue.backend === "sovereign" ? "السيادي" : "المستقر");
+    meta.textContent = location + " · " + "السيادي";
     const message = document.createElement("span");
     message.textContent = issue.text;
     content.append(meta, message);
@@ -1426,7 +1490,7 @@ async function runProjectTests() {
   const sources = snapshot.map(({ name, source }) => [name, source]);
   const workspace = { files, byName: new Map(files.map(file => [file.name, file])) };
   const active = suite = { snapshot, tests: null, results: [], locations: [], sources, workspace,
-    backend: get("backend").value };
+    backend: "sovereign" };
   const request = pending = { type: "plan-tests", names: snapshot.map(({name}) => name) };
   lockRun();
   const reason = await runPolicy("suite", request, sources);
@@ -1446,7 +1510,7 @@ function startRun() {
     if (!suite?.tests) return stop(text);
     dropWorker();
     return recordTest({ kind: "error", text });
-  }, pending.backend === "sovereign" ? 60000 : 20000);
+  }, 60000);
 }
 function startWorker() {
   try {
@@ -1523,7 +1587,7 @@ async function runProgram(check = false) {
   const dependencies = files.filter(file => file.name !== current).map(file => [file.name, file.source]);
   runWorkspace = { files, byName: new Map(files.map(file => [file.name, file])) };
   const request = pending = { type: "run", source: program.value, name: current, files: dependencies,
-    input: check ? "" : input.value, mode: check ? "check" : mode.value, backend: get("backend").value };
+    input: check ? "" : input.value, mode: check ? "check" : mode.value, backend: "sovereign" };
   lockRun();
   const reason = await runPolicy(check ? "check" : "run", request);
   if (pending !== request) return;
@@ -1574,7 +1638,7 @@ function moveNavigationHistory(direction) {
   status.textContent = direction === -1 ? "لا يوجد موضع سابق صالح في سجل الانتقال." : "لا يوجد موضع تالٍ صالح في سجل الانتقال.";
 }
 
-const definitionPending = "جارٍ البحث عن التعريف في الملف…";
+const definitionPending = "جارٍ البحث في الملفات المستوردة…";
 function stopLocalDefinition() {
   if (!localDefinitionJob) return;
   clearTimeout(localDefinitionJob.timer);
@@ -1587,6 +1651,7 @@ function jumpToLocalDefinition(start = program.selectionStart, end = program.sel
   const file = files.find(candidate => candidate.name === current);
   if (!file) return;
   const workspace = files, source = program.value;
+  const documents = files.map(item => [item.name,item === file ? source : item.source]);
   if (mobile.matches) { showExplorer(false); showNotebook(false); showSearch(false); }
   program.focus();
   if (program.selectionStart !== start || program.selectionEnd !== end) program.setSelectionRange(start,end);
@@ -1596,7 +1661,9 @@ function jumpToLocalDefinition(start = program.selectionStart, end = program.sel
     const worker = makeWorker();
     const job = localDefinitionJob = {worker};
     const active = () => files === workspace && files.includes(file) && current === file.name &&
-      source === program.value && start === program.selectionStart && end === program.selectionEnd &&
+      source === program.value && documents.length === files.length && documents.every(([name,text],i) =>
+      files[i].name === name && (files[i] === file ? program.value : files[i].source) === text) &&
+      start === program.selectionStart && end === program.selectionEnd &&
       document.activeElement === program && !document.querySelector("dialog[open]");
     const finish = (message, target) => {
       if (localDefinitionJob !== job) return;
@@ -1610,6 +1677,7 @@ function jumpToLocalDefinition(start = program.selectionStart, end = program.sel
         syncScroll();
         updatePosition();
       } else if (target) {
+        if (target.file !== current) openFile(target.file,true);
         selectSourceLine(target.line);
         program.setSelectionRange(target.start,target.end);
         syncScroll();
@@ -1626,16 +1694,19 @@ function jumpToLocalDefinition(start = program.selectionStart, end = program.sel
           finish("ملف الاستيراد غير موجود في مساحة العمل.");
       }
       const target = data.target;
-      if (data.kind === "local-definition" && data.state === "found" && target &&
-          Number.isSafeInteger(target.line) && target.line >= 1 && target.line <= source.split("\n").length &&
+      const targetSource = documents.find(([name]) => name === target?.file)?.[1];
+      if (data.kind === "local-definition" && data.state === "found" && target && typeof targetSource === "string" &&
+          Number.isSafeInteger(target.line) && target.line >= 1 && target.line <= targetSource.split("\n").length &&
           Number.isSafeInteger(target.start) && Number.isSafeInteger(target.end) &&
-          target.start >= 0 && target.end > target.start && target.end <= source.length &&
-          source.slice(target.start,target.end) === target.name)
-        return finish("التعريف المحلي: " + target.name, target);
+          target.start >= 0 && target.end > target.start && target.end <= targetSource.length &&
+          targetSource.slice(target.start,target.end) === target.name)
+        return finish("التعريف: " + target.file + " · " + target.name, target);
       const messages = {
         "not-call": "ضع المؤشر على اسم دالة أو مسار استيراد.",
-        "ambiguous": "أكثر من تعريف مطابق في الملف؛ لم يتم الانتقال.",
-        "missing": "لا يوجد تعريف مطابق في الملف الحالي.",
+        "ambiguous": "أكثر من تعريف مطابق في الملفات المرتبطة؛ لم يتم الانتقال.",
+        "missing": "لا يوجد تعريف مطابق في الملفات المرتبطة.",
+        "link-invalid": "تعذّر حل الاستيرادات؛ راجع المشروع.",
+        "definition-builtin": "التعريف في مكتبة مضمّنة؛ مصدرها غير قابل للفتح هنا.",
         "import-invalid": "مسار الاستيراد أو موضعه في الملف غير صالح.",
         "import-builtin": "هذه مكتبة مضمّنة، وليست ملفًا في مساحة العمل.",
         "unavailable": "لا يمكن فهرسة هذا الموضع أو الملف كاملًا."
@@ -1644,7 +1715,7 @@ function jumpToLocalDefinition(start = program.selectionStart, end = program.sel
         "تعذّر فهرسة تعريفات الملف.");
     };
     job.timer = setTimeout(() => finish("استغرق البحث عن التعريف وقتًا طويلًا."),5000);
-    postWithWorkspaceCore(worker,{type:"local-definition",entry:file.name,source,start,end});
+    postWithWorkspaceCore(worker,{type:"local-definition",entry:file.name,source,start,end,documents});
   } catch {
     stopLocalDefinition();
     status.textContent = "تعذّر فهرسة تعريفات الملف.";
@@ -2001,6 +2072,50 @@ get("project-search-form").addEventListener("submit", event => {
   });
 })();
 
+// Settings are separate from the project schema and never travel with a share link.
+const studioRoot=program.closest(".workspace");
+const studioKey="burhan-ide:preferences:1";
+const studioDefaults={font:"15",theme:"ocean",direction:"rtl",lines:true};
+const fields={font:get("studio-font"),theme:get("studio-theme"),direction:get("studio-direction"),lines:get("studio-lines")};
+const applyStudio=()=>{
+  studioRoot.style.setProperty("--studio-font",fields.font.value+"px");
+  studioRoot.style.setProperty("--studio-row",(Number(fields.font.value)+11)+"px");
+  studioRoot.dataset.theme=fields.theme.value;
+  studioRoot.dataset.direction=fields.direction.value;
+  studioRoot.dataset.lines=fields.lines.checked?"on":"off";
+  // Both overlay and textarea use identical metrics/direction.
+  syncScroll();
+};
+function loadStudio(value) {
+  for(const name of ["font","theme","direction"]) {
+    const options=Array.from(fields[name].options,v=>v.value);
+    fields[name].value=options.includes(value?.[name])?value[name]:studioDefaults[name];
+  }
+  fields.lines.checked=typeof value?.lines==="boolean"?value.lines:studioDefaults.lines;
+  applyStudio();
+}
+try { loadStudio(JSON.parse(localStorage.getItem(studioKey))); } catch { loadStudio(studioDefaults); }
+function persistStudio() {
+  applyStudio();
+  const value={font:fields.font.value,theme:fields.theme.value,direction:fields.direction.value,lines:fields.lines.checked};
+  try { localStorage.setItem(studioKey,JSON.stringify(value)); get("studio-settings-status").textContent="حُفظت إعدادات هذا الجهاز."; }
+  catch { get("studio-settings-status").textContent="طُبّقت الإعدادات لهذه الجلسة فقط."; }
+}
+Object.values(fields).forEach(field=>field.addEventListener("change",persistStudio));
+get("studio-settings-reset").addEventListener("click",()=>{loadStudio(studioDefaults);persistStudio();});
+get("studio-settings-open").addEventListener("click",()=>get("studio-settings").showModal());
+get("studio-update").addEventListener("click",()=>get("studio-release").showModal());
+get("studio-check-updates").addEventListener("click",()=>{
+  const checker=get("pwa-check-release"), tools=get("pwa-tools");
+  if (checker && tools && !checker.hidden && !tools.hidden) {
+    get("studio-release").close();
+    tools.open=true;
+    checker.click();
+    checker.focus();
+  } else {
+    get("studio-update-info").textContent="لا تتوفر قناة تحديث PWA نشطة في هذه النسخة. استخدم قائمة التحديث في تطبيق ويندوز أو الإصدارات الرسمية.";
+  }
+});
 void startWorkspace();
 
 async function installOffline() {

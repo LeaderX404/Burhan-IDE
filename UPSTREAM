@@ -1,7 +1,7 @@
 https://github.com/LeaderX404/Burhan
 666c61bb12948a9f40f8bfb4b1bc7a6df85dc5a3
 
-# compiler.wasm: same Git blob on verified Burhan main (fb2b96e09f5182c64ab42541d88f6c6fda8242af).
+# tests/reference/compiler.wasm: legacy differential-test fixture only; same Git blob on verified Burhan main (fb2b96e09f5182c64ab42541d88f6c6fda8242af).
 wasm/compiler.wasm 1b12b4a4471d2b0504c1dd528c33b0250f33d0e1
 
 # Dialog source from Burhan cdc3e3e50eaf7a8908980d5aa92ecaee3ebcc045 (PR #99).
@@ -12,12 +12,13 @@ apps/na7w.burhan fc5f0fd6f7dd4c2d488c2bb391bf80c58d0c1b7e
 https://github.com/LeaderX404/Marsum
 مرسوم.burhan da0608e676828a37204fcc6f43aea27a9e180e27
 
-# Sovereign compiler: exact seed bytes from Burhan fb2b96e09f5182c64ab42541d88f6c6fda8242af.
-# The browser host entry below is the upstream base at that revision.
+# Sovereign compiler: exact seed bytes from Burhan 30b420a1461072dc58238db7a3257766a8d86ee0.
+# Upstream path: واسم/سيادي/بذرة1.wasm (SHA256SUMS verified).
+# The browser host entry below is the independently pinned adapter base at fb2b96e0; it is not replaced by this seed upgrade.
 # The IDE copy adds precompiled WebAssembly.Module support and runEditorCore.
 # Local adapter blob at the ecosystem gateway: 0bd47fe1a52e0e18ba7326ad789652d482017a8c.
-# This pin records provenance and does not qualify current Burhan main.
-wasm/sovereign/seed1.wasm 87c4b1b5022e9fe05cb87c428b909460a31590f0
+# The browser adapter remains the local host; compiler-update qualification is separate.
+wasm/sovereign/seed1.wasm 829cb4ab1d0f206f17f33020e81369f2295e5c99
 wasm/sovereign/browser.mjs c2b668cecf2b334c46b3527b169fae5468672751
 
 # Nasaq: unmodified formatting and lint core from 75be877e48dc9be8076262fdead1b2836f1e246e (MIT, see licenses/Nasaq-MIT.txt).

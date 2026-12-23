@@ -1,3 +1,4 @@
+import { gunzipSync } from "node:zlib";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -5,18 +6,20 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { linkProgram } from "../web/linker.mjs";
-import { packTransport } from "../web/transport.mjs";
-import { runModule } from "../web/runtime.mjs";
-import { runEditorCore } from "../web/sovereign-browser.mjs";
+import { runBrowser, runEditorCore } from "../web/sovereign-browser.mjs";
 
 const asset = name => new URL("../web/" + name, import.meta.url);
-const seed = await readFile(asset("compiler.wasm"));
+const seed = await readFile(asset("sovereign-seed.wasm"));
 const compiler = await WebAssembly.compile(seed);
 const core = await WebAssembly.compile(await readFile(asset("ide-core.wasm")));
 const source = name => readFile(asset(name), "utf8");
 async function run(code, input = "") {
   const linked = await linkProgram(code, source, new Map(), "", request => runEditorCore(core, request));
-  return runModule(packTransport(await runModule(compiler, linked.source)), input);
+  const built = await runBrowser(compiler,{args:["entry.burhan","-o","program.wasm"],files:new Map([["entry.burhan",linked.source]])});
+  assert.equal(built.status,0,built.stderr);
+  const result = await runBrowser(built.files.get("program.wasm"),{input});
+  if (result.status!==0) throw new Error(result.stderr || result.stdout);
+  return result.stdout;
 }
 
 test("standalone file is deterministic and contains exactly the pinned native compiler", async () => {
@@ -31,20 +34,20 @@ test("standalone file is deterministic and contains exactly the pinned native co
     entries.set(path, digest);
     assert.equal(createHash("sha256").update(await readFile(new URL("../" + path, import.meta.url))).digest("hex"), digest, path);
   }
-  assert.equal(entries.size, 12);
-  assert.equal(entries.get("compiler.wasm"), pinned);
-  assert.equal(entries.get("web/compiler.wasm"), pinned);
-  assert.deepEqual(await readFile(new URL("../compiler.wasm", import.meta.url)), seed);
+  assert.equal(entries.size, 11);
+  assert.equal(entries.get("wasm/sovereign/seed1.wasm"), pinned);
+  assert.equal(entries.get("web/sovereign-seed.wasm"), pinned);
+  assert.deepEqual(await readFile(new URL("../wasm/sovereign/seed1.wasm", import.meta.url)), seed);
   assert(WebAssembly.validate(seed));
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-  const embedded = /const embeddedWasm = \\?"([A-Za-z0-9+/=]+)\\?"/u.exec(html);
+  const embedded = /const embeddedSovereignWasm = \\?"([A-Za-z0-9+/=]+)\\?"/u.exec(html);
   assert(embedded, "portable compiler should be embedded");
-  assert.deepEqual(Buffer.from(embedded[1], "base64"), seed);
+  assert.deepEqual(gunzipSync(Buffer.from(embedded[1], "base64")), seed);
   assert.doesNotMatch(html, /<script[^>]+src=|<link[^>]+href=|import\.meta|serviceWorker/u);
-  assert.deepEqual(WebAssembly.Module.imports(compiler), [{module: "burhan", name: "svc", kind: "function"}]);
+  assert.deepEqual(WebAssembly.Module.imports(compiler), [{module: "burhan", name: "syscall", kind: "function"}]);
 });
 
-test("IDE examples run through the vendored native compiler, including imports", async () => {
+test("IDE examples run through the pinned sovereign compiler, including imports", {timeout:180000}, async () => {
   for (const [filename, input, expected] of [
     ["qiyas.burhan", "كل إنسان فان\nسقراط إنسان", /النتيجة: سقراط فان/u],
     ["arud.burhan", "أَلَا أَيُّهَا اللَّيْلُ الطَّوِيلُ أَلَا انْجَلِي | بِصُبْحٍ وَمَا الْإِصْبَاحُ مِنْكَ بِأَمْثَلِ", /البحر: الطويل/u],
@@ -55,4 +58,28 @@ test("IDE examples run through the vendored native compiler, including imports",
   assert.equal(await run(generated), "42");
   await assert.rejects(run(await source("daftar.burhan"), 'أضف "تجربة"\nاحفظ\n'), /BFS/u);
   await assert.rejects(run('استورد "برهان/../نص"\n'), /لا توجد وحدة محلية|استيراد غير صالح/u);
+});
+
+// Exercise the upstream compiler itself, not just the IDE's one-file linker.
+test("native compiler accepts mixed Arabic and legacy extensions without aliasing exact names", async () => {
+  for (const [entry, imported] of [["رئيسي.برهان", "وحدة.burhan"], ["main.burhan", "وحدة.برهان"]]) {
+    const program = 'استورد "' + imported + '"\nاطبع_سطر تحية()\n';
+    const module = 'دالة تحية()\n    أرجع "مرحبًا"\nنهاية\n';
+    const result = await runBrowser(compiler, {
+      args: [entry, "-o", "program.wasm"],
+      files: new Map([[entry, program], [imported, module]]),
+    });
+    assert.equal(result.status, 0, result.stderr);
+    const run = await runBrowser(result.files.get("program.wasm"));
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(run.stdout, "مرحبًا\n");
+
+    const alternative = imported.endsWith(".برهان") ? "وحدة.burhan" : "وحدة.برهان";
+    const missing = await runBrowser(compiler, {
+      args: [entry, "-o", "program.wasm"],
+      files: new Map([[entry, program], [alternative, module]]),
+    });
+    assert.notEqual(missing.status, 0, "compiler must not substitute another extension");
+    assert(!missing.files.has("program.wasm"));
+  }
 });

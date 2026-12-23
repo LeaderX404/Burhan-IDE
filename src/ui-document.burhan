@@ -109,7 +109,11 @@
         ["nasaq-preview"، "عاين تنسيق نَسَق"، "تنسيق Format Nasaq"]،
         ["nasaq-lint"، "دقّق الملف بنَسَق"، "تدقيق Lint Nasaq"]،
         ["ecosystem-open"، "استكشف موصّلات منظومة برهان"، "موصلات Extensions Nasij LSP DAP Hazm"]،
-        ["guide-open"، "افتح الدليل المرئي"، "مساعدة Guide Help"]
+        ["guide-open"، "افتح الدليل المرئي"، "مساعدة Guide Help"]،
+        ["studio-settings-open"، "إعدادات المحرر"، "Settings إعدادات مظهر خط"]،
+        ["studio-save"، "احفظ الملف على الجهاز"، "Save Ctrl+S حفظ"]،
+        ["studio-open-linked"، "افتح ملفًا مرتبطًا بالجهاز"، "Open file فتح"]،
+        ["studio-update"، "التطبيق والتحديثات"، "Updates تحديث إصدار تثبيت"]
     ]
     اجعل بذور = []
     لكل صف في وصف
@@ -134,6 +138,59 @@
     ]]
 نهاية
 
+دالة مركز_العمل()
+    أرجع ["element"، "section"، [["class"، "studio-actions"]، ["dir"، "rtl"]، ["aria-label"، "أوامر العمل"]]، [
+        ["element"، "button"، [["id"، "studio-open-linked"]، ["type"، "button"]]، [["text"، "فتح ملف"]]]،
+        ["element"، "button"، [["id"، "studio-save"]، ["type"، "button"]، ["aria-keyshortcuts"، "Control+S Meta+S"]]، [["text"، "حفظ"]]]،
+        ["element"، "button"، [["id"، "studio-settings-open"]، ["type"، "button"]، ["aria-haspopup"، "dialog"]، ["aria-controls"، "studio-settings"]]، [["text"، "الإعدادات"]]]،
+        ["element"، "button"، [["id"، "studio-update"]، ["type"، "button"]، ["aria-haspopup"، "dialog"]، ["aria-controls"، "studio-release"]]، [["text"، "التحديثات"]]]
+    ]]
+نهاية
+
+دالة حوارات_العمل()
+    أرجع ["element"، "div"، []، [
+        ["element"، "dialog"، [["id"، "studio-settings"]، ["class"، "studio-dialog"]، ["dir"، "rtl"]، ["aria-labelledby"، "studio-settings-title"]]، [
+            ["element"، "h2"، [["id"، "studio-settings-title"]]، [["text"، "إعدادات مساحة العمل"]]]،
+            ["element"، "label"، [["for"، "studio-font"]]، [["text"، "حجم خط الشيفرة"]]]،
+            ["element"، "select"، [["id"، "studio-font"]]، [
+                ["element"، "option"، [["value"، "13"]]، [["text"، "13 px"]]]،
+                ["element"، "option"، [["value"، "15"]، ["selected"]]، [["text"، "15 px"]]]،
+                ["element"، "option"، [["value"، "18"]]، [["text"، "18 px"]]]،
+                ["element"، "option"، [["value"، "21"]]، [["text"، "21 px"]]]
+            ]]،
+            ["element"، "label"، [["for"، "studio-direction"]]، [["text"، "اتجاه الشيفرة"]]]،
+            ["element"، "select"، [["id"، "studio-direction"]]، [
+                ["element"، "option"، [["value"، "rtl"]]، [["text"، "العربية (يمين إلى يسار)"]]]،
+                ["element"، "option"، [["value"، "ltr"]]، [["text"، "يسار إلى يمين"]]]
+            ]]،
+            ["element"، "label"، [["for"، "studio-theme"]]، [["text"، "المظهر"]]]،
+            ["element"، "select"، [["id"، "studio-theme"]]، [
+                ["element"، "option"، [["value"، "ocean"]]، [["text"، "المحيط · داكن"]]]،
+                ["element"، "option"، [["value"، "contrast"]]، [["text"، "تباين مرتفع"]]]
+            ]]،
+            ["element"، "label"، []، [["void"، "input"، [["id"، "studio-lines"]، ["type"، "checkbox"]، ["checked"]]]، ["text"، " إظهار أرقام الأسطر"]]]،
+            ["element"، "p"، [["id"، "studio-settings-status"]، ["role"، "status"]]، []]،
+            ["element"، "button"، [["id"، "studio-settings-reset"]، ["type"، "button"]]، [["text"، "استعادة الافتراضات"]]]،
+            ["element"، "form"، [["method"، "dialog"]]، [["element"، "button"، [["type"، "submit"]]، [["text"، "تم"]]]]]
+        ]]،
+        ["element"، "dialog"، [["id"، "studio-release"]، ["class"، "studio-dialog"]، ["dir"، "rtl"]، ["aria-labelledby"، "studio-release-title"]]، [
+            ["element"، "h2"، [["id"، "studio-release-title"]]، [["text"، "التطبيق والتحديثات"]]]،
+            ["element"، "dl"، []، [
+                ["element"، "dt"، []، [["text"، "نسخة المحرّر"]]]،
+                ["element"، "dd"، []، [["text"، "0.2.0 · مرشح"]]]،
+                ["element"، "dt"، []، [["text"، "بذرة المترجم السيادي"]]]،
+                ["element"، "dd"، [["dir"، "ltr"]]، [["element"، "code"، []، [["text"، "be0c00ef6e7c18f79e7e521d7ae8986cbf7b2ae2cf8074a0878e05126310d877"]]]]]،
+                ["element"، "dt"، []، [["text"، "مرجع اللغة"]]]،
+                ["element"، "dd"، [["dir"، "ltr"]]، [["element"، "code"، []، [["text"، "30b420a1461072dc58238db7a3257766a8d86ee0"]]]]]
+            ]]،
+            ["element"، "p"، [["id"، "studio-update-info"]، ["role"، "status"]]، [["text"، "التحديثات اختيارية؛ لا تُغيَّر ملفات مشروعك أو نسخة التطبيق دون اختيارك."]]]،
+            ["element"، "button"، [["id"، "studio-check-updates"]، ["type"، "button"]]، [["text"، "افحص تحديثات التطبيق"]]]،
+            ["element"، "p"، []، [["element"، "a"، [["href"، "https://github.com/LeaderX404/Burhan-IDE/releases"]، ["target"، "_blank"]، ["rel"، "noopener noreferrer"]]، [["text"، "الإصدارات الرسمية على GitHub"]]]]]،
+            ["element"، "form"، [["method"، "dialog"]]، [["element"، "button"، [["type"، "submit"]]، [["text"، "إغلاق"]]]]]
+        ]]
+    ]]
+نهاية
+
 دالة وثيقة_المحرر()
     اجعل هيكل = [
         ["doctype"]،
@@ -155,7 +212,7 @@
                                 ["text"، "ب"]
                             ]]،
                             ["element"، "strong"، []، [
-                                ["text"، "Burhan IDE"]
+                                ["text"، "برهان | Studio"]
                             ]]
                         ]]،
                         ["text"، "\n      "]،
@@ -181,6 +238,7 @@
                         ["element"، "nav"، [["class"، "activity"]، ["aria-label"، "أدوات مساحة العمل"]]، [
                             ["text"، "\n"]،
                             ["component"، "activity-bar"]،
+                            مركز_العمل()،
                             ["text"، "\n      "]
                         ]]،
                         ["text"، "\n      "]،
@@ -600,6 +658,7 @@
                 ]]،
                 ["text"، "\n  "]،
                 لوحة_الأوامر()،
+                حوارات_العمل()،
                 ["element"، "dialog"، [["id"، "artifact-preview"]، ["dir"، "rtl"]، ["aria-labelledby"، "artifact-preview-title"]]، [
                     ["element"، "header"، [["class"، "preview-heading"]]، [
                         ["element"، "h2"، [["id"، "artifact-preview-title"]]، [["text"، "معاينة المشروع"]]]،

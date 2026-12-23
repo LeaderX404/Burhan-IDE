@@ -48,6 +48,9 @@ Section "Burhan IDE"
   File "payload\BurhanIDE.exe"
   File "payload\README.md"
   File "payload\LICENSE"
+!ifdef CURRENT_NOTICE
+  File "payload\NOTICE"
+!endif
   File "payload\LICENSING.md"
   File "payload\UPSTREAM"
   SetOutPath "$INSTDIR\licenses"
@@ -91,6 +94,9 @@ Section "Uninstall"
   ${EndIf}
   Delete "$INSTDIR\README.md"
   Delete "$INSTDIR\LICENSE"
+!ifdef CURRENT_NOTICE
+  Delete "$INSTDIR\NOTICE"
+!endif
   Delete "$INSTDIR\LICENSING.md"
   Delete "$INSTDIR\UPSTREAM"
   Delete "$INSTDIR\licenses\Go-BSD.txt"
