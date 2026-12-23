@@ -42,18 +42,18 @@
         <button id="output-toggle" type="button" aria-label="لوحة التشغيل" title="لوحة التشغيل" aria-controls="console" aria-expanded="true"><svg><use href="#i-panel"/></svg></button>
       </nav>
       <aside id="explorer" class="explorer" aria-labelledby="explorer-title">
-        <div class="side-title"><h2 id="explorer-title" dir="rtl">مستكشف الملفات</h2><div class="side-actions"><button id="open-file" class="icon-button" type="button" title="افتح ملفًا من جهازك" aria-label="افتح ملفًا من جهازك"><svg><use href="#i-open"/></svg></button><input id="import-file" type="file" accept=".burhan,.txt" hidden><button id="new-file" class="icon-button" type="button" title="ملف جديد" aria-label="ملف جديد"><svg><use href="#i-plus"/></svg></button></div></div>
+        <div class="side-title"><h2 id="explorer-title" dir="rtl">مستكشف الملفات</h2><div class="side-actions"><button id="open-file" class="icon-button" type="button" title="افتح ملفًا من جهازك" aria-label="افتح ملفًا من جهازك"><svg><use href="#i-open"/></svg></button><input id="import-file" type="file" accept=".برهان,.burhan,.txt" hidden><button id="new-file" class="icon-button" type="button" title="ملف جديد" aria-label="ملف جديد"><svg><use href="#i-plus"/></svg></button></div></div>
         <div class="tree-title"><span aria-hidden="true">⌄</span> BURHAN</div>
         <div id="files" class="file-list"></div><button id="outline-open" type="button">فهرس دوال الملف</button><button id="local-definition" type="button" aria-keyshortcuts="F12">انتقل إلى تعريف أو ملف مستورد</button><p id="outline-status" aria-live="polite"></p><nav id="outline-list" class="file-list" aria-label="تعريفات الدوال"></nav>
         <button id="open-folder" type="button">افتح مجلد مشروع</button>
-        <input id="folder-input" type="file" webkitdirectory multiple hidden><button id="starter-add" type="button">أضف مشروعًا تجريبيًا</button><template id="starter-files"><code data-path="main.burhan"># شغّل هذا الملف لرؤية الناتج، أو اضغط «اختبر المشروع».
-استورد &quot;حساب.burhan&quot;
+        <input id="folder-input" type="file" webkitdirectory multiple hidden><button id="starter-add" type="button">أضف مشروعًا تجريبيًا</button><template id="starter-files"><code data-path="رئيسي.برهان"># شغّل هذا الملف لرؤية الناتج، أو اضغط «اختبر المشروع».
+استورد &quot;حساب.برهان&quot;
 اطبع_سطر ضاعف(5)
-</code><code data-path="حساب.burhan"># وحدة مشتركة بين البرنامج والاختبار.
+</code><code data-path="حساب.برهان"># وحدة مشتركة بين البرنامج والاختبار.
 دالة ضاعف(عدد_مدخل)
     أرجع عدد_مدخل * 2
 نهاية
-</code><code data-path="tests/حساب.test.burhan">استورد &quot;../حساب.burhan&quot;
+</code><code data-path="اختبارات/حساب.test.برهان">استورد &quot;../حساب.برهان&quot;
 إن ضاعف(5) == 10 و ضاعف(0) == 0
     اطبع_سطر &quot;نجح: المضاعفة&quot;
 وإلا
