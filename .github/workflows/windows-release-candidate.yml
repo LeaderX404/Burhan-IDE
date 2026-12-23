@@ -1,10 +1,19 @@
 name: Windows release candidate
 on:
   workflow_dispatch:
+    inputs:
+      gui_smoke:
+        description: Attempt the native-window smoke (interactive desktop required)
+        type: boolean
+        default: false
+  push:
+    branches:
+      - 'qualify/windows-*'
 permissions:
   contents: read
 jobs:
   windows:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: windows-latest
     timeout-minutes: 25
     steps:
@@ -43,3 +52,36 @@ jobs:
           path: desktop/windows/dist/
           if-no-files-found: error
           retention-days: 14
+
+  installer-lifecycle:
+    name: Exact preview installer / upgrade / uninstall
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - name: Preserve exact release bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: desktop/windows/go.mod
+          cache-dependency-path: desktop/windows/go.sum
+      - name: Test shipped installer pair and loopback TLS update policy
+        shell: powershell
+        env:
+          BURHAN_TEST_WINDOWS_LIFECYCLE: '1'
+          BURHAN_TEST_WINDOWS_GUI: ${{ inputs.gui_smoke && '1' || '0' }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $env:BURHAN_TEST_LEGACY_SETUP = Join-Path $env:GITHUB_WORKSPACE "release-preview/windows-x64-0.1.2-preview-setup/BurhanIDE-Setup-Windows-x64-0.1.2-preview.exe"
+          $env:BURHAN_TEST_CURRENT_SETUP = Join-Path $env:GITHUB_WORKSPACE "release-preview/windows-x64-0.2.0-preview-setup-r3/BurhanIDE-Setup-Windows-x64-0.2.0-preview.exe"
+          New-Item -ItemType Directory -Force desktop/windows/assets | Out-Null
+          Copy-Item -LiteralPath index.html -Destination desktop/windows/assets/editor.html
+          Push-Location desktop/windows
+          try {
+            go test -count=1 -timeout 8m -v -run "TestHostedInstallerLifecycle|TestPreviewUpdateHTTPS" ./...
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } finally {
+            Pop-Location
+          }
