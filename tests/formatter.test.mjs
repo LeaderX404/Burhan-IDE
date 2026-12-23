@@ -1,3 +1,4 @@
+import { gunzipSync } from "node:zlib";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
@@ -32,7 +33,7 @@ test("standalone worker runs only Nasaq's lexical path and includes its exact li
   const messages = [];
   const binaries = [];
   const self = { postMessage: message => messages.push(message) };
-  runInNewContext(code, { self, TextEncoder, TextDecoder, Uint8Array, WebAssembly, atob(value) {
+  runInNewContext(code, { self, TextEncoder, TextDecoder, Uint8Array, WebAssembly, Blob, Response, DecompressionStream, atob(value) {
     binaries.push(value);
     return atob(value);
   } });
@@ -44,7 +45,7 @@ test("standalone worker runs only Nasaq's lexical path and includes its exact li
   assert.equal(messages.at(-1).text, "اجعل س = 2");
   assert.equal(binaries.length, 1);
   const bundled = await readFile(new URL("../wasm/ide-nasaq.wasm", import.meta.url));
-  assert.deepEqual(Buffer.from(binaries[0], "base64"), bundled);
+  assert.deepEqual(gunzipSync(Buffer.from(binaries[0], "base64")), bundled);
   for (const [action, payload] of [["s", source], ["l", "س".repeat(16385)]]) {
     await self.onmessage({ data: { type: "nasaq", action, source: payload } });
     assert.equal(messages.at(-1).kind, "error");

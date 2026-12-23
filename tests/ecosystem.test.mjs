@@ -4,18 +4,18 @@ import { runInNewContext } from "node:vm";
 import { readFile } from "node:fs/promises";
 import { readProject, readFolder, validWorkspacePath } from "../web/core.mjs";
 import { linkProgram as link, sourceError } from "../wasm/linker.mjs";
-import { packTransport } from "../wasm/transport.mjs";
-import { runModule } from "../wasm/runtime.mjs";
+import { packTransport } from "./reference/transport.mjs";
+import { runModule } from "./reference/runtime.mjs";
 import { runEditorCore } from "../wasm/sovereign/browser.mjs";
 import { spliceBundle } from "../wasm/bundle-core.mjs";
 
-import { outlineDocument, localDefinition, localImport } from "../web/highlight.mjs";
-import { resolveLineInput, rankQuickFiles } from "../web/navigation.mjs";
+import { outlineDocument, localDefinition, localImport, projectDefinition } from "../web/highlight.mjs";
+import { resolveLineInput } from "../web/core.mjs";
 import { searchDocuments } from "../web/search.mjs";
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 const load = name => read("web/" + name);
-const compiler = await WebAssembly.compile(await readFile(new URL("../compiler.wasm", import.meta.url)));
+const compiler = await WebAssembly.compile(await readFile(new URL("./reference/compiler.wasm", import.meta.url)));
 const compile = async linked => packTransport(await runModule(compiler, linked.source));
 const core = await WebAssembly.compile(await readFile(new URL("../wasm/ide-core.wasm", import.meta.url)));
 const planWorkspace = input => runEditorCore(core, input);
@@ -47,6 +47,23 @@ test("local call navigation selects a unique native definition and ignores strin
   assert.deepEqual(await localDefinition(" ".repeat(32769),0,0,planWorkspace),{state:"unavailable"});
 });
 
+test("project call navigation follows native transitive imports, excludes unrelated files and selects Unicode ranges", async () => {
+  const entry = "src/main.burhan";
+  const source = 'استورد "../outer.burhan"\nاطبع_سطر قيمة()';
+  const def = "# 🌙\r\nدالة قيمة()\r\n أرجع 42\r\nنهاية";
+  const files = new Map([["outer.burhan",'استورد "inner.burhan"'],["inner.burhan",def],["unrelated.burhan",def]]);
+  const start = source.lastIndexOf("قيمة");
+  const jump = (docs,body=source) => projectDefinition(body,entry,body.lastIndexOf("قيمة"),body.lastIndexOf("قيمة")+4,docs,planWorkspace,
+    (text,workspace,name) => linkProgram(text,load,workspace,name));
+  const answer = await jump(files);
+  assert.deepEqual(answer,{state:"found",target:{file:"inner.burhan",name:"قيمة",line:2,start:def.indexOf("قيمة"),end:def.indexOf("قيمة")+4}});
+  assert.equal(def.slice(answer.target.start,answer.target.end),"قيمة");
+  assert.deepEqual(await jump(new Map([...files,["outer.burhan",files.get("outer.burhan")+"\n"+def]])),{state:"ambiguous"});
+  assert.deepEqual(await jump(new Map([["outer.burhan",'استورد "missing.burhan"']])),{state:"link-invalid"});
+  assert.deepEqual(await jump(new Map([["outer.burhan",'استورد "inner.burhan"'],["inner.burhan",'استورد "outer.burhan"']])),{state:"link-invalid"});
+  assert.deepEqual(await jump(files,source.replace('اطبع_سطر قيمة()','اطبع_سطر "قيمة()"')),{state:"not-call"});
+  assert.deepEqual(await jump(new Map([["outer.burhan","# لا تعريف"]]),source),{state:"missing"});
+});
 test("each editor exposes accessible previous and next problem controls with shortcuts", async () => {
   for (const path of ["web/index.html", "web/Burhan-Editor.html", "Burhan-Editor.html", "index.html"]) {
     const page = await read(path);
@@ -207,7 +224,7 @@ test("pinned sovereign compiler and matching adapter compile and run a project",
   assert.match(result.stdout, /ليلى/);
 });
 
-test("generated standalone worker keeps both compiler engines local", async () => {
+test("generated standalone worker contains only the sovereign engine and no legacy runtime", async () => {
   const html = await read("web/Burhan-Editor.html");
   const workerLiteral = html.match(/^const workerCode = (".*");$/mu)?.[1];
   assert.ok(workerLiteral);
@@ -216,6 +233,7 @@ test("generated standalone worker keeps both compiler engines local", async () =
   assert.doesNotMatch(worker, /\b(?:import\.meta|fetch\s*\()/u);
   assert.match(worker, /function loadSovereign/);
   assert.match(worker, /function runBrowser/);
+  assert.doesNotMatch(worker, /function loadStable|function runModule|embeddedWasm|packTransport/u);
 });
 
 test("offline worker checks, runs, and exports WASM from its bundled payload", {timeout: 60000}, async () => {
@@ -225,7 +243,7 @@ test("offline worker checks, runs, and exports WASM from its bundled payload", {
   const messages = [];
   let transfer;
   const self = { postMessage: (message, buffers) => { messages.push(message); transfer = buffers; } };
-  runInNewContext(code, { embeddedCoreWasm, self, TextEncoder, TextDecoder, Uint8Array, WebAssembly, atob });
+  runInNewContext(code, { embeddedCoreWasm, self, TextEncoder, TextDecoder, Uint8Array, WebAssembly, atob, Blob, Response, DecompressionStream });
   await self.onmessage({data: { type: "dialog", action: "command", state: "", text: "احسب 3 + 5" }});
   const standaloneDialog = messages.pop();
   assert.equal(standaloneDialog.kind, "dialog", standaloneDialog.text);
@@ -235,11 +253,15 @@ test("offline worker checks, runs, and exports WASM from its bundled payload", {
   const data = { type: "run", name: "main.burhan", files: [], input: "", source: 'اطبع_سطر 42' };
   await self.onmessage({ data: { ...data, mode: "check" } });
   assert.match(messages.pop().text, /دون تشغيلها/);
+  await self.onmessage({ data: { ...data, mode: "app", backend: "legacy" } });
+  const retired = messages.pop();
+  assert.equal(retired.kind, "error");
+  assert.match(retired.text, /المترجم القديم غير مضمّن/u);
   await self.onmessage({ data: { ...data, mode: "app", backend: "sovereign" } });
   const result = messages.pop();
   assert.equal(result.kind, "output", result.text);
   assert.equal(result.text.trim(), "42");
-  for (const [backend, abi] of [["legacy", "svc"], ["sovereign", "syscall"]]) {
+  for (const [backend, abi] of [["sovereign", "syscall"]]) {
     await self.onmessage({ data: { ...data, mode: "asm", backend } });
     const exported = messages.pop();
     assert.equal(exported.kind, "output", exported.text);
@@ -260,7 +282,7 @@ test("standalone execution worker can reuse a compiled native editor core", asyn
   const messages = [];
   const self = { postMessage: message => messages.push(message) };
   // Invalid embedded bytes make an accidental fallback fail the test.
-  runInNewContext(code, { embeddedCoreWasm: "", self, TextEncoder, TextDecoder, Uint8Array, WebAssembly, atob });
+  runInNewContext(code, { embeddedCoreWasm: "", self, TextEncoder, TextDecoder, Uint8Array, WebAssembly, atob, Blob, Response, DecompressionStream });
   await self.onmessage({ data: { type: "init", core } });
   assert.equal(messages.pop().kind, "ready");
   await self.onmessage({ data: { type: "plan-tests", names: ["main.burhan", "test.burhan"] } });
@@ -275,11 +297,11 @@ test("standalone workers attach source locations only to compilation errors", {t
   const embeddedCoreWasm = JSON.parse(html.match(/^const embeddedCoreWasm = (".*");$/mu)[1]);
   const messages = [];
   const self = { postMessage: message => messages.push(message) };
-  runInNewContext(code, { embeddedCoreWasm, self, TextEncoder, TextDecoder, Uint8Array, WebAssembly, atob });
+  runInNewContext(code, { embeddedCoreWasm, self, TextEncoder, TextDecoder, Uint8Array, WebAssembly, atob, Blob, Response, DecompressionStream });
   await self.onmessage({data: {type: "init"}});
   assert.equal(messages.pop().kind, "ready");
   const name = "مسار/وحدة.burhan";
-  for (const backend of ["legacy", "sovereign"]) {
+  for (const backend of ["sovereign"]) {
     const data = { type: "run", backend, name: "main.burhan", input: "", mode: "check",
       source: 'استورد "' + name + '"', files: [[name, "# أول\nاجعل ="]] };
     await self.onmessage({data});
@@ -444,11 +466,20 @@ test("native project matching preserves literal Unicode, CRLF, and UTF-16 offset
   await assert.rejects(searchDocuments("أ",["أ"],async()=> "1 0 99\n"));
 });
 
-test("quick line navigation accepts Arabic digits, counts scalars, and rejects out-of-range input",()=>{
+test("native quick line navigation accepts Arabic digits, counts scalars, and rejects out-of-range input",async()=>{
  const source="أ\r\n😀ب\nآخر";
- assert.deepEqual(resolveLineInput(source,":٢:۲"),{line:2,column:2,offset:5});
- assert.deepEqual(resolveLineInput(source,"3"),{line:3,column:1,offset:7});
- for (const bad of ["0","4","2:4","abc","2:-1","2:1:1","00000000"]) assert.equal(resolveLineInput(source,bad),null,bad);
+ assert.deepEqual(await resolveLineInput(source,":٢:۲",planWorkspace),{line:2,column:2,offset:5});
+ assert.deepEqual(await resolveLineInput(source,"3",planWorkspace),{line:3,column:1,offset:7});
+ for (const bad of ["0","4","2:4","abc","2:-1","2:1:1","00000000"]) assert.equal(await resolveLineInput(source,bad,planWorkspace),null,bad);
+});
+test("native line navigation preserves empty lines, CRLF, trailing newline and delimiter-like text",async()=>{
+  const source="😀\r\n\n@burhan-line-field@\n";
+  assert.deepEqual(await resolveLineInput(source,"  :١:٢  ",planWorkspace),{line:1,column:2,offset:2});
+  assert.deepEqual(await resolveLineInput(source,"2:1",planWorkspace),{line:2,column:1,offset:4});
+  assert.deepEqual(await resolveLineInput(source,"4:1",planWorkspace),{line:4,column:1,offset:source.length});
+  assert.equal(await resolveLineInput(source,"1:3",planWorkspace),null);
+  assert.equal(await resolveLineInput("س".repeat(16385),"1",()=>assert.fail("oversized input reached native core")),null);
+  await assert.rejects(resolveLineInput("أ","1",()=> "1 1 99\n"));
 });
 test("native symbol outline exposes precise DOM spans only on request",async()=>{
  const source="# ن😀x\r\n  دالة 𐐀_برهان٢(س: صحيح)\r\nنهاية";
@@ -456,48 +487,4 @@ test("native symbol outline exposes precise DOM spans only on request",async()=>
  assert.equal(answer.limited,false);
  assert.deepEqual(answer.definitions,[{line:2,name:"𐐀_برهان٢",start:15,end:24}]);
  assert.equal(source.slice(answer.definitions[0].start,answer.definitions[0].end),"𐐀_برهان٢");
-});
-
-test("Quick Open ranks exact names before paths and fuzzy matches, preserving file identity", () => {
- const files = ["old/main.burhan/log.burhan", "lib/main.burhan", "main-extra.burhan",
-   "main.burhan", "نسخة/مُراجعة.burhan", "tests/مراجعة.burhan", "لـغة/𐐀_مثال.burhan"]
-   .map(name => Object.freeze({name}));
- const names = query => rankQuickFiles(files,query).map(x => x.name);
- assert.deepEqual(names("main.burhan").slice(0,3), ["main.burhan","lib/main.burhan","old/main.burhan/log.burhan"]);
- assert.equal(rankQuickFiles(files," LIB\\Main.burhan ")[0],files[1]);
- assert.deepEqual(names("mbr"),["lib/main.burhan","main.burhan","main-extra.burhan"]);
- assert.deepEqual(names("المستحيل"),[]);
- assert.deepEqual(names("مراجعة tests"),["tests/مراجعة.burhan"]);
- assert.deepEqual(rankQuickFiles(files,"مُراجعة.burhan"),[files[4],files[5]]);
- assert.equal(rankQuickFiles(files,"𐐨مث")[0],files[6]);
- assert.deepEqual(rankQuickFiles(files," "),files);
- assert.deepEqual(rankQuickFiles(files,"x".repeat(241)),[]);
-});
-
-test("Quick Open prefers a literal path when normalization folds two files together", () => {
- const plain = {name:"بحث.burhan"}, marked = {name:"بَحث.burhan"};
- const upper = {name:"LIB/main.burhan"}, lower = {name:"lib/main.burhan"};
- const files = [plain, marked, upper, lower];
- assert.deepEqual(rankQuickFiles(files,"بَحث.burhan"),[marked,plain]);
- assert.deepEqual(rankQuickFiles(files,"بُحث.BURHAN"),[plain,marked]);
- assert.deepEqual(rankQuickFiles(files,"lib\\main.burhan"),[lower,upper]);
- assert.deepEqual(rankQuickFiles(files,"LiB/main.BURHAN"),[upper,lower]);
-});
-
-test("built-in project ships a runnable program and a passing relative-import test", async () => {
- const html = await load("index.html");
- const template = /<template id="starter-files">([\s\S]*?)<\/template>/u.exec(html)?.[1];
- assert.ok(template);
- const staged = [...template.matchAll(/<code data-path="([^"]+)">([\s\S]*?)<\/code>/gu)]
-   .map(([,name,source]) => ({name:"بداية-2/" + name, mode:"app",
-     source:source.replaceAll("&quot;", '"').replaceAll("&#34;", '"').replaceAll("&lt;","<")
-       .replaceAll("&gt;",">").replaceAll("&amp;","&")}));
- const current = "بداية-2/main.burhan";
- assert.deepEqual(staged.map(f=>f.name),[current,"بداية-2/حساب.burhan","بداية-2/tests/حساب.test.burhan"]);
- const project = await readProject(JSON.stringify({format:"burhan-ide-project",version:1,current,files:staged}),planWorkspace);
- const entries = new Map(project.files.map(file=>[file.name,file.source]));
- for (const [name, expected] of [[current,"10"],[staged[2].name,"نجح: المضاعفة"]]) {
-   const linked = await linkProgram(entries.get(name), load, entries, name);
-   assert.equal((await runModule(await compile(linked))).trim(),expected);
- }
 });

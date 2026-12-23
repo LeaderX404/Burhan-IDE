@@ -1,0 +1,47 @@
+name: Windows release candidate
+on:
+  workflow_dispatch:
+  push:
+    branches: [launch-candidate]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Preserve exact release bytes on Windows
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: desktop/windows/go.mod
+          cache-dependency-path: desktop/windows/go.sum
+      - name: Verify generated sources and regression tests
+        shell: bash
+        run: |
+          sha256sum -c SHA256SUMS
+          node wasm/build-ide-core.mjs --check
+          node --test web/core.test.mjs tests/*.test.mjs
+      - name: Install Chromium for qualification (development only)
+        shell: bash
+        run: |
+          npm install --no-save --package-lock=false playwright@1.62.1
+          npx playwright install chromium
+          node tests/browser-smoke.mjs
+      - name: Build per-user installer
+        shell: powershell
+        run: |
+          choco install nsis --yes --no-progress
+          $env:BURHAN_MAKENSIS = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          node desktop/windows/build-installer.mjs --current desktop/windows/dist
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Burhan-Studio-Windows-x64-candidate
+          path: desktop/windows/dist/
+          if-no-files-found: error
+          retention-days: 14

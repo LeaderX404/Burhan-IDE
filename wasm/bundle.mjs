@@ -2,6 +2,7 @@
 // native compiler, without Node dependencies or any compiler rebuild.
 import { readFile, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
+import { gzipSync } from "node:zlib";
 import { spliceBundle } from "./bundle-core.mjs";
 const url = name => new URL("../web/" + name, import.meta.url);
 const text = name => readFile(url(name), "utf8");
@@ -23,14 +24,13 @@ const checking = process.argv.includes("--check");
 // Keep the HTTP root flat for static hosting and caching, while the root
 // compiler, examples, standard libraries and wasm/ modules are canonical.
 const mirrors = [
-  ["compiler.wasm", "compiler.wasm"],
   ["ide-core.wasm", "wasm/ide-core.wasm"],
   ["ide-notebook.wasm", "wasm/ide-notebook.wasm"],
   ["ide-nasaq.wasm", "wasm/ide-nasaq.wasm"],
   ["ide-hazm.wasm", "wasm/ide-hazm.wasm"],
   ["sovereign-seed.wasm", "wasm/sovereign/seed1.wasm"],
   ["sovereign-browser.mjs", "wasm/sovereign/browser.mjs"],
-  ...["runtime.mjs", "transport.mjs", "linker.mjs"].map(name => [name, "wasm/" + name]),
+  ...["linker.mjs"].map(name => [name, "wasm/" + name]),
   ...examples.map(name => [name + ".burhan", "examples/" + name + ".burhan"]),
   ...libraries.map(name => [name + ".burhan", "stdlib/" + name + ".burhan"]),
 ];
@@ -61,12 +61,17 @@ if (!checking) await writeFile(manifestPath, manifest);
 const load = names => Promise.all(names.map(async name => [name, await text(name + ".burhan")]));
 const data = Object.fromEntries((await load(libraries)).map(([name, value]) => [name + ".burhan", value]));
 const embeddedExamples = Object.fromEntries(await load(examples));
-const wasm = (await readFile(url("compiler.wasm"))).toString("base64");
-const hazmWasm = (await readFile(url("ide-hazm.wasm"))).toString("base64");
-const nasaqWasm = (await readFile(url("ide-nasaq.wasm"))).toString("base64");
-const notebookWasm = (await readFile(url("ide-notebook.wasm"))).toString("base64");
-const ideCoreWasm = (await readFile(url("ide-core.wasm"))).toString("base64");
-const sovereignWasm = (await readFile(url("sovereign-seed.wasm"))).toString("base64");
+// Native browser decompression keeps the single offline file small without
+// modifying any pinned WASM bytes or adding a JS decompressor.
+const packed = async name => gzipSync(await readFile(url(name)), {level:9}).toString("base64");
+const inflate = 'async function inflateWasm(value) {\n' +
+  '  const bytes = Uint8Array.from(atob(value), x => x.charCodeAt(0));\n' +
+  '  return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());\n}\n';
+const hazmWasm = await packed("ide-hazm.wasm");
+const nasaqWasm = await packed("ide-nasaq.wasm");
+const notebookWasm = await packed("ide-notebook.wasm");
+const ideCoreWasm = await packed("ide-core.wasm");
+const sovereignWasm = await packed("sovereign-seed.wasm");
 const json = value => JSON.stringify(value).replaceAll("<", "\\u003c").replaceAll("\u2028", "\\u2028").replaceAll("\u2029", "\\u2029");
 const slashClose = (s, tag) => s.replace(new RegExp("</" + tag, "gi"), m => "<\\/" + m.slice(2));
 
@@ -85,56 +90,48 @@ async function inlineModule(path, exports) {
 }
 
 let runner = await text("runner.mjs");
-for (const [name, exports] of [["linker", ["linkProgram", "sourceError", "sourceDiagnostic"]], ["sovereign-browser", ["runBrowser", "runEditorCore"]], ["highlight", ["highlightDocument", "outlineDocument", "localDefinition", "localImport"]], ["search", ["searchDocuments"]]]) {
+for (const [name, exports] of [["linker", ["linkProgram", "sourceError", "sourceDiagnostic"]], ["sovereign-browser", ["runBrowser", "runEditorCore"]], ["highlight", ["highlightDocument", "outlineDocument", "localDefinition", "localImport", "projectDefinition"]], ["search", ["searchDocuments"]]]) {
   runner = await replace(runner, 'import { ' + exports.join(", ") + ' } from "./' + name + '.mjs";',
     "const { " + exports.join(", ") + " } = " + await inlineModule(name + ".mjs", exports) + ";");
 }
-runner = await replace(runner, "let stablePromise;",
-  "const libraryData = " + json(data) + ";\nconst embeddedWasm = " + json(wasm) + ";\nlet stablePromise;");
+runner = await replace(runner, "let ideCore;",
+  inflate + "const libraryData = " + json(data) + ";\nconst embeddedSovereignWasm = " + json(sovereignWasm) + ";\nlet ideCore;");
 runner = await replaceBlock(runner, "    const response = await fetch(new URL(name, import.meta.url));",
   "    modules.set(name, await response.text());",
   '    if (!Object.hasOwn(libraryData, name)) throw new Error("وحدة مكتبة غير مضمّنة.");\n' +
   '    modules.set(name, libraryData[name]);');
-runner = await replaceBlock(runner, "async function loadStable() {",
-  "  return { compiler, runModule, packTransport };\n}",
-  "async function loadStable() {\n" +
-  "  const { runModule } = " + await inlineModule("runtime.mjs", ["runModule"]) + ";\n" +
-  "  const { packTransport } = " + await inlineModule("transport.mjs", ["packTransport"]) + ";\n" +
-  "  const compiler = await WebAssembly.compile(Uint8Array.from(atob(embeddedWasm), x => x.charCodeAt(0)));\n" +
-  "  return { compiler, runModule, packTransport };\n}");
-
 runner = await replaceBlock(runner, '    const response = await fetch(new URL("./sovereign-seed.wasm", import.meta.url));',
   "    sovereign = new Uint8Array(await response.arrayBuffer());",
-  "    sovereign = Uint8Array.from(atob(" + json(sovereignWasm) + "), x => x.charCodeAt(0));");
+  "    sovereign = await inflateWasm(embeddedSovereignWasm);");
 runner = await replaceBlock(runner, '    const coreResponse = await fetch(new URL("./ide-core.wasm", import.meta.url));',
   "    ideCore = await WebAssembly.compile(await coreResponse.arrayBuffer());",
-  "    ideCore = await WebAssembly.compile(Uint8Array.from(atob(embeddedCoreWasm), x => x.charCodeAt(0)));");
+  "    ideCore = await WebAssembly.compile(await inflateWasm(embeddedCoreWasm));");
 runner = await replaceBlock(runner, '    const dialogResponse = await fetch(new URL("./ide-notebook.wasm", import.meta.url));',
   "    dialogModule = await WebAssembly.compile(await dialogResponse.arrayBuffer());",
-  "    dialogModule = await WebAssembly.compile(Uint8Array.from(atob(" + json(notebookWasm) + "), x => x.charCodeAt(0)));");
+  "    dialogModule = await WebAssembly.compile(await inflateWasm(" + json(notebookWasm) + "));");
 runner = await replaceBlock(runner, '    const hazmResponse = await fetch(new URL("./ide-hazm.wasm", import.meta.url));',
   "    hazmModule = await WebAssembly.compile(await hazmResponse.arrayBuffer());",
-  "    hazmModule = await WebAssembly.compile(Uint8Array.from(atob(" + json(hazmWasm) + "), x => x.charCodeAt(0)));");
+  "    hazmModule = await WebAssembly.compile(await inflateWasm(" + json(hazmWasm) + "));");
 runner = await replaceBlock(runner, '    const nasaqResponse = await fetch(new URL("./ide-nasaq.wasm", import.meta.url));',
   "    nasaqModule = await WebAssembly.compile(await nasaqResponse.arrayBuffer());",
-  "    nasaqModule = await WebAssembly.compile(Uint8Array.from(atob(" + json(nasaqWasm) + "), x => x.charCodeAt(0)));");
+  "    nasaqModule = await WebAssembly.compile(await inflateWasm(" + json(nasaqWasm) + "));");
 if (/\b(?:import\.meta|(?:import|fetch)\s*\()/u.test(runner)) throw new Error("Offline worker pulled in an external loader.");
 
 let ide = await text("ide.mjs");
 ide = await replace(ide, 'import { runEditorCore } from "./sovereign-browser.mjs";',
-  "const { runEditorCore } = " + await inlineModule("sovereign-browser.mjs", ["runBrowser", "runEditorCore"]) + ";");
+  inflate + "const { runEditorCore } = " + await inlineModule("sovereign-browser.mjs", ["runBrowser", "runEditorCore"]) + ";");
 ide = await replaceBlock(ide, "async function loadWorkspaceCore() {",
   "  return WebAssembly.compile(await response.arrayBuffer());\n}",
-  "async function loadWorkspaceCore() {\n  return WebAssembly.compile(Uint8Array.from(atob(embeddedCoreWasm), x => x.charCodeAt(0)));\n}");
-ide = await replace(ide, 'import { resolveLineInput, rankQuickFiles } from "./navigation.mjs";',
-  "const { resolveLineInput, rankQuickFiles } = " + await inlineModule("navigation.mjs", ["resolveLineInput","rankQuickFiles"]) + ";");
+  "async function loadWorkspaceCore() {\n  return WebAssembly.compile(await inflateWasm(embeddedCoreWasm));\n}");
 ide = await replace(ide, 'import { indexPreviewFiles, buildStaticPreview } from "./preview.mjs";',
   "const { indexPreviewFiles, buildStaticPreview } = " + await inlineModule("preview.mjs", ["indexPreviewFiles", "buildStaticPreview"]) + ";");
+ide = await replace(ide, 'import { readDiskFile, saveDiskFile } from "./disk.mjs";',
+  "const { readDiskFile, saveDiskFile } = " + await inlineModule("disk.mjs", ["readDiskFile", "saveDiskFile"]) + ";");
 ide = await replace(ide, 'import { formatSuite } from "./suite.mjs";',
   "const { formatSuite } = " + await inlineModule("suite.mjs", ["formatSuite"]) + ";");
-ide = await replace(ide, 'import { maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, nextFilename, planTabClose, planStoredNavigation, maxFiles } from "./core.mjs";',
-  "const { maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, nextFilename, planTabClose, planStoredNavigation, maxFiles } = " +
-  await inlineModule("core.mjs", ["maxSourceBytes", "shareDecode", "shareEncode", "readProject", "readFolder", "validWorkspacePath", "nextFilename", "planTabClose", "planStoredNavigation", "maxFiles"]) + ";\n" +
+ide = await replace(ide, 'import { maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, nextFilename, planTabClose, planStoredNavigation, maxFiles, resolveLineInput } from "./core.mjs";',
+  "const { maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, nextFilename, planTabClose, planStoredNavigation, maxFiles, resolveLineInput } = " +
+  await inlineModule("core.mjs", ["maxSourceBytes", "shareDecode", "shareEncode", "readProject", "readFolder", "validWorkspacePath", "nextFilename", "planTabClose", "planStoredNavigation", "maxFiles", "resolveLineInput"]) + ";\n" +
   "const embeddedExamples = " + json(embeddedExamples) + ";\n" +
   "const embeddedCoreWasm = " + json(ideCoreWasm) + ";\n" +
   "const workerCode = " + json(runner) + ";\n" +

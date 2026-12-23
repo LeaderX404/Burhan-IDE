@@ -118,3 +118,22 @@ test("native run policy preserves limits for execution, check-only and test suit
   assert.equal(await ask("run", "other", 0, 0, 0), "invalid\n");
   assert.equal(await ask("suite", "app", 0, 0, 786433), "workspace\n");
 });
+
+test("Arabic source suffix is preserved; ambiguous or extensionless paths stay rejected", async () => {
+  assert.equal(await validWorkspacePath("مشروع/ملف.برهان", plan), true);
+  assert.equal(await validWorkspacePath("مشروع/.برهان", plan), false);
+  assert.equal(await validWorkspacePath("مشروع/ملف", plan), false);
+  assert.equal(await nextFilename("import", "ملف.برهان", ["ملف.برهان"], plan), "ملف-2.برهان");
+});
+
+test("mixed suffix project imports resolve exactly, without extension fallback", async () => {
+  const {linkProgram} = await import("../wasm/linker.mjs");
+  const source = 'استورد "جزء.برهان"\nاطبع_سطر قيمة()';
+  const dep = 'دالة قيمة()\n أرجع 42\nنهاية';
+  const load = async () => {throw Error("external library unexpected");};
+  const workspace = new Map([["جزء.برهان",dep],["جزء.burhan","اطبع_سطر 99"]]);
+  const actual = await linkProgram(source, load, workspace, "main.burhan", plan);
+  assert(actual.source.includes(dep));
+  assert(!actual.source.includes("99"));
+  await assert.rejects(linkProgram(source, load, new Map([["جزء.burhan",dep]]), "main.burhan", plan));
+});

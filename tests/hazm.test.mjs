@@ -1,3 +1,4 @@
+import { gunzipSync } from "node:zlib";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
@@ -43,7 +44,7 @@ test("bundled worker restores data only and embeds the exact Hazm MIT notice", a
   const messages = [];
   const binaries = [];
   const self = { postMessage: (message,buffers) => messages.push({message,buffers}) };
-  runInNewContext(code, { self, TextEncoder, TextDecoder, Uint8Array, WebAssembly, atob(value) {
+  runInNewContext(code, { self, TextEncoder, TextDecoder, Uint8Array, WebAssembly, Blob, Response, DecompressionStream, atob(value) {
     binaries.push(value);
     return atob(value);
   } });
@@ -58,5 +59,5 @@ test("bundled worker restores data only and embeds the exact Hazm MIT notice", a
   await self.onmessage({data:{type:"hazm-review",lock:"س".repeat(262145)}});
   assert.equal(messages.pop().message.kind,"error");
   assert.equal(binaries.length,1);
-  assert.deepEqual(Buffer.from(binaries[0],"base64"), wasm);
+  assert.deepEqual(gunzipSync(Buffer.from(binaries[0],"base64")), wasm);
 });

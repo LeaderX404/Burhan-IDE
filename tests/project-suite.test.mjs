@@ -80,7 +80,7 @@ async function harness(cases, intercept, policy = planWorkspace) {
     });
     return nodes.get(id);
   }
-  get("backend").value = "legacy";
+  get("backend").value = "sovereign";
   const history = [], timers = new Map(), jobs = [];
   let nextId = 0, numWorkers = 0;
   const track = value => { if (value?.then) jobs.push(value); };
@@ -88,7 +88,7 @@ async function harness(cases, intercept, policy = planWorkspace) {
     constructor() {
       numWorkers++;
       const self = { postMessage: data => { if (!this.closed) track(this.onmessage({ data })); } };
-      runInNewContext(workerCode, { embeddedCoreWasm, self, TextEncoder, TextDecoder, WebAssembly, Uint8Array, atob });
+      runInNewContext(workerCode, { embeddedCoreWasm, self, TextEncoder, TextDecoder, WebAssembly, Uint8Array, atob, Blob, Response, DecompressionStream });
       this.handler = self.onmessage;
     }
     postMessage(data) {

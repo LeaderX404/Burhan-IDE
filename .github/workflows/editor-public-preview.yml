@@ -1,0 +1,42 @@
+name: Burhan editor public-launch qualification
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, launch-candidate]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: editor-qualification-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: sha256sum -c SHA256SUMS
+      - run: node wasm/build-ide-core.mjs --check
+      - run: node wasm/bundle.mjs --check
+      - run: node --test web/core.test.mjs tests/*.test.mjs
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install the independent Chromium test harness
+        run: |
+          npm install --no-save --package-lock=false playwright@1.62.1
+          npx playwright install --with-deps chromium
+      - run: node tests/browser-smoke.mjs

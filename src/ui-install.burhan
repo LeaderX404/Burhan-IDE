@@ -40,7 +40,7 @@
     اجعل لون = ألوان_واجهة()[0][0][1]
     اجعل عنوان = صفحة_التشغيل()
     اجعل حقول = [["id"، "./" + عنوان]، ["name"، "برهان"]، ["short_name"، "برهان"]،
-        ["description"، "محرّر عربي لكتابة برهان وتشغيله دون اتصال."]، ["lang"، "ar"]، ["dir"، "rtl"]،
+        ["description"، "بيئة تطوير عربية لبرهان، للتأليف والاختبار والتشغيل دون اتصال."]، ["lang"، "ar"]، ["dir"، "rtl"]،
         ["scope"، "./"]، ["start_url"، عنوان]، ["display"، "standalone"]،
         ["theme_color"، لون]، ["background_color"، لون]]
     اجعل أسطر = []
@@ -60,10 +60,10 @@
 # المسار متعدد الملفات له لقطة مستقلة؛ لا يضم ملفات المستخدم أو عامل الخدمة نفسه.
 دالة أصول_المحرر_المجزأ()
     اجعل أسطر = ["index.html html"، "ide.css css"]
-    لكل اسم في ["ide"، "core"، "runner"، "runtime"، "transport"، "linker"، "highlight"، "search"، "preview"، "navigation"، "suite"، "sovereign-browser"]
+    لكل اسم في ["ide"، "core"، "runner"، "linker"، "highlight"، "search"، "preview"، "suite"، "disk"، "sovereign-browser"]
         أضف(أسطر، اسم + ".mjs js")
     نهاية
-    لكل اسم في ["compiler"، "ide-core"، "ide-notebook"، "ide-nasaq"، "ide-hazm"، "sovereign-seed"]
+    لكل اسم في ["ide-core"، "ide-notebook"، "ide-nasaq"، "ide-hazm"، "sovereign-seed"]
         أضف(أسطر، اسم + ".wasm wasm")
     نهاية
     لكل اسم في قسم(ملفات_الأمثلة()، "\n")
