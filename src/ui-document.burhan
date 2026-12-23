@@ -179,9 +179,9 @@
                 ["element"، "dt"، []، [["text"، "نسخة المحرّر"]]]،
                 ["element"، "dd"، []، [["text"، "0.2.0 · مرشح"]]]،
                 ["element"، "dt"، []، [["text"، "بذرة المترجم السيادي"]]]،
-                ["element"، "dd"، [["dir"، "ltr"]]، [["element"، "code"، []، [["text"، "015c2b0351352f73406d5db883692f7297cbf69a4d376a93fab1c072d3e435cd"]]]]]،
+                ["element"، "dd"، [["dir"، "ltr"]]، [["element"، "code"، []، [["text"، "be0c00ef6e7c18f79e7e521d7ae8986cbf7b2ae2cf8074a0878e05126310d877"]]]]]،
                 ["element"، "dt"، []، [["text"، "مرجع اللغة"]]]،
-                ["element"، "dd"، [["dir"، "ltr"]]، [["element"، "code"، []، [["text"، "58951202252c47473295c041a3356a199d5669ed"]]]]]
+                ["element"، "dd"، [["dir"، "ltr"]]، [["element"، "code"، []، [["text"، "30b420a1461072dc58238db7a3257766a8d86ee0"]]]]]
             ]]،
             ["element"، "p"، [["id"، "studio-update-info"]، ["role"، "status"]]، [["text"، "التحديثات اختيارية؛ لا تُغيَّر ملفات مشروعك أو نسخة التطبيق دون اختيارك."]]]،
             ["element"، "button"، [["id"، "studio-check-updates"]، ["type"، "button"]]، [["text"، "افحص تحديثات التطبيق"]]]،

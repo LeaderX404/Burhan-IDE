@@ -59,3 +59,27 @@ test("IDE examples run through the pinned sovereign compiler, including imports"
   await assert.rejects(run(await source("daftar.burhan"), 'أضف "تجربة"\nاحفظ\n'), /BFS/u);
   await assert.rejects(run('استورد "برهان/../نص"\n'), /لا توجد وحدة محلية|استيراد غير صالح/u);
 });
+
+// Exercise the upstream compiler itself, not just the IDE's one-file linker.
+test("native compiler accepts mixed Arabic and legacy extensions without aliasing exact names", async () => {
+  for (const [entry, imported] of [["رئيسي.برهان", "وحدة.burhan"], ["main.burhan", "وحدة.برهان"]]) {
+    const program = 'استورد "' + imported + '"\nاطبع_سطر تحية()\n';
+    const module = 'دالة تحية()\n    أرجع "مرحبًا"\nنهاية\n';
+    const result = await runBrowser(compiler, {
+      args: [entry, "-o", "program.wasm"],
+      files: new Map([[entry, program], [imported, module]]),
+    });
+    assert.equal(result.status, 0, result.stderr);
+    const run = await runBrowser(result.files.get("program.wasm"));
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(run.stdout, "مرحبًا\n");
+
+    const alternative = imported.endsWith(".برهان") ? "وحدة.burhan" : "وحدة.برهان";
+    const missing = await runBrowser(compiler, {
+      args: [entry, "-o", "program.wasm"],
+      files: new Map([[entry, program], [alternative, module]]),
+    });
+    assert.notEqual(missing.status, 0, "compiler must not substitute another extension");
+    assert(!missing.files.has("program.wasm"));
+  }
+});

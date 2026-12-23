@@ -12,12 +12,13 @@ apps/na7w.burhan fc5f0fd6f7dd4c2d488c2bb391bf80c58d0c1b7e
 https://github.com/LeaderX404/Marsum
 مرسوم.burhan da0608e676828a37204fcc6f43aea27a9e180e27
 
-# Sovereign compiler: exact seed bytes from Burhan 58951202252c47473295c041a3356a199d5669ed.
+# Sovereign compiler: exact seed bytes from Burhan 30b420a1461072dc58238db7a3257766a8d86ee0.
+# Upstream path: واسم/سيادي/بذرة1.wasm (SHA256SUMS verified).
 # The browser host entry below is the independently pinned adapter base at fb2b96e0; it is not replaced by this seed upgrade.
 # The IDE copy adds precompiled WebAssembly.Module support and runEditorCore.
 # Local adapter blob at the ecosystem gateway: 0bd47fe1a52e0e18ba7326ad789652d482017a8c.
 # The browser adapter remains the local host; compiler-update qualification is separate.
-wasm/sovereign/seed1.wasm 1808f2255f3c405247fedf5e4366fddae2421d6c
+wasm/sovereign/seed1.wasm 829cb4ab1d0f206f17f33020e81369f2295e5c99
 wasm/sovereign/browser.mjs c2b668cecf2b334c46b3527b169fae5468672751
 
 # Nasaq: unmodified formatting and lint core from 75be877e48dc9be8076262fdead1b2836f1e246e (MIT, see licenses/Nasaq-MIT.txt).
