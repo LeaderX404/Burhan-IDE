@@ -1554,7 +1554,7 @@ run.addEventListener("click", () => runProgram());
 get("check").addEventListener("click", () => runProgram(true));
 get("test-project").addEventListener("click", runProjectTests);
 cancel.addEventListener("click", () => stop(suite ? "أُوقف تشغيل الاختبارات." : "أُوقف التشغيل.", false));
-const definitionPending = "جارٍ البحث عن التعريف في الملف…";
+const definitionPending = "جارٍ البحث في الملفات المستوردة…";
 function stopLocalDefinition() {
   if (!localDefinitionJob) return;
   clearTimeout(localDefinitionJob.timer);
@@ -1567,6 +1567,7 @@ function jumpToLocalDefinition(start = program.selectionStart, end = program.sel
   const file = files.find(candidate => candidate.name === current);
   if (!file) return;
   const workspace = files, source = program.value;
+  const documents = files.map(item => [item.name,item === file ? source : item.source]);
   if (mobile.matches) { showExplorer(false); showNotebook(false); showSearch(false); }
   program.focus();
   program.setSelectionRange(start,end);
@@ -1575,7 +1576,9 @@ function jumpToLocalDefinition(start = program.selectionStart, end = program.sel
     const worker = makeWorker();
     const job = localDefinitionJob = {worker};
     const active = () => files === workspace && files.includes(file) && current === file.name &&
-      source === program.value && start === program.selectionStart && end === program.selectionEnd &&
+      source === program.value && documents.length === files.length && documents.every(([name,text],i) =>
+      files[i].name === name && (files[i] === file ? program.value : files[i].source) === text) &&
+      start === program.selectionStart && end === program.selectionEnd &&
       document.activeElement === program && !document.querySelector("dialog[open]");
     const finish = (message, target) => {
       if (localDefinitionJob !== job) return;
@@ -1589,6 +1592,7 @@ function jumpToLocalDefinition(start = program.selectionStart, end = program.sel
         syncScroll();
         updatePosition();
       } else if (target) {
+        if (target.file !== current) openFile(target.file,true);
         selectSourceLine(target.line);
         program.setSelectionRange(target.start,target.end);
         syncScroll();
@@ -1604,16 +1608,19 @@ function jumpToLocalDefinition(start = program.selectionStart, end = program.sel
           finish("ملف الاستيراد غير موجود في مساحة العمل.");
       }
       const target = data.target;
-      if (data.kind === "local-definition" && data.state === "found" && target &&
-          Number.isSafeInteger(target.line) && target.line >= 1 && target.line <= source.split("\n").length &&
+      const targetSource = documents.find(([name]) => name === target?.file)?.[1];
+      if (data.kind === "local-definition" && data.state === "found" && target && typeof targetSource === "string" &&
+          Number.isSafeInteger(target.line) && target.line >= 1 && target.line <= targetSource.split("\n").length &&
           Number.isSafeInteger(target.start) && Number.isSafeInteger(target.end) &&
-          target.start >= 0 && target.end > target.start && target.end <= source.length &&
-          source.slice(target.start,target.end) === target.name)
-        return finish("التعريف المحلي: " + target.name, target);
+          target.start >= 0 && target.end > target.start && target.end <= targetSource.length &&
+          targetSource.slice(target.start,target.end) === target.name)
+        return finish("التعريف: " + target.file + " · " + target.name, target);
       const messages = {
         "not-call": "ضع المؤشر على اسم دالة أو مسار استيراد.",
-        "ambiguous": "أكثر من تعريف مطابق في الملف؛ لم يتم الانتقال.",
-        "missing": "لا يوجد تعريف مطابق في الملف الحالي.",
+        "ambiguous": "أكثر من تعريف مطابق في الملفات المرتبطة؛ لم يتم الانتقال.",
+        "missing": "لا يوجد تعريف مطابق في الملفات المرتبطة.",
+        "link-invalid": "تعذّر حل الاستيرادات؛ راجع المشروع.",
+        "definition-builtin": "التعريف في مكتبة مضمّنة؛ مصدرها غير قابل للفتح هنا.",
         "import-invalid": "مسار الاستيراد أو موضعه في الملف غير صالح.",
         "import-builtin": "هذه مكتبة مضمّنة، وليست ملفًا في مساحة العمل.",
         "unavailable": "لا يمكن فهرسة هذا الموضع أو الملف كاملًا."
@@ -1622,7 +1629,7 @@ function jumpToLocalDefinition(start = program.selectionStart, end = program.sel
         "تعذّر فهرسة تعريفات الملف.");
     };
     job.timer = setTimeout(() => finish("استغرق البحث عن التعريف وقتًا طويلًا."),5000);
-    postWithWorkspaceCore(worker,{type:"local-definition",entry:file.name,source,start,end});
+    postWithWorkspaceCore(worker,{type:"local-definition",entry:file.name,source,start,end,documents});
   } catch {
     stopLocalDefinition();
     status.textContent = "تعذّر فهرسة تعريفات الملف.";

@@ -91,7 +91,7 @@ async function colorBatch(lines, plan) {
 }
 
 // A lexical, same-file fallback, not project-wide name resolution.
-export async function localDefinition(source, start, end, plan) {
+export async function localDefinition(source, start, end, plan, identifyOnly = false) {
   if (typeof source !== "string" || !Number.isSafeInteger(start) || !Number.isSafeInteger(end) ||
       start < 0 || end < start || end > source.length || new TextEncoder().encode(source).length > 32768)
     return { state: "unavailable" };
@@ -119,6 +119,7 @@ export async function localDefinition(source, start, end, plan) {
     offset += text.length;
   }
   if (!name) return { state: "not-call" };
+  if (identifyOnly) return { state: "call", name };
   if (source.split("\n").some(row => row.length > 2048 && /^[ \t]*دالة[ \t]/u.test(row)))
     return { state: "unavailable" };
   const index = await outlineDocument(source, plan, true);
@@ -126,6 +127,34 @@ export async function localDefinition(source, start, end, plan) {
   const matches = index.definitions.filter(item => item.name === name);
   return matches.length === 1 ? { state: "found", target: matches[0] } :
     { state: matches.length ? "ambiguous" : "missing" };
+}
+
+// Use the native link plan to limit lexical resolution to reachable source files.
+export async function projectDefinition(source, entry, start, end, workspace, plan, link) {
+  const call = await localDefinition(source,start,end,plan,true);
+  if (call.state !== "call") return call;
+  const documents = new Map(workspace);
+  documents.set(entry,source);
+  let linked;
+  try { linked = await link(source,documents,entry); }
+  catch { return {state:"link-invalid"}; }
+  const rows = linked.source.split("\n");
+  const matches = [];
+  let offset = 0;
+  for (const {file,count} of linked.sourceSpans) {
+    const original = documents.get(file) ?? rows.slice(offset,offset+count).join("\n");
+    offset += count;
+    if (original.split("\n").some(row => row.length > 2048 && /^[ \t]*دالة[ \t]/u.test(row)))
+      return {state:"unavailable"};
+    const index = await outlineDocument(original,plan,true);
+    if (index.limited || index.truncated) return {state:"unavailable"};
+    for (const item of index.definitions)
+      if (item.name === call.name) matches.push({...item,file});
+    if (matches.length > 1) return {state:"ambiguous"};
+  }
+  if (!matches.length) return {state:"missing"};
+  const target = matches[0];
+  return documents.has(target.file) ? {state:"found",target} : {state:"definition-builtin"};
 }
 
 // Report direct import navigation only when the caret is in the first quoted span.

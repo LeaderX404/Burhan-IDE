@@ -9,7 +9,7 @@ import { runModule } from "./reference/runtime.mjs";
 import { runEditorCore } from "../wasm/sovereign/browser.mjs";
 import { spliceBundle } from "../wasm/bundle-core.mjs";
 
-import { outlineDocument, localDefinition, localImport } from "../web/highlight.mjs";
+import { outlineDocument, localDefinition, localImport, projectDefinition } from "../web/highlight.mjs";
 import { resolveLineInput } from "../web/core.mjs";
 import { searchDocuments } from "../web/search.mjs";
 
@@ -47,6 +47,23 @@ test("local call navigation selects a unique native definition and ignores strin
   assert.deepEqual(await localDefinition(" ".repeat(32769),0,0,planWorkspace),{state:"unavailable"});
 });
 
+test("project call navigation follows native transitive imports, excludes unrelated files and selects Unicode ranges", async () => {
+  const entry = "src/main.burhan";
+  const source = 'استورد "../outer.burhan"\nاطبع_سطر قيمة()';
+  const def = "# 🌙\r\nدالة قيمة()\r\n أرجع 42\r\nنهاية";
+  const files = new Map([["outer.burhan",'استورد "inner.burhan"'],["inner.burhan",def],["unrelated.burhan",def]]);
+  const start = source.lastIndexOf("قيمة");
+  const jump = (docs,body=source) => projectDefinition(body,entry,body.lastIndexOf("قيمة"),body.lastIndexOf("قيمة")+4,docs,planWorkspace,
+    (text,workspace,name) => linkProgram(text,load,workspace,name));
+  const answer = await jump(files);
+  assert.deepEqual(answer,{state:"found",target:{file:"inner.burhan",name:"قيمة",line:2,start:def.indexOf("قيمة"),end:def.indexOf("قيمة")+4}});
+  assert.equal(def.slice(answer.target.start,answer.target.end),"قيمة");
+  assert.deepEqual(await jump(new Map([...files,["outer.burhan",files.get("outer.burhan")+"\n"+def]])),{state:"ambiguous"});
+  assert.deepEqual(await jump(new Map([["outer.burhan",'استورد "missing.burhan"']])),{state:"link-invalid"});
+  assert.deepEqual(await jump(new Map([["outer.burhan",'استورد "inner.burhan"'],["inner.burhan",'استورد "outer.burhan"']])),{state:"link-invalid"});
+  assert.deepEqual(await jump(files,source.replace('اطبع_سطر قيمة()','اطبع_سطر "قيمة()"')),{state:"not-call"});
+  assert.deepEqual(await jump(new Map([["outer.burhan","# لا تعريف"]]),source),{state:"missing"});
+});
 test("each editor exposes accessible previous and next problem controls with shortcuts", async () => {
   for (const path of ["web/index.html", "web/Burhan-Editor.html", "Burhan-Editor.html", "index.html"]) {
     const page = await read(path);

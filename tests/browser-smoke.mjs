@@ -64,6 +64,12 @@ async function project(page){
   await page.waitForFunction(()=>document.querySelector("#program").value.includes("قيمة()"));
   await page.locator("#run").click();
   await page.waitForFunction(()=>document.querySelector("#output").textContent.trim()==="42",null,{timeout:65000});
+  const source = await page.locator("#program").inputValue();
+  const position = source.lastIndexOf("قيمة");
+  await page.locator("#program").evaluate((node,pos)=>{node.focus();node.setSelectionRange(pos,pos);},position);
+  await page.locator("#program").press("F12");
+  await page.waitForFunction(()=>document.querySelector("#program").value.startsWith("دالة قيمة"),null,{timeout:15000});
+  assert.equal(await page.locator("#program").evaluate(node=>node.value.slice(node.selectionStart,node.selectionEnd)),"قيمة");
   await page.locator("#test-project").click();
   await page.waitForFunction(()=>document.querySelector("#output").textContent.includes("نجح 1 · فشل 0"),null,{timeout:65000});
 }

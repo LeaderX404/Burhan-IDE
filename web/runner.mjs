@@ -1,7 +1,7 @@
 import { searchDocuments } from "./search.mjs";
 import { linkProgram, sourceError, sourceDiagnostic } from "./linker.mjs";
 import { runBrowser, runEditorCore } from "./sovereign-browser.mjs";
-import { highlightDocument, outlineDocument, localDefinition, localImport } from "./highlight.mjs";
+import { highlightDocument, outlineDocument, localDefinition, localImport, projectDefinition } from "./highlight.mjs";
 
 let ideCore;
 let pendingCore;
@@ -125,7 +125,10 @@ self.onmessage = async ({ data }) => {
     if (data.type === "local-definition") {
       const plan = async request => runEditorCore(await getIdeCore(data.core), request);
       const result = await localImport(data.source, data.entry, data.start, data.end, plan) ??
-        await localDefinition(data.source, data.start, data.end, plan);
+        (Array.isArray(data.documents) ?
+          await projectDefinition(data.source,data.entry,data.start,data.end,data.documents,plan,
+            (source,workspace,entry) => linkProgram(source,loadLibrary,workspace,entry,plan)) :
+          await localDefinition(data.source, data.start, data.end, plan));
       self.postMessage({ kind: "local-definition", ...result });
       return;
     }
