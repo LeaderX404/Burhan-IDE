@@ -54,10 +54,10 @@ async function run(page,source,expected){
   await page.waitForFunction(text=>document.querySelector("#output").textContent.trim()===text,expected,{timeout:65000});
 }
 async function project(page){
-  const data={format:"burhan-ide-project",version:1,current:"main.burhan",files:[
-    {name:"main.burhan",source:'استورد "جزء.burhan"\nاطبع_سطر قيمة()',mode:"app"},
+  const data={format:"burhan-ide-project",version:1,current:"رئيسي.برهان",files:[
+    {name:"رئيسي.برهان",source:'استورد "جزء.burhan"\nاطبع_سطر قيمة()',mode:"app"},
     {name:"جزء.burhan",source:"دالة قيمة()\n أرجع 42\nنهاية",mode:"app"},
-    {name:"اختبار.burhan",source:'اطبع_سطر "نجح: مستقل"',mode:"app"}
+    {name:"اختبار.برهان",source:'اطبع_سطر "نجح: مستقل"',mode:"app"}
   ]};
   page.once("dialog",dialog=>dialog.accept());
   await page.locator("#project-input").setInputFiles({name:"burhan-test.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(data))});
@@ -70,6 +70,14 @@ async function project(page){
   await page.locator("#program").press("F12");
   await page.waitForFunction(()=>document.querySelector("#program").value.startsWith("دالة قيمة"),null,{timeout:15000});
   assert.equal(await page.locator("#program").evaluate(node=>node.value.slice(node.selectionStart,node.selectionEnd)),"قيمة");
+  await page.locator("#program").press("F1");
+  await page.locator("#palette-query").fill("ارجع إلى الموضع السابق");
+  await page.locator("#palette-results [role=option]").first().click();
+  await page.waitForFunction(()=>document.querySelector("#program").value.includes('استورد "جزء.burhan"'));
+  await page.locator("#program").press("Control+p");
+  await page.locator("#palette-query").fill("رئيسي.برهان");
+  await page.locator("#palette-results [role=option]").first().click();
+  assert.equal(await page.locator("#file-name").inputValue(),"رئيسي.برهان");
   await page.locator("#test-project").click();
   await page.waitForFunction(()=>document.querySelector("#output").textContent.includes("نجح 1 · فشل 0"),null,{timeout:65000});
 }
@@ -111,9 +119,9 @@ async function dialogue(page){
   await page.waitForFunction(()=>[...document.querySelectorAll("#dialog-history p")].some(p=>p.textContent.trim()==="8"));
 }
 try {
-  if(!base) await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+  if(!base) await new Promise(resolve=>server.listen(Number(process.env.BURHAN_TEST_PORT || 0),"127.0.0.1",resolve));
   const httpBase=base ?? new URL("http://127.0.0.1:"+server.address().port+"/");
-  browser=await chromium.launch({headless:true});
+  browser=await chromium.launch({headless:true, ...(process.env.BURHAN_CHROMIUM ? {executablePath:process.env.BURHAN_CHROMIUM,args:["--no-sandbox","--disable-dev-shm-usage"]} : {})});
   if(!base) await scenario("standalone file: UTF-8 compile, import, native navigation, notebook",async page=>{
     await page.goto(pathToFileURL(resolve(root,"Burhan-Editor.html")).href);
     await ready(page);
@@ -133,6 +141,30 @@ try {
     await ready(page);
     await project(page);
     await navigation(page);
+  });
+  await scenario("Arabic linked file: explicit save and conflict detection (controlled handle)",async page=>{
+    await page.addInitScript(()=>{
+      let bytes=new TextEncoder().encode('اطبع_سطر 1'),writes=0;
+      const handle={
+        async getFile(){return new File([bytes],"دَرس.برهان");},
+        async createWritable(){let pending;writes++;return {async write(v){pending=new Uint8Array(v)},async close(){bytes=pending},async abort(){}}}
+      };
+      window.showOpenFilePicker=async opts=>{if("types" in opts) throw Error("Arabic suffix filters are invalid");return [handle];};
+      window.__testDisk={text:()=>new TextDecoder().decode(bytes),writes:()=>writes,external:()=>{bytes=new TextEncoder().encode("# تعديل خارجي")}};
+    });
+    await page.goto(new URL("web/index.html",httpBase).href);
+    await ready(page);
+    await page.locator("#studio-open-linked").click();
+    await page.waitForFunction(()=>document.querySelector("#file-name").value==="دَرس.برهان");
+    await page.locator("#program").fill("اطبع_سطر 42");
+    await page.locator("#studio-save").click();
+    await page.waitForFunction(()=>window.__testDisk.text()==="اطبع_سطر 42");
+    await page.evaluate(()=>window.__testDisk.external());
+    await page.locator("#program").fill("اطبع_سطر 99");
+    await page.locator("#studio-save").click();
+    await page.waitForFunction(()=>document.querySelector("#editor-status").textContent.includes("تغيّر الملف"));
+    assert.equal(await page.evaluate(()=>window.__testDisk.text()),"# تعديل خارجي");
+    assert.equal(await page.evaluate(()=>window.__testDisk.writes()),1);
   });
   await scenario("installable standalone HTTP: offline PWA and sovereign compiler",async(page,context)=>{
     await page.goto(new URL("Burhan-Editor.html",httpBase).href);

@@ -125,13 +125,13 @@ ide = await replaceBlock(ide, "async function loadWorkspaceCore() {",
   "async function loadWorkspaceCore() {\n  return WebAssembly.compile(await inflateWasm(embeddedCoreWasm));\n}");
 ide = await replace(ide, 'import { indexPreviewFiles, buildStaticPreview } from "./preview.mjs";',
   "const { indexPreviewFiles, buildStaticPreview } = " + await inlineModule("preview.mjs", ["indexPreviewFiles", "buildStaticPreview"]) + ";");
-ide = await replace(ide, 'import { readDiskFile, saveDiskFile } from "./disk.mjs";',
-  "const { readDiskFile, saveDiskFile } = " + await inlineModule("disk.mjs", ["readDiskFile", "saveDiskFile"]) + ";");
+ide = await replace(ide, 'import { readDiskFile, saveDiskFile, diskPickerOptions } from "./disk.mjs";',
+  "const { readDiskFile, saveDiskFile, diskPickerOptions } = " + await inlineModule("disk.mjs", ["readDiskFile", "saveDiskFile", "diskPickerOptions"]) + ";");
 ide = await replace(ide, 'import { formatSuite } from "./suite.mjs";',
   "const { formatSuite } = " + await inlineModule("suite.mjs", ["formatSuite"]) + ";");
-ide = await replace(ide, 'import { maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, nextFilename, planTabClose, planStoredNavigation, maxFiles, resolveLineInput } from "./core.mjs";',
-  "const { maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, nextFilename, planTabClose, planStoredNavigation, maxFiles, resolveLineInput } = " +
-  await inlineModule("core.mjs", ["maxSourceBytes", "shareDecode", "shareEncode", "readProject", "readFolder", "validWorkspacePath", "nextFilename", "planTabClose", "planStoredNavigation", "maxFiles", "resolveLineInput"]) + ";\n" +
+ide = await replace(ide, 'import { maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, nextFilename, planTabClose, planStoredNavigation, maxFiles, resolveLineInput, rankQuickFiles } from "./core.mjs";',
+  "const { maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, nextFilename, planTabClose, planStoredNavigation, maxFiles, resolveLineInput, rankQuickFiles } = " +
+  await inlineModule("core.mjs", ["maxSourceBytes", "shareDecode", "shareEncode", "readProject", "readFolder", "validWorkspacePath", "nextFilename", "planTabClose", "planStoredNavigation", "maxFiles", "resolveLineInput", "rankQuickFiles"]) + ";\n" +
   "const embeddedExamples = " + json(embeddedExamples) + ";\n" +
   "const embeddedCoreWasm = " + json(ideCoreWasm) + ";\n" +
   "const workerCode = " + json(runner) + ";\n" +

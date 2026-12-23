@@ -14,7 +14,7 @@
       "capability": "compiler-wasm-sovereign",
       "provider": "burhan",
       "relation": "embed",
-      "revision": "8f3068171933487471677a87368200cb6ae28463"
+      "revision": "58951202252c47473295c041a3356a199d5669ed"
     },
     {
       "capability": "cli-arguments",

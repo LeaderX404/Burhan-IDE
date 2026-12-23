@@ -118,3 +118,14 @@ test("native run policy preserves limits for execution, check-only and test suit
   assert.equal(await ask("run", "other", 0, 0, 0), "invalid\n");
   assert.equal(await ask("suite", "app", 0, 0, 786433), "workspace\n");
 });
+
+test("Arabic source names are exact, safe and unique, while old naming still works", async () => {
+  assert.equal(await nextFilename("new-arabic", "", ["بلا-اسم-1.برهان"], plan), "بلا-اسم-2.برهان");
+  assert.equal(await nextFilename("import", "دَرس.برهان", ["درس.برهان"], plan),"دَرس.برهان");
+  assert.equal(await nextFilename("import", "دَرس.برهان", ["دَرس.برهان"], plan),"دَرس-2.برهان");
+  for (const name of [".برهان", "مسار/درس.برهان", "\u202eدرس.برهان", " درس.برهان"])
+    await assert.rejects(nextFilename("import", name, [], plan), name);
+  assert.equal(await validWorkspacePath("مجلد/دَرس.برهان", plan),true);
+  for (const name of ["مجلد/.برهان","مجلد/../درس.برهان","مجلد/\u202eدرس.برهان"])
+    assert.equal(await validWorkspacePath(name,plan),false,name);
+});

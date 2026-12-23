@@ -10,7 +10,7 @@ import { runEditorCore } from "../wasm/sovereign/browser.mjs";
 import { spliceBundle } from "../wasm/bundle-core.mjs";
 
 import { outlineDocument, localDefinition, localImport, projectDefinition } from "../web/highlight.mjs";
-import { resolveLineInput } from "../web/core.mjs";
+import { resolveLineInput, rankQuickFiles } from "../web/core.mjs";
 import { searchDocuments } from "../web/search.mjs";
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
@@ -487,4 +487,80 @@ test("native symbol outline exposes precise DOM spans only on request",async()=>
  assert.equal(answer.limited,false);
  assert.deepEqual(answer.definitions,[{line:2,name:"𐐀_برهان٢",start:15,end:24}]);
  assert.equal(source.slice(answer.definitions[0].start,answer.definitions[0].end),"𐐀_برهان٢");
+});
+
+test("Quick Open ranks exact names before paths and fuzzy matches, preserving file identity", () => {
+ const files = ["old/main.burhan/log.burhan", "lib/main.burhan", "main-extra.burhan",
+   "main.burhan", "نسخة/مُراجعة.burhan", "tests/مراجعة.burhan", "لـغة/𐐀_مثال.burhan"]
+   .map(name => Object.freeze({name}));
+ const names = query => rankQuickFiles(files,query).map(x => x.name);
+ assert.deepEqual(names("main.burhan").slice(0,3), ["main.burhan","lib/main.burhan","old/main.burhan/log.burhan"]);
+ assert.equal(rankQuickFiles(files," LIB\\Main.burhan ")[0],files[1]);
+ assert.deepEqual(names("mbr"),["lib/main.burhan","main.burhan","main-extra.burhan"]);
+ assert.deepEqual(names("المستحيل"),[]);
+ assert.deepEqual(names("مراجعة tests"),["tests/مراجعة.burhan"]);
+ assert.deepEqual(rankQuickFiles(files,"مُراجعة.burhan"),[files[4],files[5]]);
+ assert.equal(rankQuickFiles(files,"𐐨مث")[0],files[6]);
+ assert.deepEqual(rankQuickFiles(files," "),files);
+ assert.deepEqual(rankQuickFiles(files,"x".repeat(241)),[]);
+});
+
+test("Quick Open prefers a literal path when normalization folds two files together", () => {
+ const plain = {name:"بحث.burhan"}, marked = {name:"بَحث.burhan"};
+ const upper = {name:"LIB/main.burhan"}, lower = {name:"lib/main.burhan"};
+ const files = [plain, marked, upper, lower];
+ assert.deepEqual(rankQuickFiles(files,"بَحث.burhan"),[marked,plain]);
+ assert.deepEqual(rankQuickFiles(files,"بُحث.BURHAN"),[plain,marked]);
+ assert.deepEqual(rankQuickFiles(files,"lib\\main.burhan"),[lower,upper]);
+ assert.deepEqual(rankQuickFiles(files,"LiB/main.BURHAN"),[upper,lower]);
+});
+
+test("built-in project ships a runnable program and a passing relative-import test", async () => {
+ const html = await load("index.html");
+ const template = /<template id="starter-files">([\s\S]*?)<\/template>/u.exec(html)?.[1];
+ assert.ok(template);
+ const staged = [...template.matchAll(/<code data-path="([^"]+)">([\s\S]*?)<\/code>/gu)]
+   .map(([,name,source]) => ({name:"بداية-2/" + name, mode:"app",
+     source:source.replaceAll("&quot;", '"').replaceAll("&#34;", '"').replaceAll("&lt;","<")
+       .replaceAll("&gt;",">").replaceAll("&amp;","&")}));
+ const current = "بداية-2/رئيسي.برهان";
+ assert.deepEqual(staged.map(f=>f.name),[current,"بداية-2/حساب.برهان","بداية-2/اختبارات/حساب.test.برهان"]);
+ const project = await readProject(JSON.stringify({format:"burhan-ide-project",version:1,current,files:staged}),planWorkspace);
+ const entries = new Map(project.files.map(file=>[file.name,file.source]));
+ for (const [name, expected] of [[current,"10"],[staged[2].name,"نجح: المضاعفة"]]) {
+   const linked = await linkProgram(entries.get(name), load, entries, name);
+   assert.equal((await runModule(await compile(linked))).trim(),expected);
+ }
+});
+
+test("mixed Arabic and legacy source projects keep exact path identities in import, backup, navigation and execution", async () => {
+  const make = (name, source) => ({name:name.split("/").at(-1),webkitRelativePath:"مشروع/"+name,
+    size:Buffer.byteLength(source),arrayBuffer:async()=>Uint8Array.from(Buffer.from(source))});
+  const source = 'استورد "وحدات/دَرس.برهان"\nاستورد "وحدات/درس.burhan"\nاطبع_سطر قيمة()+ثانية()';
+  const items = [make("رئيسي.برهان",source),make("main.burhan","اطبع_سطر 99"),
+    make("وحدات/دَرس.برهان","دالة قيمة()\n أرجع 40\nنهاية"),
+    make("وحدات/درس.burhan","دالة ثانية()\n أرجع 2\nنهاية"),
+    make("وحدات/درس.برهان","دالة قيمة()\n أرجع 0\nنهاية"),
+    make("بيان.نص","not a source")];
+  const project = await readFolder(items,planWorkspace);
+  assert.equal(project.current,"رئيسي.برهان");
+  assert.equal(project.files.length,5);
+  const restored = await readProject(JSON.stringify({format:"burhan-ide-project",version:1,...project}),planWorkspace);
+  assert.deepEqual(restored,project);
+  const files = new Map(restored.files.map(f=>[f.name,f.source]));
+  const result = await linkProgram(source,load,files,restored.current);
+  assert.equal((await runModule(await compile(result))).trim(),"42");
+  let pos = source.indexOf("وحدات/دَرس.برهان");
+  assert.deepEqual(await localImport(source,restored.current,pos,pos+1,planWorkspace),{state:"import",path:"وحدات/دَرس.برهان"});
+  const legacy = 'استورد "دَرس.برهان"\nاطبع_سطر قيمة()';
+  assert.equal((await runModule(await compile(await linkProgram(legacy,load,files,"وحدات/رئيسي.burhan")))).trim(),"40");
+  const denied = 'استورد "وحدات/دَرس.burhan"';
+  await assert.rejects(linkProgram(denied,load,files,restored.current),/لا توجد وحدة محلية/);
+  await assert.rejects(linkProgram('استورد "وحدات/.برهان"',load,files,restored.current),/لا توجد وحدة محلية/);
+  const {runBrowser} = await import("../wasm/sovereign/browser.mjs");
+  const seed = await readFile(new URL("../wasm/sovereign/seed1.wasm",import.meta.url));
+  const build = await runBrowser(seed,{args:["entry.burhan","-o","out.wasm"],files:new Map([["entry.burhan",result.source]])});
+  assert.equal(build.status,0,build.stderr);
+  const execution = await runBrowser(build.files.get("out.wasm"),{args:[],files:new Map()});
+  assert.equal(execution.stdout.trim(),"42");
 });

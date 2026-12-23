@@ -96,9 +96,12 @@
         ["test-project"، "اختبر المشروع"، "اختبارات Test"]،
         ["outline-open"، "افتح فهرس دوال الملف"، "رموز Outline"]،
         ["local-definition"، "انتقل إلى تعريف أو ملف مستورد"، "F12 Definition تعريف دالة استيراد"]،
+        ["navigation-back"، "ارجع إلى الموضع السابق"، "Go Back Navigation رجوع"]،
+        ["navigation-forward"، "تقدّم إلى الموضع التالي"، "Go Forward Navigation تقدم"]،
         ["palette-lines"، "انتقل إلى السطر والعمود"، "Go to Line Ctrl G"]،
         ["palette-symbols"، "انتقل إلى دالة في الملف"، "Go to Symbol Ctrl Shift O"]،
         ["open-folder"، "افتح مجلد مشروع"، "ملفات Open Folder"]،
+        ["starter-add"، "أضف مشروعًا تجريبيًا"، "مثال قالب مشروع starter template"]،
         ["search-toggle"، "ابحث في ملفات المشروع"، "بحث Search Find Ctrl Shift F"]،
         ["show-output"، "افتح لوحة النتائج"، "المخرجات Output"]،
         ["preview-open"، "افتح معاينة المشروع المعزولة"، "معاينة Preview HTML تصدير ناتج"]،
@@ -176,9 +179,9 @@
                 ["element"، "dt"، []، [["text"، "نسخة المحرّر"]]]،
                 ["element"، "dd"، []، [["text"، "0.2.0 · مرشح"]]]،
                 ["element"، "dt"، []، [["text"، "بذرة المترجم السيادي"]]]،
-                ["element"، "dd"، [["dir"، "ltr"]]، [["element"، "code"، []، [["text"، "cfba06825e768c0c100b07e8d98cc2978aa138f868528e4392c31bac47cb68bd"]]]]]،
+                ["element"، "dd"، [["dir"، "ltr"]]، [["element"، "code"، []، [["text"، "015c2b0351352f73406d5db883692f7297cbf69a4d376a93fab1c072d3e435cd"]]]]]،
                 ["element"، "dt"، []، [["text"، "مرجع اللغة"]]]،
-                ["element"، "dd"، [["dir"، "ltr"]]، [["element"، "code"، []، [["text"، "8f3068171933487471677a87368200cb6ae28463"]]]]]
+                ["element"، "dd"، [["dir"، "ltr"]]، [["element"، "code"، []، [["text"، "58951202252c47473295c041a3356a199d5669ed"]]]]]
             ]]،
             ["element"، "p"، [["id"، "studio-update-info"]، ["role"، "status"]]، [["text"، "التحديثات اختيارية؛ لا تُغيَّر ملفات مشروعك أو نسخة التطبيق دون اختيارك."]]]،
             ["element"، "button"، [["id"، "studio-check-updates"]، ["type"، "button"]]، [["text"، "افحص تحديثات التطبيق"]]]،
@@ -251,7 +254,7 @@
                                             ["self"، "use"، [["href"، "#i-open"]]]
                                         ]]
                                     ]]،
-                                    ["void"، "input"، [["id"، "import-file"]، ["type"، "file"]، ["accept"، ".burhan,.txt"]، ["hidden"]]]،
+                                    ["void"، "input"، [["id"، "import-file"]، ["type"، "file"]، ["accept"، ".برهان,.burhan,.txt"]، ["hidden"]]]،
                                     ["element"، "button"، [["id"، "new-file"]، ["class"، "icon-button"]، ["type"، "button"]، ["title"، "ملف جديد"]، ["aria-label"، "ملف جديد"]]، [
                                         ["element"، "svg"، []، [
                                             ["self"، "use"، [["href"، "#i-plus"]]]
@@ -278,6 +281,12 @@
                             ]]،
                             ["text"، "\n        "]،
                             ["void"، "input"، [["id"، "folder-input"]، ["type"، "file"]، ["webkitdirectory"]، ["multiple"]، ["hidden"]]]،
+                            ["element"، "button"، [["id"، "starter-add"]، ["type"، "button"]]، [["text"، "أضف مشروعًا تجريبيًا"]]]،
+                            ["element"، "template"، [["id"، "starter-files"]]، [
+                                ["element"، "code"، [["data-path"، "رئيسي.برهان"]]، [["text"، "# شغّل هذا الملف لرؤية الناتج، أو اضغط «اختبر المشروع».\nاستورد \"حساب.برهان\"\nاطبع_سطر ضاعف(5)\n"]]]،
+                                ["element"، "code"، [["data-path"، "حساب.برهان"]]، [["text"، "# وحدة مشتركة بين البرنامج والاختبار.\nدالة ضاعف(عدد_مدخل)\n    أرجع عدد_مدخل * 2\nنهاية\n"]]]،
+                                ["element"، "code"، [["data-path"، "اختبارات/حساب.test.برهان"]]، [["text"، "استورد \"../حساب.برهان\"\nإن ضاعف(5) == 10 و ضاعف(0) == 0\n    اطبع_سطر \"نجح: المضاعفة\"\nوإلا\n    اطبع_سطر \"فشل: المضاعفة\"\nنهاية\n"]]]
+                            ]]،
                             ["text"، "\n        "]،
                             ["element"، "details"، [["class"، "examples-tree"]، ["open"]]، [
                                 ["text"، "\n          "]،

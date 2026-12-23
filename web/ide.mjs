@@ -1,7 +1,7 @@
-import { maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, nextFilename, planTabClose, planStoredNavigation, maxFiles, resolveLineInput } from "./core.mjs";
+import { maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, nextFilename, planTabClose, planStoredNavigation, maxFiles, resolveLineInput, rankQuickFiles } from "./core.mjs";
 
 import { runEditorCore } from "./sovereign-browser.mjs";
-import { readDiskFile, saveDiskFile } from "./disk.mjs";
+import { readDiskFile, saveDiskFile, diskPickerOptions } from "./disk.mjs";
 import { formatSuite } from "./suite.mjs";
 import { indexPreviewFiles, buildStaticPreview } from "./preview.mjs";
 
@@ -15,6 +15,10 @@ const run = get("run");
 const cancel = get("cancel");
 const status = get("editor-status");
 let localDefinitionJob;
+const historyCommands = new Map([["navigation-back", -1], ["navigation-forward", 1]]);
+const navigationBack = [];
+const navigationForward = [];
+const navigationLimit = 32;
 const engine = get("engine-status");
 const offline = get("offline");
 const legacyKey = "burhan-ide:workspace:1";
@@ -206,6 +210,8 @@ async function updatePalette() {
     paletteItems = here ? [{jump:here,title:"السطر "+here.line+"، العمود "+here.column}] : [];
     if (!here) note = !activePaletteTarget() ? "تغيّر الملف؛ افتح الانتقال من جديد." :
       /^:?\s*$/u.test(query) ? "اكتب رقم السطر، أو السطر:العمود." : "رقم السطر أو العمود خارج ملف حتى 32 كيلوبايت، أو غير صالح.";
+  } else if (paletteMode === "files") {
+    paletteItems = rankQuickFiles(files, query).map(file=>({file,title:file.name}));
   } else {
     let options;
     if (paletteMode === "symbols") {
@@ -213,8 +219,7 @@ async function updatePalette() {
       options = valid ? (paletteDefinitions || []).map(symbol=>({symbol,title:symbol.name+"، السطر "+symbol.line})) : [];
       note = valid ? (paletteJob ? "جارٍ فهرسة دوال الملف…" : paletteNote) : "تغيّر الملف؛ افتح فهرسه من جديد.";
     } else {
-      options = paletteMode === "commands" ? paletteCommands.filter(command=>!get(command.id)?.disabled) :
-        files.map(file=>({file,title:file.name}));
+      options = paletteCommands.filter(command=>!get(command.id)?.disabled);
     }
     paletteItems = options.filter(item=>terms.every(term=>normalizePalette(item.title+" "+(item.terms||"")).includes(term)));
   }
@@ -265,6 +270,11 @@ function choosePalette(index) {
     program.setSelectionRange(target.offset ?? target.start,target.offset ?? target.end);
     syncScroll();
     updatePosition();
+    return;
+  }
+  if (historyCommands.has(item.id)) {
+    palette.close();
+    moveNavigationHistory(historyCommands.get(item.id));
     return;
   }
   if (item.id === "local-definition") {
@@ -739,7 +749,7 @@ mode.addEventListener("change", save);
 
 get("new-file").addEventListener("click", async () => {
   try {
-    const file = await addNamedFile("new", "", "", "app");
+    const file = await addNamedFile("new-arabic", "", "", "app");
     if (file) openFile(file.name, true);
   } catch (error) {
     status.textContent = error.message;
@@ -749,13 +759,12 @@ get("new-file").addEventListener("click", async () => {
 // never changes the current workspace; the existing download remains available.
 const diskLinks = new WeakMap();
 let diskBusy = false;
-const diskTypes = [{description:"Burhan source", accept:{"text/plain":[".burhan",".txt"]}}];
 get("studio-open-linked").addEventListener("click", async () => {
   if (diskBusy) return;
   if (typeof window.showOpenFilePicker !== "function") { get("open-file").click(); return; }
   diskBusy = true;
   try {
-    const [handle] = await window.showOpenFilePicker({multiple:false,types:diskTypes});
+    const [handle] = await window.showOpenFilePicker(diskPickerOptions());
     if (!handle) return;
     const original = await readDiskFile(handle,maxSourceBytes);
     const file = await addNamedFile("import",original.name,original.source,"app");
@@ -779,7 +788,7 @@ get("studio-save").addEventListener("click", async () => {
   }
   diskBusy=true;
   try {
-    const handle=linked?.handle ?? await window.showSaveFilePicker({suggestedName:file.name.split("/").at(-1),types:diskTypes});
+    const handle=linked?.handle ?? await window.showSaveFilePicker(diskPickerOptions(file.name));
     if (!handle) return;
     const baseline=linked?.baseline ?? (await readDiskFile(handle,maxSourceBytes)).bytes;
     const written=await saveDiskFile(handle,baseline,source,maxSourceBytes);
@@ -805,7 +814,7 @@ importFile.addEventListener("change", async () => {
     const file = await addNamedFile("import", selected.name, text, "app");
     if (file) openFile(file.name, true);
   } catch {
-    status.textContent = "تعذّرت قراءة الملف كنص UTF-8.";
+    status.textContent = "تعذّر فتح الملف: الاسم غير صالح أو النص ليس UTF-8.";
   }
 });
 let workspaceCore;
@@ -838,8 +847,10 @@ let renameRequest = 0;
 get("rename-file").addEventListener("submit", async event => {
   event.preventDefault();
   const field = get("file-name");
-  const entered = field.value.trim();
-  const name = entered.endsWith(".burhan") ? entered : entered + ".burhan";
+  const raw = field.value;
+  const entered = raw.endsWith(".برهان") ? raw : raw.trim();
+  const suffix = current.endsWith(".برهان") ? ".برهان" : ".burhan";
+  const name = /\.(?:burhan|برهان)$/u.test(entered) ? entered : entered + suffix;
   const target = files.find(file => file.name === current);
   const original = current;
   const ticket = ++renameRequest;
@@ -864,6 +875,7 @@ get("rename-file").addEventListener("submit", async event => {
 });
 function restoreProject(project) {
   if (!confirm("استبدال مساحة العمل الحالية بالملفات المستوردة؟ نزّل نسخة أولًا إن أردت الاحتفاظ بها.")) return;
+  navigationBack.length = navigationForward.length = 0;
   files = project.files.map(f => makeFile(f.name, f.source, "", f.mode));
   tabs = [project.current];
   openFile(project.current);
@@ -881,6 +893,41 @@ folderInput.addEventListener("change", async () => {
     status.textContent = "تعذّر استيراد المجلد: " + error.message;
   }
 });
+const starterButton = get("starter-add");
+starterButton.addEventListener("click", async () => {
+  const workspace = files;
+  const definitions = [...get("starter-files").content.querySelectorAll("[data-path]")];
+  starterButton.disabled = true;
+  try {
+    while (files === workspace) {
+      if (files.length + definitions.length > maxFiles) {
+        status.textContent = "المشروع التجريبي يحتاج إلى ثلاثة أماكن فارغة في مساحة العمل.";
+        return;
+      }
+      const names = files.map(file => file.name);
+      let folder = "بداية";
+      for (let suffix = 2; names.some(name => name === folder || name.startsWith(folder + "/")); suffix++)
+        folder = "بداية-" + suffix;
+      const project = await readProject(JSON.stringify({format:"burhan-ide-project",version:1,
+        current:folder + "/رئيسي.برهان", files:definitions.map(node => ({
+          name:folder + "/" + node.dataset.path, source:node.textContent, mode:"app"
+        }))
+      }), planWorkspace);
+      if (files !== workspace) return;
+      if (!sameOrder(names, files.map(file => file.name))) continue;
+      files.push(...project.files.map(file => makeFile(file.name,file.source,"",file.mode)));
+      renderFiles();
+      storeWorkspace();
+      status.textContent = "أُضيف " + project.current + " واختباره دون تغيير الملف المفتوح.";
+      return;
+    }
+  } catch {
+    if (files === workspace) status.textContent = "تعذّر إضافة المشروع التجريبي؛ لم يتغيّر أي ملف.";
+  } finally {
+    starterButton.disabled = false;
+  }
+});
+
 const projectInput = get("project-input");
 get("project-export").addEventListener("click", async () => {
   try {
@@ -1141,7 +1188,7 @@ hazmDownload.addEventListener("click", () => {
   const url = URL.createObjectURL(new Blob([hazmBytes], {type:"text/plain;charset=utf-8"}));
   const link = document.createElement("a");
   link.href = url;
-  link.download = "hazm-restored.burhan";
+  link.download = "حزم-مستعادة.برهان";
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
@@ -1309,8 +1356,10 @@ function showSuiteDiagnostics(targets) {
 function jumpToDiagnostic(target) {
   refreshDiagnosticJump();
   if (!diagnosticFile(target)) return;
+  const from = captureNavigationPoint();
   openFile(target.name, true);
   selectSourceLine(target.line);
+  recordNavigationJump(from);
 }
 function selectSourceLine(line) {
   let start = 0;
@@ -1490,7 +1539,7 @@ function startWorker() {
         if (suite.tests.some(x => !x)) { stop("رد غير صالح من نواة برهان."); return; }
         if (!suite.tests.length) {
           suite = null;
-          write("لا توجد اختبارات. استخدم اسمًا مثل اختبار.burhan أو اختبار_الجمع.burhan أو math.test.burhan.");
+          write("لا توجد اختبارات. استخدم اسمًا مثل اختبار.برهان أو اختبار_الجمع.برهان أو math.test.burhan.");
           idle("لا توجد اختبارات.");
           return;
         }
@@ -1554,6 +1603,41 @@ run.addEventListener("click", () => runProgram());
 get("check").addEventListener("click", () => runProgram(true));
 get("test-project").addEventListener("click", runProjectTests);
 cancel.addEventListener("click", () => stop(suite ? "أُوقف تشغيل الاختبارات." : "أُوقف التشغيل.", false));
+function captureNavigationPoint() {
+  const file = files.find(candidate => candidate.name === current);
+  return { file, name: current, source: program.value, start: program.selectionStart, end: program.selectionEnd,
+    direction: program.selectionDirection, top: program.scrollTop, left: program.scrollLeft };
+}
+function recordNavigationJump(from) {
+  const to = captureNavigationPoint();
+  if (from.file === to.file && from.start === to.start && from.end === to.end) return;
+  navigationForward.length = 0;
+  navigationBack.push({from,to});
+  if (navigationBack.length > navigationLimit) navigationBack.shift();
+}
+function moveNavigationHistory(direction) {
+  stopLocalDefinition();
+  const [history, other] = direction === -1 ? [navigationBack, navigationForward] : [navigationForward, navigationBack];
+  while (history.length) {
+    const jump = history.pop();
+    const point = direction === -1 ? jump.from : jump.to;
+    if (!files.includes(point.file) || point.file.name !== point.name ||
+        (current === point.name ? program.value : point.file.source) !== point.source) continue;
+    other.push(jump);
+    if (mobile.matches) { showExplorer(false); showNotebook(false); showSearch(false); }
+    if (current !== point.name) openFile(point.name);
+    program.focus({preventScroll:true});
+    program.setSelectionRange(point.start,point.end,point.direction);
+    program.scrollTop = point.top;
+    program.scrollLeft = point.left;
+    syncScroll();
+    updatePosition();
+    status.textContent = (direction === -1 ? "رجعت إلى: " : "تقدّمت إلى: ") + point.name;
+    return;
+  }
+  status.textContent = direction === -1 ? "لا يوجد موضع سابق صالح في سجل الانتقال." : "لا يوجد موضع تالٍ صالح في سجل الانتقال.";
+}
+
 const definitionPending = "جارٍ البحث في الملفات المستوردة…";
 function stopLocalDefinition() {
   if (!localDefinitionJob) return;
@@ -1570,7 +1654,8 @@ function jumpToLocalDefinition(start = program.selectionStart, end = program.sel
   const documents = files.map(item => [item.name,item === file ? source : item.source]);
   if (mobile.matches) { showExplorer(false); showNotebook(false); showSearch(false); }
   program.focus();
-  program.setSelectionRange(start,end);
+  if (program.selectionStart !== start || program.selectionEnd !== end) program.setSelectionRange(start,end);
+  const from = captureNavigationPoint();
   status.textContent = definitionPending;
   try {
     const worker = makeWorker();
@@ -1598,6 +1683,7 @@ function jumpToLocalDefinition(start = program.selectionStart, end = program.sel
         syncScroll();
         updatePosition();
       }
+      if (target) recordNavigationJump(from);
       status.textContent = message;
     };
     worker.onerror = event => { event.preventDefault(); finish("تعذّر فهرسة تعريفات الملف."); };
@@ -1785,12 +1871,14 @@ get("project-search-form").addEventListener("submit", event => {
         button.addEventListener("click", () => {
           if (!validSearch(snapshot) || target.source.slice(match.start, match.end) !== query)
             return refreshProjectSearch();
+          const from = captureNavigationPoint();
           openFile(target.name, true);
           if (mobile.matches) showSearch(false);
           selectSourceLine(match.line);
           program.setSelectionRange(match.start, match.end);
           syncScroll();
           updatePosition();
+          recordNavigationJump(from);
         });
         row.append(button);
         searchResults.append(row);
