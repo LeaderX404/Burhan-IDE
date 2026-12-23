@@ -8,9 +8,9 @@ const root = new URL("../", import.meta.url);
 const read = path => readFile(new URL(path, root));
 const text = async path => (await read(path)).toString("utf8");
 const source = "https://leaderx404.github.io/Burhan-IDE/windows-x64.json";
-const release = "release-preview/windows-x64-0.2.0-preview-setup-r3";
+const release = "release-preview/windows-x64-0.2.0-preview-setup-r4";
 const installer = "BurhanIDE-Setup-Windows-x64-0.2.0-preview.exe";
-const pin = "72f44d83746dc215510e2b2ae29923609e277a67";
+const pin = "a81f910c86a60dd74d63f23a94f74b6f56237d0f";
 
 test("preview feed matches the native version and a same-origin landing page", async () => {
   assert.deepEqual((await readdir(new URL("docs/", root))).sort(), ["index.md", "windows-x64.json"]);
@@ -37,11 +37,11 @@ test("landing page pins the exact preview installer and its real checksum", asyn
   const hash = createHash("sha256").update(bytes).digest("hex");
   const checksum = (await text(release + "/SHA256SUMS")).trimEnd();
   assert.equal(checksum, hash + "  " + installer);
-  assert.equal(hash, "77b2368e99fb35e2eb59289379afddcaccbfaa683d7625d5fc13a7002a386d93");
-  assert.equal(bytes.length, 2533111);
+  assert.equal(hash, "c92276ad8f8773db415120a18e4a43f779863039cbed7daa188f0f1a96595361");
+  assert.equal(bytes.length, 2533908);
   const page = await text("docs/index.md");
   assert(page.includes("https://github.com/LeaderX404/Burhan-IDE/raw/" + pin + "/" + release + "/" + installer));
   assert(page.includes(hash));
-  assert(page.includes("2,533,111"));
+  assert(page.includes("2,533,908"));
   assert(page.includes("ليست إصدارًا مستقرًا"));
 });

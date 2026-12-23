@@ -61,3 +61,28 @@ test("bundled worker restores data only and embeds the exact Hazm MIT notice", a
   assert.equal(binaries.length,1);
   assert.deepEqual(gunzipSync(Buffer.from(binaries[0],"base64")), wasm);
 });
+
+test("actual CLI locks v1 and transitive v2 restore byte-exact upstream output", async () => {
+  for (const [name, packages] of [
+    ["v1", ["أساس@1.0.0", "تحية@1.0.0"]],
+    ["v2", ["أساس@1.0.0", "تحية@1.1.0", "مساعد@1.0.0"]],
+  ]) {
+    const fixture = new URL("./fixtures/hazm-0.2.1/", import.meta.url);
+    const lock = await readFile(new URL(name + ".قفل", fixture), "utf8");
+    const expected = await readFile(new URL(name + ".برهان", fixture));
+    const lines = (await runEditorCore(core, lock)).split("\n");
+    assert.equal(lines[0], String(packages.length));
+    assert.deepEqual(lines.slice(1, packages.length+1), packages);
+    assert.deepEqual(Buffer.from(lines[packages.length+1], "hex"), expected);
+  }
+});
+
+test("CLI lock larger than workspace limit retains all restored bytes", async () => {
+  const {createHash} = await import("node:crypto");
+  const lock = await readFile(new URL("./fixtures/hazm-0.2.1/كبير.قفل", import.meta.url), "utf8");
+  const lines = (await runEditorCore(core, lock)).split("\n");
+  assert.equal(lines[0], "3");
+  const bytes = Buffer.from(lines[4], "hex");
+  assert.equal(bytes.length, 36188);
+  assert.equal(createHash("sha256").update(bytes).digest("hex"), "220dedf0c3add3f51996dc367ee01f8096117aa56c118904c828ae5fb20bd3dc");
+});
