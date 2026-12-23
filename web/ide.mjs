@@ -1176,7 +1176,10 @@ hazmFile.addEventListener("change", async () => {
       }
       hazmSource.textContent = data.source;
       hazmSource.hidden = hazmDownload.hidden = false;
-      hazmStatus.textContent = "معاينة فقط. لم تُثبّت أو تُشغّل أي حزمة.";
+      hazmStatus.textContent = "معاينة فقط. لم تُثبّت أو تُشغّل أي حزمة. حجم المصدر المستعاد: " + hazmBytes.byteLength + " بايت.";
+      if (hazmBytes.byteLength > maxSourceBytes) {
+        hazmStatus.textContent += " يتجاوز حد فتح ملف واحد في مساحة العمل (" + maxSourceBytes + " بايت)؛ يمكنك تنزيل المصدر كاملًا دون تغيير.";
+      }
     };
     job.worker.postMessage({type: "hazm-review", lock});
   } catch {

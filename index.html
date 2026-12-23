@@ -790,7 +790,7 @@ svg:not(.symbols) { height: 17px; width: 17px; fill: none; stroke: currentColor;
     </ul>
     <form method="dialog"><button autofocus>إغلاق</button></form>
   </dialog>
-  <dialog id="hazm-dialog" dir="rtl" aria-labelledby="hazm-title"><h2 id="hazm-title">مراجعة قفل حَزْم</h2><p>اقرأ قفلًا محليًا واعرض الحزم والمصدر دون تثبيت أو تنفيذ. القفل لا يثبت هوية الناشر.</p><label for="hazm-file">ملف قفل حَزْم</label><input id="hazm-file" type="file" accept=".lock,text/plain"><p id="hazm-status" role="status"></p><ol id="hazm-packages"></ol><pre id="hazm-source" class="output" dir="auto" tabindex="0" hidden></pre><button id="hazm-download" type="button" hidden>نزّل المصدر المستعاد</button><button id="hazm-cancel" type="button" hidden>ألغِ القراءة</button><form method="dialog"><button type="submit">إغلاق</button></form></dialog>
+  <dialog id="hazm-dialog" dir="rtl" aria-labelledby="hazm-title"><h2 id="hazm-title">مراجعة قفل حَزْم</h2><p>اقرأ قفلًا محليًا واعرض الحزم والمصدر دون تثبيت أو تنفيذ. القفل لا يثبت هوية الناشر.</p><label for="hazm-file">ملف قفل حَزْم</label><input id="hazm-file" type="file"><p id="hazm-status" role="status"></p><ol id="hazm-packages"></ol><pre id="hazm-source" class="output" dir="auto" tabindex="0" hidden></pre><button id="hazm-download" type="button" hidden>نزّل المصدر المستعاد</button><button id="hazm-cancel" type="button" hidden>ألغِ القراءة</button><form method="dialog"><button type="submit">إغلاق</button></form></dialog>
   <script>
 (() => {
 "use strict";
@@ -2460,7 +2460,10 @@ hazmFile.addEventListener("change", async () => {
       }
       hazmSource.textContent = data.source;
       hazmSource.hidden = hazmDownload.hidden = false;
-      hazmStatus.textContent = "معاينة فقط. لم تُثبّت أو تُشغّل أي حزمة.";
+      hazmStatus.textContent = "معاينة فقط. لم تُثبّت أو تُشغّل أي حزمة. حجم المصدر المستعاد: " + hazmBytes.byteLength + " بايت.";
+      if (hazmBytes.byteLength > maxSourceBytes) {
+        hazmStatus.textContent += " يتجاوز حد فتح ملف واحد في مساحة العمل (" + maxSourceBytes + " بايت)؛ يمكنك تنزيل المصدر كاملًا دون تغيير.";
+      }
     };
     job.worker.postMessage({type: "hazm-review", lock});
   } catch {

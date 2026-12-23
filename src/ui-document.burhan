@@ -738,7 +738,7 @@
                     ["element"، "h2"، [["id"، "hazm-title"]]، [["text"، "مراجعة قفل حَزْم"]]]،
                     ["element"، "p"، []، [["text"، "اقرأ قفلًا محليًا واعرض الحزم والمصدر دون تثبيت أو تنفيذ. القفل لا يثبت هوية الناشر."]]]،
                     ["element"، "label"، [["for"، "hazm-file"]]، [["text"، "ملف قفل حَزْم"]]]،
-                    ["void"، "input"، [["id"، "hazm-file"]، ["type"، "file"]، ["accept"، ".lock,text/plain"]]]،
+                    ["void"، "input"، [["id"، "hazm-file"]، ["type"، "file"]]]،
                     ["element"، "p"، [["id"، "hazm-status"]، ["role"، "status"]]، []]،
                     ["element"، "ol"، [["id"، "hazm-packages"]]، []]،
                     ["element"، "pre"، [["id"، "hazm-source"]، ["class"، "output"]، ["dir"، "auto"]، ["tabindex"، "0"]، ["hidden"]]، []]،
