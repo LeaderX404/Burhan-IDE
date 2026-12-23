@@ -55,3 +55,13 @@ test("native picker preserves Arabic extensions without invalid ASCII-only suffi
   assert.deepEqual(diskPickerOptions("مصادر/دَرس.برهان"),{suggestedName:"دَرس.برهان"});
   assert.deepEqual(diskPickerOptions("old.burhan"),{suggestedName:"old.burhan"});
 });
+
+test("the standalone distribution contains Apache-2.0 and the applicable notices",async()=>{
+  const license=await readFile(new URL("../LICENSE",import.meta.url),"utf8");
+  const notice=await readFile(new URL("../NOTICE",import.meta.url),"utf8");
+  for(const path of ["index.html","Burhan-Editor.html","web/Burhan-Editor.html"]){
+    const html=await readFile(new URL("../"+path,import.meta.url),"utf8");
+    assert.ok(html.includes(license),path+" Apache license");
+    assert.ok(html.includes(notice),path+" Notice");
+  }
+});

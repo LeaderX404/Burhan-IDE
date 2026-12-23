@@ -148,7 +148,7 @@ if (/\b(?:import\.meta|fetch\s*\(|serviceWorker)/u.test(ide) || /^\s*import /m.t
 }
 
 let html = await text("index.html");
-const notices = [["مَرسوم (Marsum)", "licenses/Marsum-MIT.txt"], ["نَسَق (Nasaq)", "licenses/Nasaq-MIT.txt"], ["حَزْم (Hazm)", "licenses/Hazm-MIT.txt"]];
+const notices = [["Burhan IDE / Apache-2.0", "LICENSE"], ["Burhan IDE / NOTICE", "NOTICE"], ["مَرسوم (Marsum)", "licenses/Marsum-MIT.txt"], ["نَسَق (Nasaq)", "licenses/Nasaq-MIT.txt"], ["حَزْم (Hazm)", "licenses/Hazm-MIT.txt"]];
 const licenseComments = await Promise.all(notices.map(async ([name, path]) => {
   const notice = await readFile(fromRoot(path), "utf8");
   if (notice.includes("--")) throw new Error("Invalid HTML license comment: " + path);
