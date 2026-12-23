@@ -20,25 +20,25 @@
       "capability": "cli-arguments",
       "provider": "marsum",
       "relation": "embed",
-      "revision": "5f11031385f319249325a575b9148455bb3ce69a"
+      "revision": "db5ea0d6bcca44b02c31d226399457a9349423ac"
     },
     {
       "provider": "nasaq",
       "capability": "source-format",
       "relation": "embed",
-      "revision": "75be877e48dc9be8076262fdead1b2836f1e246e"
+      "revision": "68e37bdc05e303c69316fa8b79d48c20db718f53"
     },
     {
       "provider": "nasaq",
       "capability": "source-lint",
       "relation": "embed",
-      "revision": "75be877e48dc9be8076262fdead1b2836f1e246e"
+      "revision": "68e37bdc05e303c69316fa8b79d48c20db718f53"
     },
     {
       "provider": "hazm",
       "capability": "module-lock",
       "relation": "embed",
-      "revision": "ec2c8609d0e32168081fa4d086bab4027790ece7"
+      "revision": "76ecfc556403e5b616c502f7568b0b5dc6407ab1"
     }
   ],
   "proof_path": "UPSTREAM"
