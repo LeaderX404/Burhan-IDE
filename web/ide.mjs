@@ -729,7 +729,7 @@ mode.addEventListener("change", save);
 
 get("new-file").addEventListener("click", async () => {
   try {
-    const file = await addNamedFile("new", "", "", "app");
+    const file = await addNamedFile("new-arabic", "", "", "app");
     if (file) openFile(file.name, true);
   } catch (error) {
     status.textContent = error.message;
@@ -750,7 +750,7 @@ importFile.addEventListener("change", async () => {
     const file = await addNamedFile("import", selected.name, text, "app");
     if (file) openFile(file.name, true);
   } catch {
-    status.textContent = "تعذّرت قراءة الملف كنص UTF-8.";
+    status.textContent = "تعذّر فتح الملف: الاسم غير صالح أو النص ليس UTF-8.";
   }
 });
 let workspaceCore;
@@ -783,8 +783,10 @@ let renameRequest = 0;
 get("rename-file").addEventListener("submit", async event => {
   event.preventDefault();
   const field = get("file-name");
-  const entered = field.value.trim();
-  const name = entered.endsWith(".burhan") ? entered : entered + ".burhan";
+  const raw = field.value;
+  const entered = raw.endsWith(".برهان") ? raw : raw.trim();
+  const suffix = current.endsWith(".برهان") ? ".برهان" : ".burhan";
+  const name = /\.(?:burhan|برهان)$/u.test(entered) ? entered : entered + suffix;
   const target = files.find(file => file.name === current);
   const original = current;
   const ticket = ++renameRequest;
@@ -843,7 +845,7 @@ starterButton.addEventListener("click", async () => {
       for (let suffix = 2; names.some(name => name === folder || name.startsWith(folder + "/")); suffix++)
         folder = "بداية-" + suffix;
       const project = await readProject(JSON.stringify({format:"burhan-ide-project",version:1,
-        current:folder + "/main.burhan", files:definitions.map(node => ({
+        current:folder + "/رئيسي.برهان", files:definitions.map(node => ({
           name:folder + "/" + node.dataset.path, source:node.textContent, mode:"app"
         }))
       }), planWorkspace);
@@ -1122,7 +1124,7 @@ hazmDownload.addEventListener("click", () => {
   const url = URL.createObjectURL(new Blob([hazmBytes], {type:"text/plain;charset=utf-8"}));
   const link = document.createElement("a");
   link.href = url;
-  link.download = "hazm-restored.burhan";
+  link.download = "حزم-مستعادة.برهان";
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
@@ -1473,7 +1475,7 @@ function startWorker() {
         if (suite.tests.some(x => !x)) { stop("رد غير صالح من نواة برهان."); return; }
         if (!suite.tests.length) {
           suite = null;
-          write("لا توجد اختبارات. استخدم اسمًا مثل اختبار.burhan أو اختبار_الجمع.burhan أو math.test.burhan.");
+          write("لا توجد اختبارات. استخدم اسمًا مثل اختبار.برهان أو اختبار_الجمع.برهان أو math.test.burhan.");
           idle("لا توجد اختبارات.");
           return;
         }

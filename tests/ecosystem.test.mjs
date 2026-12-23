@@ -492,12 +492,44 @@ test("built-in project ships a runnable program and a passing relative-import te
    .map(([,name,source]) => ({name:"بداية-2/" + name, mode:"app",
      source:source.replaceAll("&quot;", '"').replaceAll("&#34;", '"').replaceAll("&lt;","<")
        .replaceAll("&gt;",">").replaceAll("&amp;","&")}));
- const current = "بداية-2/main.burhan";
- assert.deepEqual(staged.map(f=>f.name),[current,"بداية-2/حساب.burhan","بداية-2/tests/حساب.test.burhan"]);
+ const current = "بداية-2/رئيسي.برهان";
+ assert.deepEqual(staged.map(f=>f.name),[current,"بداية-2/حساب.برهان","بداية-2/اختبارات/حساب.test.برهان"]);
  const project = await readProject(JSON.stringify({format:"burhan-ide-project",version:1,current,files:staged}),planWorkspace);
  const entries = new Map(project.files.map(file=>[file.name,file.source]));
  for (const [name, expected] of [[current,"10"],[staged[2].name,"نجح: المضاعفة"]]) {
    const linked = await linkProgram(entries.get(name), load, entries, name);
    assert.equal((await runModule(await compile(linked))).trim(),expected);
  }
+});
+
+test("mixed Arabic and legacy source projects keep exact path identities in import, backup, navigation and execution", async () => {
+  const make = (name, source) => ({name:name.split("/").at(-1),webkitRelativePath:"مشروع/"+name,
+    size:Buffer.byteLength(source),arrayBuffer:async()=>Uint8Array.from(Buffer.from(source))});
+  const source = 'استورد "وحدات/دَرس.برهان"\nاستورد "وحدات/درس.burhan"\nاطبع_سطر قيمة()+ثانية()';
+  const items = [make("رئيسي.برهان",source),make("main.burhan","اطبع_سطر 99"),
+    make("وحدات/دَرس.برهان","دالة قيمة()\n أرجع 40\nنهاية"),
+    make("وحدات/درس.burhan","دالة ثانية()\n أرجع 2\nنهاية"),
+    make("وحدات/درس.برهان","دالة قيمة()\n أرجع 0\nنهاية"),
+    make("بيان.نص","not a source")];
+  const project = await readFolder(items,planWorkspace);
+  assert.equal(project.current,"رئيسي.برهان");
+  assert.equal(project.files.length,5);
+  const restored = await readProject(JSON.stringify({format:"burhan-ide-project",version:1,...project}),planWorkspace);
+  assert.deepEqual(restored,project);
+  const files = new Map(restored.files.map(f=>[f.name,f.source]));
+  const result = await linkProgram(source,load,files,restored.current);
+  assert.equal((await runModule(await compile(result))).trim(),"42");
+  let pos = source.indexOf("وحدات/دَرس.برهان");
+  assert.deepEqual(await localImport(source,restored.current,pos,pos+1,planWorkspace),{state:"import",path:"وحدات/دَرس.برهان"});
+  const legacy = 'استورد "دَرس.برهان"\nاطبع_سطر قيمة()';
+  assert.equal((await runModule(await compile(await linkProgram(legacy,load,files,"وحدات/رئيسي.burhan")))).trim(),"40");
+  const denied = 'استورد "وحدات/دَرس.burhan"';
+  await assert.rejects(linkProgram(denied,load,files,restored.current),/لا توجد وحدة محلية/);
+  await assert.rejects(linkProgram('استورد "وحدات/.برهان"',load,files,restored.current),/لا توجد وحدة محلية/);
+  const {runBrowser} = await import("../wasm/sovereign/browser.mjs");
+  const seed = await readFile(new URL("../wasm/sovereign/seed1.wasm",import.meta.url));
+  const build = await runBrowser(seed,{args:["entry.burhan","-o","out.wasm"],files:new Map([["entry.burhan",result.source]])});
+  assert.equal(build.status,0,build.stderr);
+  const execution = await runBrowser(build.files.get("out.wasm"),{args:[],files:new Map()});
+  assert.equal(execution.stdout.trim(),"42");
 });

@@ -206,3 +206,9 @@ test("cancelled validation cannot dispatch a late run", async () => {
   assert.equal(f.get("run").disabled, false);
   assert.match(f.get("output").textContent, /أُوقف التشغيل/u);
 });
+
+test("Arabic project tests are discovered without treating data files as source", async () => {
+  const names = ["رئيسي.برهان","اختبار.برهان","اختبارات/جمع.test.برهان","test_legacy.burhan",
+    "اختبارات/مساعد.برهان","اختبار_جمع.برهان","اختبار.نص","اختبار.فقرة"];
+  assert.deepEqual(await call("tests-v1", ...names), ["test_legacy.burhan","اختبار.برهان","اختبار_جمع.برهان","اختبارات/جمع.test.برهان"].sort());
+});

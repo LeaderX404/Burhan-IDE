@@ -21,7 +21,7 @@ export async function validWorkspacePath(name, plan) {
 }
 
 export async function readFolder(entries, plan) {
-  const selected = [...entries].filter(item => item.name.endsWith(".burhan"));
+  const selected = [...entries].filter(item => /\.(?:burhan|برهان)$/u.test(item.name));
   // Bound the File API work before reading anything.
   if (!selected.length || selected.length > maxFiles) throw new Error("اختر مجلدًا يحتوي على 1 إلى 24 ملف برهان.");
   let root;
@@ -86,7 +86,7 @@ export async function nextFilename(action, raw, names, plan) {
   let marker = "@burhan-name-field@";
   while (fields.some(field => field.includes(marker))) marker += "@";
   const reply = await plan("file-name-v1\n" + marker + "\n" + fields.join("\n" + marker + "\n"));
-  const match = /^([^\r\n]+\.burhan)\n$/u.exec(reply);
+  const match = /^([^\r\n]+\.(?:burhan|برهان))\n$/u.exec(reply);
   if (!match) throw new Error("تعذّر اختيار اسم الملف.");
   return match[1];
 }
