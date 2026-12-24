@@ -1,7 +1,7 @@
 // Application releases are staged separately from the version the user selected.
 const scope = new URL(self.registration.scope);
 const prefix = "burhan-editor-shell:" + scope.href + ":";
-const cacheName = prefix + "v2-97ea03e6b09963e0"; // generated-bundle-revision
+const cacheName = prefix + "v2-f6b34995e81da1df"; // generated-bundle-revision
 const stateCache = "burhan-editor-choice:" + scope.href;
 const choiceKey = new URL(".burhan-selected-release",scope).href;
 const root = new URL("Burhan-Editor.html", scope).href;
@@ -14,7 +14,7 @@ const assets = new Map([
   ["icons/icon-192.png", /^image\/png$/i],
   ["icons/icon-512.png", /^image\/png$/i],
 ].map(([path, type]) => [new URL(path, scope).href, type]));
-const integrity = {"Burhan-Editor.html":"a1e06bb1c764c06203277b5cec2abf1424db54dc5e5b995cb8d24b3422bb8355","web/Burhan-Editor.html":"c199c6f93039b355604b5dbd573c49a6563b3c10ddf53319192d0ce7e5984ef4","manifest.json":"729cc1e2e51709569970f5c1bc5a048ec3c5610ef01f82ef8c22ba5c6693372c","icons/icon-32.png":"5d5830271a33bf1b08a736c504a4bc46038d21292782bebc4259ce3406c0f59c","icons/icon-192.png":"c82f027086acd8de520c9635919c60a20505f23ea6e55aca5e8dcf8373c9b9af","icons/icon-512.png":"1826e735d04ef76b5f402b92430700b19e03c7a3a71d0cd3f18d42b047472492"}; // generated-install-integrity
+const integrity = {"Burhan-Editor.html":"081dbd3ac6f1989b97d7f3e3a1de7f634094604afee7d765a7d08532e56b79ea","web/Burhan-Editor.html":"bf202efdf1937535041ddfa471b770fe2e6fc1b8ffb92e35c1824fda611baa47","manifest.json":"729cc1e2e51709569970f5c1bc5a048ec3c5610ef01f82ef8c22ba5c6693372c","icons/icon-32.png":"5d5830271a33bf1b08a736c504a4bc46038d21292782bebc4259ce3406c0f59c","icons/icon-192.png":"c82f027086acd8de520c9635919c60a20505f23ea6e55aca5e8dcf8373c9b9af","icons/icon-512.png":"1826e735d04ef76b5f402b92430700b19e03c7a3a71d0cd3f18d42b047472492"}; // generated-install-integrity
 
 async function selectedRelease() {
   const saved = await caches.match(choiceKey, {cacheName:stateCache});

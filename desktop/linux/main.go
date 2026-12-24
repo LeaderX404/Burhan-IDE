@@ -258,6 +258,7 @@ func handler(html []byte, host, token, server, compiler string, mazalRoots ...st
 	script := `<script>Object.defineProperty(globalThis,"burhanNativeDiagnostics",{value:async function(source,version){const res=await fetch("/__burhan/diagnostic",{method:"POST",headers:{"Content-Type":"application/json","X-Burhan-Session":` + strconv.Quote(token) + `},body:JSON.stringify({source,version}),credentials:"same-origin",cache:"no-store",redirect:"error"});if(!res.ok)throw Error("native LSP unavailable");return res.json()},writable:false,configurable:false});</script>`
 	if mazalAvailable(root) {
 		script += `<script>Object.defineProperty(globalThis,"burhanNativeIsolated",{value:async function(wasm){const res=await fetch("/__burhan/isolated",{method:"POST",headers:{"Content-Type":"application/wasm","X-Burhan-Session":` + strconv.Quote(token) + `},body:wasm,credentials:"same-origin",cache:"no-store",redirect:"error"});if(!res.ok)throw Error("isolated host or receipt unavailable");return res.json()},writable:false,configurable:false});</script>`
+		script += `<script>Object.defineProperty(globalThis,"burhanNativeApplication",{value:async function(wasm,metadata){const len=new Uint8Array(4);new DataView(len.buffer).setUint32(0,metadata.length);const res=await fetch("/__burhan/application",{method:"POST",headers:{"Content-Type":"application/octet-stream","X-Burhan-Session":` + strconv.Quote(token) + `},body:new Blob([len,metadata,wasm]),credentials:"same-origin",cache:"no-store",redirect:"error"});if(!res.ok)throw Error("application host unavailable");return res.json()},writable:false,configurable:false});</script>`
 	}
 	page := bytes.Replace(html, []byte("</head>"), []byte(script+"</head>"), 1)
 	slot := make(chan struct{}, 1)
@@ -275,12 +276,16 @@ func handler(html []byte, host, token, server, compiler string, mazalRoots ...st
 			w.Write(page)
 			return
 		}
-		if (r.URL.Path != "/__burhan/diagnostic" && r.URL.Path != "/__burhan/isolated") || r.Method != "POST" {
+		if (r.URL.Path != "/__burhan/diagnostic" && r.URL.Path != "/__burhan/isolated" && r.URL.Path != "/__burhan/application") || r.Method != "POST" {
 			http.NotFound(w, r)
 			return
 		}
 		if r.Header.Get("Origin") != origin || subtle.ConstantTimeCompare([]byte(r.Header.Get("X-Burhan-Session")), []byte(token)) != 1 {
 			http.Error(w, "forbidden", 403)
+			return
+		}
+		if r.URL.Path == "/__burhan/application" {
+			applicationHTTP(w, r, root, isolatedSlot)
 			return
 		}
 		if r.URL.Path == "/__burhan/isolated" {

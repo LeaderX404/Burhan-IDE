@@ -28,6 +28,7 @@
       <div class="toolbar" dir="rtl">
         <button id="run" class="run" type="button" title="شغّل (Ctrl+Enter)" aria-keyshortcuts="Control+Enter Meta+Enter"><svg><use href="#i-play"/></svg>شغّل</button>
         <button id="run-isolated" type="button" title="شغّل Wasm عبر مَعْزَل المحلي (Linux)">شغّل معزولًا</button>
+        <button id="isolated-app-open" type="button" title="اختبر واجهة أو طلب HTTP معزول">تطبيق معزول</button>
         <button id="check" type="button" title="تحقّق من الشيفرة دون تشغيلها">تحقّق</button>
         <button id="cancel" type="button" hidden>أوقف</button>
         <button id="test-project" type="button">اختبر المشروع</button>
@@ -100,7 +101,7 @@
             <pre id="output" class="output" dir="auto" tabindex="0" aria-live="polite">لا توجد مخرجات. شغّل الملف لعرض النتيجة.</pre>
             <button id="diagnostic-jump" type="button" hidden>انتقل إلى سطر الخطأ</button>
             <nav id="suite-diagnostic-jumps" aria-label="مواضع أخطاء الاختبارات" hidden></nav>
-            <button id="preview-output" type="button" hidden>عاين الناتج كصفحة HTML</button>
+            <section id="isolated-app-view" aria-label="واجهة التطبيق المعزول" hidden></section><button id="preview-output" type="button" hidden>عاين الناتج كصفحة HTML</button>
             <a id="download-wasm" download="program.wasm" hidden>نزّل program.wasm</a>
           </div>
           <section id="problems-pane" class="console-body" dir="rtl" aria-label="مشكلات الترجمة" hidden><p id="problems-status" role="status" tabindex="0">لا توجد مشكلات ترجمة معروفة. اضغط «تحقّق» لفحص الملف.</p><div role="group" aria-label="التنقل بين المشكلات"><button id="problem-previous" type="button" aria-keyshortcuts="Shift+F8" disabled>المشكلة السابقة</button><button id="problem-next" type="button" aria-keyshortcuts="F8" disabled>المشكلة التالية</button></div><ul id="problems-list" aria-label="أخطاء المترجم"></ul></section>
@@ -114,6 +115,7 @@
             <label>مترجم WebAssembly
               <select id="backend"><option value="sovereign">برهان السيادي (burhan.syscall)</option></select>
             </label>
+            <section id="isolated-app-options" aria-label="معاينة التطبيقات في مَعْزَل"><h3>تطبيقات مَعْزَل: HTTP وواجهة تفاعلية</h3><p>اختبر المشروع الحالي أو اختر وحدة Wasm مبنية. التنفيذ طلب واحد أو حدث واحد مستقل؛ لا شبكة داخل الضيف.</p><label for="application-wasm">وحدة Wasm اختيارية</label><input id="application-wasm" type="file" accept=".wasm,application/wasm"></input><button id="application-clear" type="button">استخدم المشروع الحالي</button><label for="application-method">طريقة HTTP</label><select id="application-method"><option value="GET">GET</option><option value="POST">POST</option><option value="PUT">PUT</option><option value="PATCH">PATCH</option><option value="DELETE">DELETE</option><option value="HEAD">HEAD</option></select><label for="application-target">المسار المحلي داخل التطبيق</label><input id="application-target" type="text" value="/" dir="ltr" maxlength="2048"></input><label for="application-body">متن الطلب (ليس stdin)</label><textarea id="application-body" rows="3" maxlength="4096"></textarea><button id="run-http-app" type="button">أرسل طلب HTTP معزولًا</button><button id="run-gui-app" type="button">افتح واجهة GUI معزولة</button></section>
             <section aria-label="نَسَق"><button id="nasaq-preview" type="button">عاين تنسيق نَسَق</button><button id="nasaq-lint" type="button">دقّق بنَسَق</button><button id="nasaq-cancel" type="button" hidden>ألغِ طلب نَسَق</button><button id="nasaq-apply" type="button" hidden>طبّق التنسيق</button><p id="nasaq-status" role="status"></p><pre id="nasaq-result" class="output" dir="auto" tabindex="0" hidden></pre></section>
             <button id="share" type="button">رابط مشاركة</button>
             <button id="save-source" type="button">نزّل ملف الشيفرة</button>

@@ -47,3 +47,13 @@ LICENSE 00ff38ecf59ce32256621c71506d4dd3a4f2977e
 # Git SHA-256 revision (64 hex; not an existing Nasij admission)
 Mazal-0.1.0-preview-archive-sha256 d17a1d3bc6f3c67286b2d4054f79e27befdb83171c97a1d9a26bd01ff0e24b88
 Mazal-0.1.0-preview-elf-sha256 30b528cf8b95420cfaf8c6896d4c5f1a7b4e6acd2a20a7248ef556c9ff8855ba
+
+# Isolated application fixtures using actual independent Burhan-Web
+# https://github.com/LeaderX404/Burhan-Web/tree/b9e9a92072052f59c9c2239dedf30c1ffffc6c72
+# Parent cross wasm seed from 8bec00e032e0de300a84bf8d23a7870c2d0b2a1f
+framework.burhan-sha256 f6f711cb22a780c5c3bd54ae492d038eaaed55fff491d4774304cb1081c95259
+http_app.burhan-sha256 ece1e3d41b90e6c157485d9db0ccd1acbb786930ad9fa221ec5fed2864708df0
+Mazal-GUI-fixture-wasm-sha256 9c8aa086ca46ecb3d4a1c9cb7ccce208cc48905ee74ddd241d9e3853b47fdd36
+Mazal-HTTP-fixture-wasm-sha256 ce0d4fe802a2e57e6150fe0fa1705f1138791fea91b4e10c05556dbabc84f01f
+# Contract and example-only Mazal revision, original engine remains pinned to #1:
+# https://github.com/LeaderX404/Mazal/tree/238c90476c2c93d68b0beaea12a4a2b46a4ae095cabbca80328c7eb28dfaf2ae

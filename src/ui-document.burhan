@@ -411,6 +411,7 @@
                                     ["text"، "\n            "]،
                                     ["element"، "nav"، [["id"، "suite-diagnostic-jumps"]، ["aria-label"، "مواضع أخطاء الاختبارات"]، ["hidden"]]، []]،
                                     ["text"، "\n            "]،
+                                    ["element"، "section"، [["id"، "isolated-app-view"]، ["aria-label"، "واجهة التطبيق المعزول"]، ["hidden"]]، []]،
                                     ["element"، "button"، [["id"، "preview-output"]، ["type"، "button"]، ["hidden"]]، [["text"، "عاين الناتج كصفحة HTML"]]]،
                                     ["text"، "\n            "]،
                                     ["element"، "a"، [["id"، "download-wasm"]، ["download"، "program.wasm"]، ["hidden"]]، [
@@ -449,6 +450,29 @@
                                         ["text"، "مترجم WebAssembly\n              "]،
                                         ["component"، "backend"]،
                                         ["text"، "\n            "]
+                                    ]]،
+                                    ["text"، "\n            "]،
+                                    ["element"، "section"، [["id"، "isolated-app-options"]، ["aria-label"، "معاينة التطبيقات في مَعْزَل"]]، [
+                                        ["element"، "h3"، []، [["text"، "تطبيقات مَعْزَل: HTTP وواجهة تفاعلية"]]]،
+                                        ["element"، "p"، []، [["text"، "اختبر المشروع الحالي أو اختر وحدة Wasm مبنية. التنفيذ طلب واحد أو حدث واحد مستقل؛ لا شبكة داخل الضيف."]]]،
+                                        ["element"، "label"، [["for"، "application-wasm"]]، [["text"، "وحدة Wasm اختيارية"]]]،
+                                        ["element"، "input"، [["id"، "application-wasm"]، ["type"، "file"]، ["accept"، ".wasm,application/wasm"]]، []]،
+                                        ["element"، "button"، [["id"، "application-clear"]، ["type"، "button"]]، [["text"، "استخدم المشروع الحالي"]]]،
+                                        ["element"، "label"، [["for"، "application-method"]]، [["text"، "طريقة HTTP"]]]،
+                                        ["element"، "select"، [["id"، "application-method"]]، [
+                                            ["element"، "option"، [["value"، "GET"]]، [["text"، "GET"]]]،
+                                            ["element"، "option"، [["value"، "POST"]]، [["text"، "POST"]]]،
+                                            ["element"، "option"، [["value"، "PUT"]]، [["text"، "PUT"]]]،
+                                            ["element"، "option"، [["value"، "PATCH"]]، [["text"، "PATCH"]]]،
+                                            ["element"، "option"، [["value"، "DELETE"]]، [["text"، "DELETE"]]]،
+                                            ["element"، "option"، [["value"، "HEAD"]]، [["text"، "HEAD"]]]
+                                        ]]،
+                                        ["element"، "label"، [["for"، "application-target"]]، [["text"، "المسار المحلي داخل التطبيق"]]]،
+                                        ["element"، "input"، [["id"، "application-target"]، ["type"، "text"]، ["value"، "/"]، ["dir"، "ltr"]، ["maxlength"، "2048"]]، []]،
+                                        ["element"، "label"، [["for"، "application-body"]]، [["text"، "متن الطلب (ليس stdin)"]]]،
+                                        ["element"، "textarea"، [["id"، "application-body"]، ["rows"، "3"]، ["maxlength"، "4096"]]، []]،
+                                        ["element"، "button"، [["id"، "run-http-app"]، ["type"، "button"]]، [["text"، "أرسل طلب HTTP معزولًا"]]]،
+                                        ["element"، "button"، [["id"، "run-gui-app"]، ["type"، "button"]]، [["text"، "افتح واجهة GUI معزولة"]]]
                                     ]]،
                                     ["text"، "\n            "]،
                                     ["element"، "section"، [["aria-label"، "نَسَق"]]، [
