@@ -1,5 +1,6 @@
-// The only new native capability is a fixed Mazal 0.1.0 Wasm invocation.
-// The HTTP request contains bytes, never paths, commands, argv or environment.
+// Fixed Mazal 0.1.0 Wasm invocation. Ordinary Run accepts only module bytes;
+// the separate typed application broker supplies bounded guest data arguments.
+// No request selects a host path, command, environment or arbitrary argv.
 package main
 
 import (
@@ -143,8 +144,16 @@ func mazalAvailable(root string) bool {
 	return root != "" && filepath.IsAbs(root) && pinnedExecutable(filepath.Join(root, "معزل"), mazalHash) == nil
 }
 
-func runMazal(root string, module []byte) (mazalResult, error) {
+func runMazal(root string, module []byte, dataArgs ...string) (mazalResult, error) {
 	var result mazalResult
+	if len(dataArgs) > 3 {
+		return result, errors.New("invalid application data")
+	}
+	for _, arg := range dataArgs {
+		if !safeArg(arg, 4096) {
+			return result, errors.New("invalid application data")
+		}
+	}
 	if !mazalAvailable(root) || len(module) < 8 || len(module) > maxModule || !bytes.Equal(module[:8], []byte{0, 97, 115, 109, 1, 0, 0, 0}) {
 		return result, errors.New("invalid provider or Wasm")
 	}
@@ -164,7 +173,8 @@ func runMazal(root string, module []byte) (mazalResult, error) {
 	// Do not tie supervision to browser disconnection: a disconnected
 	// requester does not imply that the native workload has been cancelled.
 	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
-	out, exit, err := mazalCommand(ctx, exe, "run", filepath.Join(root, "مزود"), digest, path, audit)
+	args := append([]string{"run", filepath.Join(root, "مزود"), digest, path, audit}, dataArgs...)
+	out, exit, err := mazalCommand(ctx, exe, args...)
 	cancel()
 	if err != nil {
 		return result, err

@@ -15,6 +15,7 @@ const run = get("run");
 const cancel = get("cancel");
 const isolatedButton = get("run-isolated");
 const nativeIsolated = typeof globalThis.burhanNativeIsolated === "function" ? globalThis.burhanNativeIsolated : null;
+const nativeApp = typeof globalThis.burhanNativeApplication === "function" ? globalThis.burhanNativeApplication : null;
 const status = get("editor-status");
 let localDefinitionJob;
 const historyCommands = new Map([["navigation-back", -1], ["navigation-forward", 1]]);
@@ -1405,6 +1406,8 @@ function selectSourceLine(line, character, endCharacter) {
 diagnosticJump.addEventListener("click", () => jumpToDiagnostic(jumpTarget));
 
 function clearDownload() {
+  get("isolated-app-view").replaceChildren();
+  get("isolated-app-view").hidden = true;
   for (const {link,url} of isolatedDownloads.splice(0)) { URL.revokeObjectURL(url); link.remove(); }
   if (downloadURL) URL.revokeObjectURL(downloadURL);
   downloadURL = null;
@@ -1431,6 +1434,7 @@ function idle(message) {
   engine.textContent = message;
   run.disabled = false;
   isolatedButton.disabled = false;
+  get("run-http-app").disabled = get("run-gui-app").disabled = false;
   get("check").disabled = false;
   get("test-project").disabled = false;
   cancel.hidden = true;
@@ -1498,6 +1502,7 @@ async function runPolicy(action, request, dependencies = request.files) {
 }
 function lockRun() {
   run.disabled = isolatedButton.disabled = get("check").disabled = get("test-project").disabled = true;
+  get("run-http-app").disabled = get("run-gui-app").disabled = true;
   cancel.hidden = false;
 }
 async function startNextTest() {
@@ -1546,13 +1551,23 @@ function startRun() {
     return recordTest({ kind: "error", text });
   }, 60000);
 }
-function nativeSnapshotCurrent(request, workspace) {
-  if (pending !== request || !workspace || files !== workspace.files ||
+function snapshotFilesCurrent(request, workspace) {
+  if (!workspace || files !== workspace.files ||
       files.length !== workspace.byName.size) return false;
   const byName = new Map([[request.name, request.source], ...request.files]);
   return [...workspace.byName].every(([name, file]) => diagnosticFile({
     workspace: workspace.files, file, name, source: byName.get(name), revision: workspace.revisions.get(name)
   }));
+}
+function nativeSnapshotCurrent(request, workspace) {
+  return pending === request && snapshotFilesCurrent(request,workspace);
+}
+function applicationSnapshotCurrent(request,workspace) {
+  return request.artifact ? get("application-wasm").files[0]===request.artifact :
+    current===request.name && snapshotFilesCurrent(request,workspace) && !get("application-wasm").files?.[0];
+}
+function isolatedSnapshotCurrent(request,workspace) {
+  return pending===request && (request.application ? applicationSnapshotCurrent(request,workspace) : snapshotFilesCurrent(request,workspace));
 }
 function nativeLocation(range, spans) {
   if (!range || !Number.isSafeInteger(range.start?.line) || range.start.line < 0 ||
@@ -1631,14 +1646,14 @@ async function finishNativeProject(data, activeWorker) {
 // independently binds them to this compilation and renders only literal text.
 async function finishIsolated(data, activeWorker) {
   const request = pending, workspace = runWorkspace;
-  if (!request?.isolated || !(data.wasm instanceof Uint8Array) || !nativeSnapshotCurrent(request, workspace)) {
+  if (!request?.isolated || !(data.wasm instanceof Uint8Array) || !isolatedSnapshotCurrent(request, workspace)) {
     write("تغيّر المشروع أو لم ينتج ملف Wasm صالحًا؛ أعد التشغيل المعزول.", true);
     idle("لم يُشغّل مَعْزَل."); return;
   }
   if (data.wasm.length < 8 || data.wasm.length >= 8*1024*1024) {
     write("تجاوز ملف Wasm حدود مَعْزَل.", true); idle("لم يُشغّل مَعْزَل."); return;
   }
-  updateProblems(data, request, workspace);
+  if (!request.artifact) updateProblems(data, request, workspace);
   const digest = async bytes => [...new Uint8Array(await crypto.subtle.digest("SHA-256",bytes))].map(x=>x.toString(16).padStart(2,"0")).join("");
   const decode64 = (value,limit) => {
     if (typeof value!=="string" || value.length>4*Math.ceil(limit/3)) throw Error("invalid stream");
@@ -1656,7 +1671,7 @@ async function finishIsolated(data, activeWorker) {
   try {
     const moduleSHA = await digest(data.wasm);
     if (worker!==activeWorker || pending!==request) return;
-    if (!nativeSnapshotCurrent(request,workspace) || input.value!=="") {
+    if (!isolatedSnapshotCurrent(request,workspace) || input.value!=="") {
       write("تغيّر المشروع أو المدخلات قبل التشغيل؛ لم يُستدعَ مَعْزَل.",true); idle("أعد التشغيل."); return;
     }
     // Mazal 0.1.0 owns the bounded native execution. Do not imply that
@@ -1665,9 +1680,11 @@ async function finishIsolated(data, activeWorker) {
     cancel.hidden = true;
     engine.textContent = "جارٍ التشغيل في مَعْزَل — انتظر انتهاء المهلة؛ الإيقاف اليدوي غير مدعوم بعد.";
     write("أُرسل Wasm إلى مَعْزَل المحلي. لا تشغيل بديل.");
-    const answer = await nativeIsolated(data.wasm);
+    const metadata = request.application ? new TextEncoder().encode(JSON.stringify(request.application)) : null;
+    const answer = metadata ? await nativeApp(data.wasm,metadata) : await nativeIsolated(data.wasm);
+    if (metadata && answer.request_sha256!==await digest(metadata)) throw Error("stale request envelope");
     if (worker!==activeWorker || pending!==request) return;
-    if (!nativeSnapshotCurrent(request,workspace)) {
+    if (!isolatedSnapshotCurrent(request,workspace)) {
       write("انتهى طلب مَعْزَل لمشروع تغيّر؛ أُهملت النتيجة القديمة.",true); idle("أعد التشغيل."); return;
     }
     const raw=decode64(answer.receipt,2048), out=decode64(answer.stdout,1048576), err=decode64(answer.stderr,1048576);
@@ -1680,7 +1697,7 @@ async function finishIsolated(data, activeWorker) {
         throw Error("invalid stream digest");
     }
     if (worker!==activeWorker || pending!==request) return;
-    if (!nativeSnapshotCurrent(request,workspace)) {
+    if (!isolatedSnapshotCurrent(request,workspace)) {
       write("تغيّر المشروع؛ أُهملت النتيجة القديمة.",true); idle("أعد التشغيل."); return;
     }
     const display=bytes=>new TextDecoder().decode(bytes.subarray(0,262144))+
@@ -1692,6 +1709,16 @@ async function finishIsolated(data, activeWorker) {
     save("stdout.log",out,"نزّل stdout الخام");
     save("stderr.log",err,"نزّل stderr الخام");
     save("result.json",raw,"نزّل إيصال مَعْزَل");
+    if (request.application) {
+      save("request.json",metadata,"نزّل بيانات الطلب");
+      if (ok && answer.protocol==="ok") {
+        try { displayApplication(request,workspace,out); }
+        catch { output.textContent += "\nصيغة ناتج التطبيق غير صالحة للعرض؛ السجل الخام محفوظ."; output.toggleAttribute("data-error",true); }
+      } else if (ok) {
+        output.textContent += "\nالبرنامج انتهى بنجاح لكن عقد نتيجة التطبيق غير صالح."; output.toggleAttribute("data-error",true);
+      }
+    }
+
     idle(ok?"اكتمل التشغيل المعزول بإيصال متحقق.":"نتيجة معزولة غير صفرية بإيصال متحقق.");
   } catch {
     if (worker===activeWorker && pending===request) {
@@ -1699,6 +1726,81 @@ async function finishIsolated(data, activeWorker) {
       idle("نتيجة غير متحققة.");
     }
   } finally {nativeRunActive=false;}
+}
+
+// Responses are data only. For HTTP, only explicitly requested HTML can use
+// the existing passive sandboxed preview; GUI controls emit bounded typed events.
+function displayApplication(request,workspace,bytes) {
+  const pane=get("isolated-app-view");
+  const text=new TextDecoder("utf-8",{fatal:true}).decode(bytes);
+  const stringOK=(value,limit)=>typeof value==="string" && !/[\u0000\ufffd]/u.test(value) && new TextEncoder().encode(value).length<=limit;
+  const add=(tag,value)=>{const node=document.createElement(tag);node.textContent=value;pane.append(node);return node;};
+  const idOK=value=>typeof value==="string" && /^[a-z0-9_-]{1,64}$/u.test(value);
+  if (request.application.kind==="http") {
+    const parts=text.match(/^mazal\.http\.v1\n([2-5][0-9]{2})\n([^\n]+)\n([\s\S]*)$/u);
+    if (!parts || !stringOK(parts[3],262144) ||
+        !/^(?:text\/(?:plain|html)|application\/json)(?:; charset=utf-8)?$/u.test(parts[2])) throw Error("invalid HTTP data");
+    if (parts[2].startsWith("application/json")) JSON.parse(parts[3]);
+    pane.replaceChildren();
+    add("h3","استجابة HTTP من التطبيق · "+parts[1]);
+    add("p",parts[2]);
+    const pre=add("pre",parts[3]);pre.className="output";
+    if (parts[2].startsWith("text/html")) {
+      explicitOutput=parts[3];previewOutput.hidden=false;
+    }
+    pane.hidden=false;return;
+  }
+  if (bytes.length>65536) throw Error("GUI response too large");
+  const view=JSON.parse(text);
+  if (view?.schema!=="mazal.view.v1" || !stringOK(view.title,256)||!view.title||
+      !stringOK(view.state,4096)||!Array.isArray(view.controls)||view.controls.length>32) throw Error("invalid GUI data");
+  const seen=new Set();
+  for(const c of view.controls) {
+    if (!stringOK(c?.label,4096) || (c.kind==="text" ? c.id!==undefined && c.id!=="" :
+        c.kind!=="button" || !c.label || !idOK(c.id) || c.id==="open" || seen.has(c.id))) throw Error("invalid control");
+    if (c.kind==="button")seen.add(c.id);
+  }
+  pane.replaceChildren();
+  add("h3",view.title);
+  for(const c of view.controls) {
+    if (c.kind==="text") add("p",c.label);
+    else {
+      const btn=add("button",c.label);btn.type="button";btn.dataset.event=c.id;
+      btn.addEventListener("click",()=>{
+        if (pending) return;
+        if (!applicationSnapshotCurrent(request,workspace)) {
+          pane.replaceChildren();pane.hidden=true;
+          write("تغيّر المشروع أو ملف Wasm؛ افتح الواجهة من جديد.",true);return;
+        }
+        runApplication({kind:"gui",event:c.id,state:view.state});
+      });
+    }
+  }
+  pane.hidden=false;
+}
+
+async function runApplication(application) {
+  if (pending) return;
+  if (!nativeApp || input.value!=="") {
+    showConsole("output");clearDownload();
+    write(!nativeApp?"معاينة التطبيق تتطلب مضيف Studio Linux مع مَعْزَل؛ لم يُنفّذ التطبيق.":
+      "مدخلات stdin غير مدعومة؛ استخدم متن الطلب المخصص، وأفرغ المدخلات العادية.",true);return;
+  }
+  const artifact=get("application-wasm").files?.[0];
+  if (!artifact) return runProgram(false,true,application);
+  showConsole("output");clearDownload();
+  if (artifact.size<8 || artifact.size>=8*1024*1024) {
+    write("ملف Wasm خارج حدود مَعْزَل.",true);return;
+  }
+  const request=pending={type:"artifact-app",isolated:true,application,artifact};
+  lockRun();
+  try {
+    const wasm=new Uint8Array(await artifact.arrayBuffer());
+    if (pending!==request)return;
+    await finishIsolated({wasm,compilation:"ok"},worker);
+  } catch {
+    if(pending===request){write("تعذّر قراءة ملف Wasm.",true);idle("لم يُنفّذ التطبيق.");}
+  }
 }
 
 function startWorker() {
@@ -1775,7 +1877,7 @@ function startWorker() {
     stop("تعذّر تشغيل مترجم برهان في هذا المتصفح.");
   }
 }
-async function runProgram(check = false, isolated = false) {
+async function runProgram(check = false, isolated = false, application = null) {
   if (pending) return;
   showConsole("output");
   clearDownload();
@@ -1788,7 +1890,7 @@ async function runProgram(check = false, isolated = false) {
   runWorkspace = { files, byName: new Map(files.map(file => [file.name, file])),
     revisions: new Map(files.map(file => [file.name, revisions.get(file) || 0])) };
   const request = pending = { type: "run", source: program.value, name: current, files: dependencies,
-    input: check ? "" : input.value, mode: check ? "check" : isolated ? "asm" : mode.value, backend: "sovereign", isolated,
+    input: check ? "" : input.value, mode: check ? "check" : isolated ? "asm" : mode.value, backend: "sovereign", isolated, application,
     nativeLsp: check && !!nativeDiagnostics, version: ++nextDiagnosticVersion };
   lockRun();
   const reason = await runPolicy(check ? "check" : "run", request);
@@ -1803,6 +1905,11 @@ async function runProgram(check = false, isolated = false) {
 }
 run.addEventListener("click", () => runProgram());
 isolatedButton.addEventListener("click", () => runProgram(false,true));
+get("isolated-app-open").addEventListener("click",()=>{showConsole("options");get("application-method").focus();});
+get("application-clear").addEventListener("click",()=>{get("application-wasm").value="";});
+get("run-http-app").addEventListener("click",()=>runApplication({kind:"http",method:get("application-method").value,target:get("application-target").value,body:get("application-body").value}));
+get("run-gui-app").addEventListener("click",()=>runApplication({kind:"gui",event:"open",state:""}));
+
 get("check").addEventListener("click", () => runProgram(true));
 get("test-project").addEventListener("click", runProjectTests);
 cancel.addEventListener("click", () => stop(suite ? "أُوقف تشغيل الاختبارات." : "أُوقف التشغيل.", false));

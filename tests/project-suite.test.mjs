@@ -101,7 +101,7 @@ async function harness(cases, intercept, policy = planWorkspace) {
     terminate() { this.closed = true; }
   }
   const global = { get, Worker, workerURL: "inline", showConsole() {},
-    nativeDiagnostics: null, nativeIsolated: null, revisions: new WeakMap(), nextDiagnosticVersion: 0,
+    nativeDiagnostics: null, nativeIsolated: null, nativeApp: null, revisions: new WeakMap(), nextDiagnosticVersion: 0,
     current: "main.burhan", files: cases, searchField: get("project-search-query"), explicitOutput: null, previewOutput: get("preview-output"),
     program: get("program"), input: get("input"), mode: get("mode"), output: get("output"),
     run: get("run"), isolatedButton: get("run-isolated"), cancel: get("cancel"), engine: get("engine"),
