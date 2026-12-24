@@ -101,10 +101,10 @@ async function harness(cases, intercept, policy = planWorkspace) {
     terminate() { this.closed = true; }
   }
   const global = { get, Worker, workerURL: "inline", showConsole() {},
-    nativeDiagnostics: null, revisions: new WeakMap(), nextDiagnosticVersion: 0,
+    nativeDiagnostics: null, nativeIsolated: null, revisions: new WeakMap(), nextDiagnosticVersion: 0,
     current: "main.burhan", files: cases, searchField: get("project-search-query"), explicitOutput: null, previewOutput: get("preview-output"),
     program: get("program"), input: get("input"), mode: get("mode"), output: get("output"),
-    run: get("run"), cancel: get("cancel"), engine: get("engine"),
+    run: get("run"), isolatedButton: get("run-isolated"), cancel: get("cancel"), engine: get("engine"),
     document: { createElement() { return { children: [], addEventListener() {},
       append(...children) { children.forEach(child => { child.parent = this; }); this.children.push(...children); },
       remove() { this.parent.children = this.parent.children.filter(child => child !== this); }
@@ -212,4 +212,13 @@ test("Arabic project tests are discovered without treating data files as source"
   const names = ["رئيسي.برهان","اختبار.برهان","اختبارات/جمع.test.برهان","test_legacy.burhan",
     "اختبارات/مساعد.برهان","اختبار_جمع.برهان","اختبار.نص","اختبار.فقرة"];
   assert.deepEqual(await call("tests-v1", ...names), ["test_legacy.burhan","اختبار.برهان","اختبار_جمع.برهان","اختبارات/جمع.test.برهان"].sort());
+});
+
+test("isolated button without a native provider never dispatches ordinary Run", async () => {
+  const f = await harness([file("main.burhan",'اطبع_سطر "لا يُشغّل"')]);
+  f.click("run-isolated");
+  await f.flush();
+  assert.match(f.get("output").textContent,/مَعْزَل غير متاح/u);
+  assert.equal(f.workers(),0);
+  assert.equal(f.history.length,0);
 });

@@ -41,3 +41,9 @@ LICENSE 00ff38ecf59ce32256621c71506d4dd3a4f2977e
 # Compiler main 8bec00e032e0de300a84bf8d23a7870c2d0b2a1f, Linux x64 seed
 # SHA-256 9717e99cbc4d4c7ddec4c516ace066d7c6d986dd9ffc900d442b0b64d7fd09d2.
 # Same sovereign Wasm seed at 30b420a1 and 8bec00e0; no browser compiler update required.
+
+# مَعْزَل: independent native isolated runner (Linux x86-64 only)
+# https://github.com/LeaderX404/Mazal/tree/8d5df2ee83fbd231955e1d94e7277366d0b0743d52283bc8175362b7b49edc54
+# Git SHA-256 revision (64 hex; not an existing Nasij admission)
+Mazal-0.1.0-preview-archive-sha256 d17a1d3bc6f3c67286b2d4054f79e27befdb83171c97a1d9a26bd01ff0e24b88
+Mazal-0.1.0-preview-elf-sha256 30b528cf8b95420cfaf8c6896d4c5f1a7b4e6acd2a20a7248ef556c9ff8855ba

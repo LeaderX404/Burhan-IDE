@@ -13,6 +13,8 @@ const examples = get("examples");
 const output = get("output");
 const run = get("run");
 const cancel = get("cancel");
+const isolatedButton = get("run-isolated");
+const nativeIsolated = typeof globalThis.burhanNativeIsolated === "function" ? globalThis.burhanNativeIsolated : null;
 const status = get("editor-status");
 let localDefinitionJob;
 const historyCommands = new Map([["navigation-back", -1], ["navigation-forward", 1]]);
@@ -1216,6 +1218,8 @@ let pending;
 let suite;
 let timer;
 let downloadURL;
+const isolatedDownloads = [];
+let nativeRunActive = false;
 const download = get("download-wasm");
 const diagnosticJump = get("diagnostic-jump");
 const suiteJumps = get("suite-diagnostic-jumps");
@@ -1401,6 +1405,7 @@ function selectSourceLine(line, character, endCharacter) {
 diagnosticJump.addEventListener("click", () => jumpToDiagnostic(jumpTarget));
 
 function clearDownload() {
+  for (const {link,url} of isolatedDownloads.splice(0)) { URL.revokeObjectURL(url); link.remove(); }
   if (downloadURL) URL.revokeObjectURL(downloadURL);
   downloadURL = null;
   download.hidden = true;
@@ -1425,6 +1430,7 @@ function idle(message) {
   runWorkspace = undefined;
   engine.textContent = message;
   run.disabled = false;
+  isolatedButton.disabled = false;
   get("check").disabled = false;
   get("test-project").disabled = false;
   cancel.hidden = true;
@@ -1436,6 +1442,7 @@ function dropWorker() {
   ready = false;
 }
 async function stop(text, isError = true) {
+  if (nativeRunActive) return; // No false claim of native cancellation.
   const previous = suite;
   suite = null;
   dropWorker();
@@ -1490,7 +1497,7 @@ async function runPolicy(action, request, dependencies = request.files) {
   } catch { return fallback; }
 }
 function lockRun() {
-  run.disabled = get("check").disabled = get("test-project").disabled = true;
+  run.disabled = isolatedButton.disabled = get("check").disabled = get("test-project").disabled = true;
   cancel.hidden = false;
 }
 async function startNextTest() {
@@ -1620,6 +1627,80 @@ async function finishNativeProject(data, activeWorker) {
     }
   }
 }
+// The native host verifies the exact receipt, module and streams. The UI
+// independently binds them to this compilation and renders only literal text.
+async function finishIsolated(data, activeWorker) {
+  const request = pending, workspace = runWorkspace;
+  if (!request?.isolated || !(data.wasm instanceof Uint8Array) || !nativeSnapshotCurrent(request, workspace)) {
+    write("تغيّر المشروع أو لم ينتج ملف Wasm صالحًا؛ أعد التشغيل المعزول.", true);
+    idle("لم يُشغّل مَعْزَل."); return;
+  }
+  if (data.wasm.length < 8 || data.wasm.length >= 8*1024*1024) {
+    write("تجاوز ملف Wasm حدود مَعْزَل.", true); idle("لم يُشغّل مَعْزَل."); return;
+  }
+  updateProblems(data, request, workspace);
+  const digest = async bytes => [...new Uint8Array(await crypto.subtle.digest("SHA-256",bytes))].map(x=>x.toString(16).padStart(2,"0")).join("");
+  const decode64 = (value,limit) => {
+    if (typeof value!=="string" || value.length>4*Math.ceil(limit/3)) throw Error("invalid stream");
+    const b=Uint8Array.from(atob(value),x=>x.charCodeAt(0));
+    if (b.length>limit) throw Error("oversized stream");
+    return b;
+  };
+  const save = (name, bytes, title) => {
+    const link=document.createElement("a");
+    const url=URL.createObjectURL(new Blob([bytes],{type:"application/octet-stream"}));
+    link.href=url; link.download=name; link.textContent=title;
+    download.after(link);
+    isolatedDownloads.push({link,url});
+  };
+  try {
+    const moduleSHA = await digest(data.wasm);
+    if (worker!==activeWorker || pending!==request) return;
+    if (!nativeSnapshotCurrent(request,workspace) || input.value!=="") {
+      write("تغيّر المشروع أو المدخلات قبل التشغيل؛ لم يُستدعَ مَعْزَل.",true); idle("أعد التشغيل."); return;
+    }
+    // Mazal 0.1.0 owns the bounded native execution. Do not imply that
+    // terminating the browser worker or aborting fetch cancels that process.
+    nativeRunActive = true;
+    cancel.hidden = true;
+    engine.textContent = "جارٍ التشغيل في مَعْزَل — انتظر انتهاء المهلة؛ الإيقاف اليدوي غير مدعوم بعد.";
+    write("أُرسل Wasm إلى مَعْزَل المحلي. لا تشغيل بديل.");
+    const answer = await nativeIsolated(data.wasm);
+    if (worker!==activeWorker || pending!==request) return;
+    if (!nativeSnapshotCurrent(request,workspace)) {
+      write("انتهى طلب مَعْزَل لمشروع تغيّر؛ أُهملت النتيجة القديمة.",true); idle("أعد التشغيل."); return;
+    }
+    const raw=decode64(answer.receipt,2048), out=decode64(answer.stdout,1048576), err=decode64(answer.stderr,1048576);
+    const receipt=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(raw));
+    if (receipt.schema!=="mazal.result.v1" || receipt.backend!=="burhan-wasm-isolated-v1" ||
+        receipt.module_sha256!==moduleSHA || !Number.isSafeInteger(receipt.exit_status) ||
+        receipt.exit_status<0 || receipt.exit_status>255 || out.length+err.length>1048576) throw Error("invalid receipt");
+    for(const [name,bytes] of [["stdout",out],["stderr",err]]) {
+      if (receipt[name]?.file!==name || receipt[name].bytes!==bytes.length || receipt[name].sha256!==await digest(bytes))
+        throw Error("invalid stream digest");
+    }
+    if (worker!==activeWorker || pending!==request) return;
+    if (!nativeSnapshotCurrent(request,workspace)) {
+      write("تغيّر المشروع؛ أُهملت النتيجة القديمة.",true); idle("أعد التشغيل."); return;
+    }
+    const display=bytes=>new TextDecoder().decode(bytes.subarray(0,262144))+
+      (bytes.length>262144?"\n[اختُصر العرض فقط؛ نزّل الملف الكامل.]":"");
+    const ok=receipt.exit_status===0;
+    write((ok?"نجح التشغيل المعزول":"انتهى التنفيذ المعزول بحالة غير صفرية")+
+      " · مَعْزَل · رمز الخروج: "+receipt.exit_status+"\nSHA-256: "+moduleSHA+
+      "\nstdout ("+out.length+" بايت):\n"+display(out)+"\nstderr ("+err.length+" بايت):\n"+display(err),!ok);
+    save("stdout.log",out,"نزّل stdout الخام");
+    save("stderr.log",err,"نزّل stderr الخام");
+    save("result.json",raw,"نزّل إيصال مَعْزَل");
+    idle(ok?"اكتمل التشغيل المعزول بإيصال متحقق.":"نتيجة معزولة غير صفرية بإيصال متحقق.");
+  } catch {
+    if (worker===activeWorker && pending===request) {
+      write("تعذّر موصل مَعْزَل أو التحقق من الإيصال. لم يُستعمل تشغيل بديل؛ إذا انقطع الاتصال فانتظر مهلة المشرف.",true);
+      idle("نتيجة غير متحققة.");
+    }
+  } finally {nativeRunActive=false;}
+}
+
 function startWorker() {
   try {
     worker = makeWorker();
@@ -1664,6 +1745,7 @@ function startWorker() {
       }
       if (suite) return recordTest(data);
       if (data.kind === "native-project") return finishNativeProject(data, activeWorker);
+      if (data.kind === "isolated-module") return finishIsolated(data, activeWorker);
       if (pending?.nativeFallback && !nativeSnapshotCurrent(pending, runWorkspace)) {
         write("تغيّر المشروع أثناء الفحص؛ أعد التحقق.", true); idle("تغيّر المشروع."); return;
       }
@@ -1693,15 +1775,20 @@ function startWorker() {
     stop("تعذّر تشغيل مترجم برهان في هذا المتصفح.");
   }
 }
-async function runProgram(check = false) {
+async function runProgram(check = false, isolated = false) {
   if (pending) return;
   showConsole("output");
   clearDownload();
+  if (isolated && (!nativeIsolated || input.value !== "")) {
+    write(!nativeIsolated ? "مَعْزَل غير متاح في هذه النسخة؛ استخدم حزمة Studio Linux المخصصة. لم يُشغّل البرنامج." :
+      "مَعْزَل 0.1.0 لا يدعم stdin؛ أفرغ المدخلات أو اختر التشغيل العادي صراحةً. لم يُشغّل البرنامج.",true);
+    return;
+  }
   const dependencies = files.filter(file => file.name !== current).map(file => [file.name, file.source]);
   runWorkspace = { files, byName: new Map(files.map(file => [file.name, file])),
     revisions: new Map(files.map(file => [file.name, revisions.get(file) || 0])) };
   const request = pending = { type: "run", source: program.value, name: current, files: dependencies,
-    input: check ? "" : input.value, mode: check ? "check" : mode.value, backend: "sovereign",
+    input: check ? "" : input.value, mode: check ? "check" : isolated ? "asm" : mode.value, backend: "sovereign", isolated,
     nativeLsp: check && !!nativeDiagnostics, version: ++nextDiagnosticVersion };
   lockRun();
   const reason = await runPolicy(check ? "check" : "run", request);
@@ -1715,6 +1802,7 @@ async function runProgram(check = false) {
   }
 }
 run.addEventListener("click", () => runProgram());
+isolatedButton.addEventListener("click", () => runProgram(false,true));
 get("check").addEventListener("click", () => runProgram(true));
 get("test-project").addEventListener("click", runProjectTests);
 cancel.addEventListener("click", () => stop(suite ? "أُوقف تشغيل الاختبارات." : "أُوقف التشغيل.", false));

@@ -197,6 +197,9 @@ self.onmessage = async ({ data }) => {
       compiled = true;
       if (data.mode === "check") {
         self.postMessage({ kind: "output", text: "صحيحة: فُحصت الشيفرة دون تشغيلها.", compilation: "ok", dependencies });
+      } else if (data.isolated === true && data.mode === "asm") {
+        // Send the exact compiler artifact without instantiating the guest.
+        self.postMessage({ kind: "isolated-module", wasm, compilation: "ok", dependencies }, [wasm.buffer]);
       } else if (data.mode === "asm") {
         const request = ["wasm-preview-v1", "sovereign",
           wasm.length, [...wasm.subarray(0, 256)].join(" ")].join("\n");
