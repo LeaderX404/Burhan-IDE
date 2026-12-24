@@ -248,9 +248,17 @@ func runLSP(ctx context.Context, server, compiler string, s snapshot) ([]diagnos
 	return p.Diagnostics, nil
 }
 
-func handler(html []byte, host, token, server, compiler string) http.Handler {
+func handler(html []byte, host, token, server, compiler string, mazalRoots ...string) http.Handler {
+	root := ""
+	if len(mazalRoots) == 1 {
+		root = mazalRoots[0]
+	}
+	isolatedSlot := make(chan struct{}, 1)
 	origin := "http://" + host
 	script := `<script>Object.defineProperty(globalThis,"burhanNativeDiagnostics",{value:async function(source,version){const res=await fetch("/__burhan/diagnostic",{method:"POST",headers:{"Content-Type":"application/json","X-Burhan-Session":` + strconv.Quote(token) + `},body:JSON.stringify({source,version}),credentials:"same-origin",cache:"no-store",redirect:"error"});if(!res.ok)throw Error("native LSP unavailable");return res.json()},writable:false,configurable:false});</script>`
+	if mazalAvailable(root) {
+		script += `<script>Object.defineProperty(globalThis,"burhanNativeIsolated",{value:async function(wasm){const res=await fetch("/__burhan/isolated",{method:"POST",headers:{"Content-Type":"application/wasm","X-Burhan-Session":` + strconv.Quote(token) + `},body:wasm,credentials:"same-origin",cache:"no-store",redirect:"error"});if(!res.ok)throw Error("isolated host or receipt unavailable");return res.json()},writable:false,configurable:false});</script>`
+	}
 	page := bytes.Replace(html, []byte("</head>"), []byte(script+"</head>"), 1)
 	slot := make(chan struct{}, 1)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -267,11 +275,19 @@ func handler(html []byte, host, token, server, compiler string) http.Handler {
 			w.Write(page)
 			return
 		}
-		if r.URL.Path != "/__burhan/diagnostic" || r.Method != "POST" {
+		if (r.URL.Path != "/__burhan/diagnostic" && r.URL.Path != "/__burhan/isolated") || r.Method != "POST" {
 			http.NotFound(w, r)
 			return
 		}
-		if r.Header.Get("Origin") != origin || subtle.ConstantTimeCompare([]byte(r.Header.Get("X-Burhan-Session")), []byte(token)) != 1 || r.Header.Get("Content-Type") != "application/json" {
+		if r.Header.Get("Origin") != origin || subtle.ConstantTimeCompare([]byte(r.Header.Get("X-Burhan-Session")), []byte(token)) != 1 {
+			http.Error(w, "forbidden", 403)
+			return
+		}
+		if r.URL.Path == "/__burhan/isolated" {
+			isolatedHTTP(w, r, root, isolatedSlot)
+			return
+		}
+		if r.Header.Get("Content-Type") != "application/json" {
 			http.Error(w, "forbidden", 403)
 			return
 		}
@@ -309,6 +325,7 @@ func main() {
 	htmlPath := flag.String("editor", "", "absolute path of trusted Studio single-file HTML")
 	lsp := flag.String("lsp", "", "absolute path of released Linux LSP ELF")
 	compiler := flag.String("compiler", "", "absolute path of qualified compiler seed")
+	mazal := flag.String("mazal-root", "", "absolute path to trusted extracted Mazal 0.1.0 distribution")
 	flag.Parse()
 	bundled := flag.NFlag() == 0 && flag.NArg() == 0
 	if bundled {
@@ -320,6 +337,7 @@ func main() {
 		*htmlPath = filepath.Join(dir, "Burhan-Editor.html")
 		*lsp = filepath.Join(dir, "burhan-lsp")
 		*compiler = filepath.Join(dir, "بذرة1")
+		*mazal = filepath.Join(dir, "Mazal")
 	}
 	if flag.NArg() != 0 || !filepath.IsAbs(*htmlPath) {
 		log.Fatal("explicit absolute paths required")
@@ -328,6 +346,12 @@ func main() {
 		if err := pinnedExecutable(p.path, p.hash); err != nil {
 			log.Fatal(err)
 		}
+	}
+	if *mazal != "" && !mazalAvailable(*mazal) {
+		if !bundled {
+			log.Fatal("Mazal provider pin mismatch")
+		}
+		*mazal = ""
 	}
 	html, err := os.ReadFile(*htmlPath)
 	if err != nil || len(html) > 2<<20 || bytes.Count(html, []byte("</head>")) != 1 {
@@ -348,7 +372,7 @@ func main() {
 		log.Fatal(err)
 	}
 	host := listener.Addr().String()
-	srv := &http.Server{Handler: handler(html, host, hex.EncodeToString(token), *lsp, *compiler), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 20 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
+	srv := &http.Server{Handler: handler(html, host, hex.EncodeToString(token), *lsp, *compiler, *mazal), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 20 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
 	fmt.Println("Studio LSP (local only): http://" + host + "/")
 	log.Fatal(srv.Serve(listener))
 }

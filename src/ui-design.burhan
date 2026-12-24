@@ -58,6 +58,7 @@
 دالة شريط_الأوامر()
     اجعل صفوف = [
         [[["id"، "run"]، ["class"، "run"]، ["type"، "button"]، ["title"، "شغّل (Ctrl+Enter)"]، ["aria-keyshortcuts"، "Control+Enter Meta+Enter"]]، "شغّل"، "i-play"]،
+        [[["id"، "run-isolated"]، ["type"، "button"]، ["title"، "شغّل Wasm عبر مَعْزَل المحلي (Linux)"]]، "شغّل معزولًا"، ""]،
         [[["id"، "check"]، ["type"، "button"]، ["title"، "تحقّق من الشيفرة دون تشغيلها"]]، "تحقّق"، ""]،
         [[["id"، "cancel"]، ["type"، "button"]، ["hidden"]]، "أوقف"، ""]،
         [[["id"، "test-project"]، ["type"، "button"]]، "اختبر المشروع"، ""]

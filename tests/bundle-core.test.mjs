@@ -43,7 +43,7 @@ test("Burhan generates the toolbar and accessible panel navigation without chang
   const render = section => spliceBundle("ui", "@control", section, "@control");
   const ids = html => [...html.matchAll(/<button id="([^"]*)"/gu)].map(m => m[1]);
   const toolbar = await render("toolbar");
-  assert.deepEqual(ids(toolbar), ["run", "check", "cancel", "test-project"]);
+  assert.deepEqual(ids(toolbar), ["run", "run-isolated", "check", "cancel", "test-project"]);
   assert.match(toolbar,/aria-keyshortcuts="Control\+Enter Meta\+Enter"/u);
   assert.match(toolbar,/<button id="cancel" type="button" hidden>/u);
   const panels = await render("activity-bar");
