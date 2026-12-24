@@ -174,6 +174,12 @@ self.onmessage = async ({ data }) => {
       sourceSpans = linked.sourceSpans;
       const workspacePaths = new Set(data.files.map(([path]) => path));
       dependencies = [...new Set(sourceSpans.map(span => span.file).filter(path => workspacePaths.has(path)))];
+      if (data.nativeLsp && data.mode === "check") {
+        // Reuse the exact existing linker and ordered source spans. No URI is read.
+        self.postMessage({ kind: "native-project", version: data.version,
+          source: linked.source, sourceSpans, dependencies });
+        return;
+      }
       if (data.backend !== undefined && data.backend !== "sovereign") throw new Error("المترجم القديم غير مضمّن في هذا الإصدار. اختر برهان السيادي.");
       const sovereign = await loadSovereign();
       compiling = true;

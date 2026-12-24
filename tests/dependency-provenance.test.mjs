@@ -117,3 +117,11 @@ test("Nasij dependency declarations match the verified upstream revisions", asyn
     assert(upstream.includes(revision));
   }
 });
+
+test("Optional Linux LSP is verified, not embedded in standalone browser or Windows", async () => {
+  const declaration = JSON.parse((await read("nasij.component.json")).toString("utf8"));
+  assert.ok(declaration.provides.includes("lsp-project-diagnostics-linux-preview"));
+  const edges = declaration.requires.filter(r => r.provider === "lsp");
+  assert.deepEqual(edges.map(e => e.capability).sort(), ["lsp-native-stdio", "lsp-structured-diagnostics"]);
+  assert.ok(edges.every(e => e.relation === "verify" && e.revision === "7e71a350e8910e881199d0c6dcbb0e0a37882f0b"));
+});

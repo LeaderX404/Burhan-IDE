@@ -697,12 +697,12 @@
                         ["element"، "summary"، []، [["text"، "عقود الموصلات: نسيج وLSP وDAP"]]]،
                         ["element"، "ul"، []، [
                             ["element"، "li"، [["data-connector"، "nasij"]]، [
-                                ["element"، "a"، [["href"، "https://github.com/LeaderX404/Burhan/blob/27a9d35e8e5adf6c3532f1291823589d5ffeb3bf/ecosystem/nasij/README.md"]، ["target"، "_blank"]، ["rel"، "noopener noreferrer"]]، [["text"، "نسيج"]]]،
+                                ["element"، "a"، [["href"، "https://github.com/LeaderX404/Burhan/blob/8bec00e032e0de300a84bf8d23a7870c2d0b2a1f/منظومة/نسيج/README.md"]، ["target"، "_blank"]، ["rel"، "noopener noreferrer"]]، [["text"، "نسيج"]]]،
                                 ["text"، " يصف المكوّنات والقدرات والعلاقات. عرضٌ للعقود، وليس تشغيلًا لمشاريعها."]
                             ]]،
                             ["element"، "li"، [["data-connector"، "lsp-session"]]، [
-                                ["element"، "a"، [["href"، "https://github.com/LeaderX404/Burhan-LSP/blob/6ca926285fdb6949377f1b73d59456de332dcc12/nasij.component.json"]، ["target"، "_blank"]، ["rel"، "noopener noreferrer"]]، [["text"، "LSP · خادم لغة برهان"]]]،
-                                ["text"، " معاينة لجلسة JSON-RPC ومزامنة المستندات والتشخيص. ليس متصلًا بالمحرّر؛ الفحص الحالي يعمل بمترجم محلي."]
+                                ["element"، "a"، [["href"، "https://github.com/LeaderX404/Burhan-LSP/blob/7e71a350e8910e881199d0c6dcbb0e0a37882f0b/nasij.component.json"]، ["target"، "_blank"]، ["rel"، "noopener noreferrer"]]، [["text"، "LSP · خادم لغة برهان"]]]،
+                                ["text"، " خادم أصلي مؤهل على Linux x86-64 وNeovim. نسخة المتصفح وWindows تفحصان بواسطة Wasm؛ موصل Linux الاختياري مستقل."]
                             ]]،
                             ["element"، "li"، [["data-connector"، "dap-local"]]، [
                                 ["element"، "a"، [["href"، "https://github.com/LeaderX404/Mirsad/blob/fc41d3f793050781f3508069e9a8a47b0b617fa8/nasij.component.json"]، ["target"، "_blank"]، ["rel"، "noopener noreferrer"]]، [["text"، "DAP · مِرصاد"]]]،

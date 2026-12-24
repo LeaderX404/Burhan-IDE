@@ -34,3 +34,10 @@ https://github.com/LeaderX404/Hazm
 مصادر/مدير.برهان 73d6a7a0fa08f4970aa86a8b227dce32af1c1c9c
 مصادر/إصدارات.برهان 6c0eee8cb14d4fb1c34cf68fc619a7f8d7fac743
 LICENSE 00ff38ecf59ce32256621c71506d4dd3a4f2977e
+
+# Optional Linux Studio local LSP host: no executable embedded in the standalone browser/Windows artifact.
+# Verified standalone archive: Burhan-LSP 7e71a350e8910e881199d0c6dcbb0e0a37882f0b, 0.1.0-preview.
+# Native ELF SHA-256 fa26f8380f5e6ac1bf282e6353e7bb88409ed791f004e0e4c840bc28288473c1.
+# Compiler main 8bec00e032e0de300a84bf8d23a7870c2d0b2a1f, Linux x64 seed
+# SHA-256 9717e99cbc4d4c7ddec4c516ace066d7c6d986dd9ffc900d442b0b64d7fd09d2.
+# Same sovereign Wasm seed at 30b420a1 and 8bec00e0; no browser compiler update required.
