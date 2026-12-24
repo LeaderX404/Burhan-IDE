@@ -7,7 +7,8 @@
     "editor-browser",
     "bundle-wasm",
     "hazm-lock-review",
-    "workspace-disk-adapter"
+    "workspace-disk-adapter",
+    "lsp-project-diagnostics-linux-preview"
   ],
   "requires": [
     {
@@ -39,6 +40,18 @@
       "capability": "module-lock",
       "relation": "embed",
       "revision": "76ecfc556403e5b616c502f7568b0b5dc6407ab1"
+    },
+    {
+      "capability": "lsp-native-stdio",
+      "provider": "lsp",
+      "relation": "verify",
+      "revision": "7e71a350e8910e881199d0c6dcbb0e0a37882f0b"
+    },
+    {
+      "capability": "lsp-structured-diagnostics",
+      "provider": "lsp",
+      "relation": "verify",
+      "revision": "7e71a350e8910e881199d0c6dcbb0e0a37882f0b"
     }
   ],
   "proof_path": "UPSTREAM"

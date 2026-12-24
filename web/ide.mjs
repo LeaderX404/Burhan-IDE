@@ -20,6 +20,11 @@ const navigationBack = [];
 const navigationForward = [];
 const navigationLimit = 32;
 const engine = get("engine-status");
+const nativeDiagnostics = typeof globalThis.burhanNativeDiagnostics === "function"
+  ? globalThis.burhanNativeDiagnostics : null;
+const revisions = new WeakMap();
+let nextDiagnosticVersion = 0;
+
 const offline = get("offline");
 const legacyKey = "burhan-ide:workspace:1";
 const workspaceKey = "burhan-ide:workspace:2";
@@ -42,6 +47,13 @@ function visibility(button, pane, show) {
   button.setAttribute("aria-expanded", String(show));
 }
 const ecosystem = get("ecosystem");
+if (nativeDiagnostics) {
+  const card = ecosystem.querySelector('[data-connector="lsp-session"]');
+  if (card) {
+    card.append(document.createTextNode(" · موصل Linux المحلي مفعّل لفحص المشروع؛ التشغيل يبقى عبر Wasm."));
+  }
+}
+
 get("ecosystem-open").addEventListener("click", () => ecosystem.showModal());
 function showEcosystemOption(target) {
   ecosystem.close();
@@ -266,7 +278,7 @@ function choosePalette(index) {
     palette.close();
     if (mobile.matches) { showExplorer(false); showNotebook(false); showSearch(false); }
     program.focus();
-    selectSourceLine(target.line);
+    selectSourceLine(target.line, target.character, target.endCharacter);
     program.setSelectionRange(target.offset ?? target.start,target.offset ?? target.end);
     syncScroll();
     updatePosition();
@@ -547,6 +559,7 @@ function storeWorkspace() {
 }
 function save() {
   const file = files.find(x => x.name === current);
+  if (file && file.source !== program.value) revisions.set(file, (revisions.get(file) || 0) + 1);
   if (file) Object.assign(file, { source: program.value, input: input.value, mode: mode.value });
   storeWorkspace();
 }
@@ -1213,7 +1226,7 @@ const problems = new Map();
 const renderedProblems = new Map();
 let lastProblemJump;
 function problemKey(problem) {
-  return JSON.stringify([problem.target?.name || problem.entry, problem.target?.line || 0,
+  return JSON.stringify([problem.target?.name || problem.entry, problem.target?.line || 0, problem.target?.character ?? -1,
     problem.backend, problem.text]);
 }
 function updateProblems(result, request, workspace) {
@@ -1221,7 +1234,8 @@ function updateProblems(result, request, workspace) {
       (result.compilation !== "ok" && result.compilation !== "error")) return;
   const byName = new Map([[request.name, request.source], ...request.files]);
   const inputs = [request.name, ...(result.dependencies || [])].map(name => ({
-    workspace: workspace.files, file: workspace.byName.get(name), name, source: byName.get(name)
+    workspace: workspace.files, file: workspace.byName.get(name), name, source: byName.get(name),
+    revision: workspace.revisions?.get(name)
   }));
   if (!inputs.every(diagnosticFile)) return;
   problems.delete(inputs[0].file);
@@ -1261,7 +1275,7 @@ function refreshProblems() {
     meta.className = "problem-meta";
     const location = issue.target ? issue.target.name + "، السطر " + issue.target.line :
       issue.entry + "، موضع غير متاح في مساحة العمل";
-    meta.textContent = location + " · " + "السيادي";
+    meta.textContent = location + " · " + (issue.backend === "lsp-native" ? "LSP أصلي · Linux" : "السيادي");
     const message = document.createElement("span");
     message.textContent = issue.text;
     content.append(meta, message);
@@ -1317,7 +1331,8 @@ get("problem-next").addEventListener("click", () => stepProblem(1));
 
 function diagnosticFile(target) {
   if (!target?.file || target.workspace !== files || !files.includes(target.file) ||
-      target.name !== target.file.name) return null;
+      target.name !== target.file.name ||
+      (target.revision !== undefined && (revisions.get(target.file) || 0) !== target.revision)) return null;
   const source = target.name === current ? program.value : target.file.source;
   return source === target.source ? target.file : null;
 }
@@ -1340,7 +1355,15 @@ function diagnosticTarget(location, request, workspace) {
   const file = workspace.byName.get(name);
   const source = name === request.name ? request.source : request.files.find(([path]) => path === name)?.[1];
   if (!file || typeof source !== "string" || location.line > source.split("\n").length) return;
-  return { workspace: workspace.files, file, name, source, line: location.line };
+  const target = { workspace: workspace.files, file, name, source, line: location.line,
+    revision: workspace.revisions?.get(name) };
+  const row = source.split("\n")[location.line - 1].replace(/\r$/u, "");
+  if (Number.isSafeInteger(location.character) && Number.isSafeInteger(location.endCharacter) &&
+      location.character >= 0 && location.endCharacter >= location.character && location.endCharacter <= row.length) {
+    target.character = location.character;
+    target.endCharacter = location.endCharacter;
+  }
+  return target;
 }
 function showSuiteDiagnostics(targets) {
   for (const target of targets) {
@@ -1361,14 +1384,15 @@ function jumpToDiagnostic(target) {
   if (!diagnosticFile(target)) return;
   const from = captureNavigationPoint();
   openFile(target.name, true);
-  selectSourceLine(target.line);
+  selectSourceLine(target.line, target.character, target.endCharacter);
   recordNavigationJump(from);
 }
-function selectSourceLine(line) {
+function selectSourceLine(line, character, endCharacter) {
   let start = 0;
   for (let i = 1; i < line; i++) start = program.value.indexOf("\n", start) + 1;
   const next = program.value.indexOf("\n", start);
-  program.setSelectionRange(start, next < 0 ? program.value.length : next);
+  if (character !== undefined) program.setSelectionRange(start + character, start + endCharacter);
+  else program.setSelectionRange(start, next < 0 ? program.value.length : next);
   const rowHeight = Number.parseFloat(getComputedStyle(program).lineHeight);
   if (Number.isFinite(rowHeight)) program.scrollTop = Math.max(0, (line - 2) * rowHeight);
   syncScroll();
@@ -1515,6 +1539,87 @@ function startRun() {
     return recordTest({ kind: "error", text });
   }, 60000);
 }
+function nativeSnapshotCurrent(request, workspace) {
+  if (pending !== request || !workspace || files !== workspace.files ||
+      files.length !== workspace.byName.size) return false;
+  const byName = new Map([[request.name, request.source], ...request.files]);
+  return [...workspace.byName].every(([name, file]) => diagnosticFile({
+    workspace: workspace.files, file, name, source: byName.get(name), revision: workspace.revisions.get(name)
+  }));
+}
+function nativeLocation(range, spans) {
+  if (!range || !Number.isSafeInteger(range.start?.line) || range.start.line < 0 ||
+      range.end?.line !== range.start.line || !Number.isSafeInteger(range.start.character) ||
+      !Number.isSafeInteger(range.end.character) || range.start.character < 0 ||
+      range.end.character < range.start.character) throw new Error("invalid native range");
+  let line = range.start.line;
+  for (const span of spans) {
+    if (!Number.isSafeInteger(span.count) || span.count < 1 || typeof span.file !== "string")
+      throw new Error("invalid source span");
+    if (line < span.count) return { file: span.file, line: line + 1,
+      character: range.start.character, endCharacter: range.end.character };
+    line -= span.count;
+  }
+  throw new Error("native diagnostic outside linked source");
+}
+async function finishNativeProject(data, activeWorker) {
+  const request = pending, workspace = runWorkspace;
+  if (!request?.nativeLsp || request.version !== data.version ||
+      !nativeSnapshotCurrent(request, workspace)) {
+    if (pending === request) { write("تغيّر المشروع أثناء الفحص؛ أعد التحقق.", true); idle("تغيّر المشروع."); }
+    return;
+  }
+  const fallback = reason => {
+    if (!nativeSnapshotCurrent(request, workspace) || worker !== activeWorker) return;
+    request.nativeLsp = false;
+    request.nativeFallback = reason;
+    request.backend = "sovereign";
+    startRun();
+  };
+  if (new TextEncoder().encode(data.source).length > 32768) {
+    fallback("تجاوز المصدر المربوط حد LSP الأصلي (٣٢ كيلوبايت). انتقل الفحص إلى Wasm، دون اقتطاع.");
+    return;
+  }
+  engine.textContent = "جارٍ التحقق بواسطة LSP الأصلي…";
+  timer = setTimeout(() => stop("تأخّر موصل LSP المحلي."), 20000);
+  try {
+    const result = await nativeDiagnostics(data.source, request.version);
+    if (worker !== activeWorker || pending !== request) return;
+    clearTimeout(timer);
+    if (!nativeSnapshotCurrent(request, workspace)) {
+      write("تغيّر المشروع أثناء الفحص؛ أعد التحقق.", true); idle("تغيّر المشروع."); return;
+    }
+    if (result?.version !== request.version) throw new Error("stale response");
+    if (result.status === "unsupported") {
+      fallback("تجاوز طلب LSP حد التأطير. انتقل الفحص إلى Wasm، دون اقتطاع."); return;
+    }
+    if (result.status !== "ok" || !Array.isArray(result.diagnostics) || result.diagnostics.length > 1)
+      throw new Error("invalid native reply");
+    const diagnostic = result.diagnostics[0];
+    let location;
+    if (diagnostic) {
+      if (diagnostic.source !== "burhan" || typeof diagnostic.message !== "string") throw new Error("invalid diagnostic");
+      location = nativeLocation(diagnostic.range, data.sourceSpans);
+      const linkedLine = data.source.split("\n")[diagnostic.range.start.line];
+      if (typeof linkedLine !== "string" || diagnostic.range.end.character > linkedLine.length) throw new Error("invalid range boundary");
+    }
+    request.backend = "lsp-native";
+    const answer = { kind: diagnostic ? "error" : "output", compilation: diagnostic ? "error" : "ok",
+      text: diagnostic ? location.file + "، السطر " + location.line + ": " + diagnostic.message :
+        "صحيحة: فحص LSP الأصلي المشروع المربوط دون تشغيله.", location, dependencies: data.dependencies };
+    updateProblems(answer, request, workspace);
+    write(answer.text, !!diagnostic);
+    if (diagnostic) { jumpTarget = diagnosticTarget(location, request, workspace); refreshDiagnosticJump(); }
+    idle(diagnostic ? "راجع تشخيص LSP." : "اكتمل فحص LSP الأصلي.");
+  } catch {
+    if (worker === activeWorker && pending === request) {
+      clearTimeout(timer);
+      if (nativeSnapshotCurrent(request, workspace))
+        fallback("تعذّر موصل LSP المحلي؛ انتقل الفحص إلى Wasm.");
+      else { write("تغيّر المشروع أثناء الفحص؛ أعد التحقق.", true); idle("تغيّر المشروع."); }
+    }
+  }
+}
 function startWorker() {
   try {
     worker = makeWorker();
@@ -1558,9 +1663,14 @@ function startWorker() {
         return startNextTest();
       }
       if (suite) return recordTest(data);
+      if (data.kind === "native-project") return finishNativeProject(data, activeWorker);
+      if (pending?.nativeFallback && !nativeSnapshotCurrent(pending, runWorkspace)) {
+        write("تغيّر المشروع أثناء الفحص؛ أعد التحقق.", true); idle("تغيّر المشروع."); return;
+      }
+
       const error = data.kind === "error";
       updateProblems(data, pending, runWorkspace);
-      write(data.text || "انتهى البرنامج بلا مخرجات.", error);
+      write((pending?.nativeFallback ? pending.nativeFallback + "\n" : "") + (data.text || "انتهى البرنامج بلا مخرجات."), error);
       if (error) {
         jumpTarget = diagnosticTarget(data.location, pending, runWorkspace);
         refreshDiagnosticJump();
@@ -1588,9 +1698,11 @@ async function runProgram(check = false) {
   showConsole("output");
   clearDownload();
   const dependencies = files.filter(file => file.name !== current).map(file => [file.name, file.source]);
-  runWorkspace = { files, byName: new Map(files.map(file => [file.name, file])) };
+  runWorkspace = { files, byName: new Map(files.map(file => [file.name, file])),
+    revisions: new Map(files.map(file => [file.name, revisions.get(file) || 0])) };
   const request = pending = { type: "run", source: program.value, name: current, files: dependencies,
-    input: check ? "" : input.value, mode: check ? "check" : mode.value, backend: "sovereign" };
+    input: check ? "" : input.value, mode: check ? "check" : mode.value, backend: "sovereign",
+    nativeLsp: check && !!nativeDiagnostics, version: ++nextDiagnosticVersion };
   lockRun();
   const reason = await runPolicy(check ? "check" : "run", request);
   if (pending !== request) return;
@@ -1681,7 +1793,7 @@ function jumpToLocalDefinition(start = program.selectionStart, end = program.sel
         updatePosition();
       } else if (target) {
         if (target.file !== current) openFile(target.file,true);
-        selectSourceLine(target.line);
+        selectSourceLine(target.line, target.character, target.endCharacter);
         program.setSelectionRange(target.start,target.end);
         syncScroll();
         updatePosition();
