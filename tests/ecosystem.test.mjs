@@ -15,6 +15,7 @@ import { searchDocuments } from "../web/search.mjs";
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 const load = name => read("web/" + name);
+const canonical = JSON.parse(await read("مصادر/خريطة-الأصول.json"));
 const compiler = await WebAssembly.compile(await readFile(new URL("./reference/compiler.wasm", import.meta.url)));
 const compile = async linked => packTransport(await runModule(compiler, linked.source));
 const core = await WebAssembly.compile(await readFile(new URL("../wasm/ide-core.wasm", import.meta.url)));
@@ -140,12 +141,12 @@ test("native diagnostics return an exact jump target separately from preserved d
   assert.equal(await request("مخرجات\nالسطر 10"), "0\n\nمخرجات\nالسطر 10");
 });
 test("builds and runs unmodified Marsum in WASM", async () => {
-  const linked = await linkProgram(await read("examples/marsum-demo.burhan"), load);
+  const linked = await linkProgram(await read("أمثلة/مثال-مرسوم.برهان"), load);
   assert.match(await runModule(await compile(linked), ""), /ليلى/);
 });
 
 test("precompiled sovereign notebook preserves the established dialogue protocol", async () => {
-  const linked = await linkProgram(await read("examples/na7w.burhan"), load);
+  const linked = await linkProgram(await read("أمثلة/نحو.برهان"), load);
   const stable = await compile(linked);
   const sovereign = await WebAssembly.compile(await readFile(new URL("../wasm/ide-notebook.wasm", import.meta.url)));
   assert.deepEqual(WebAssembly.Module.imports(sovereign), [
@@ -190,7 +191,7 @@ test("four shipped programs keep exact output across the two Burhan engines", { 
     ["marsum-demo", ""],
   ];
   for (const [id, input] of cases) {
-    const linked = await linkProgram(await read("examples/" + id + ".burhan"), load, new Map(), id + ".burhan");
+    const linked = await linkProgram(await read(canonical["أمثلة"][id + ".burhan"]), load, new Map(), id + ".burhan");
     const baseline = await runModule(await compile(linked), input);
     const built = await runBrowser(sovereign, {
       args: ["entry.burhan", "-o", "program.wasm"],
@@ -208,7 +209,7 @@ test("four shipped programs keep exact output across the two Burhan engines", { 
 test("pinned sovereign compiler and matching adapter compile and run a project", { timeout: 60000 }, async () => {
   const { runBrowser } = await import("../wasm/sovereign/browser.mjs");
   const seed = await readFile(new URL("../wasm/sovereign/seed1.wasm", import.meta.url));
-  const linked = await linkProgram(await read("examples/marsum-demo.burhan"), load);
+  const linked = await linkProgram(await read("أمثلة/مثال-مرسوم.برهان"), load);
   const build = await runBrowser(seed, {
     args: ["entry.burhan", "-o", "program.wasm"],
     files: new Map([["entry.burhan", linked.source]]),
@@ -414,7 +415,7 @@ test("built-in linking and packaged library files share one Burhan catalog", asy
       return load(name);
     }, new Map(), "main.burhan", hostPlan);
     assert.ok(fetched.includes(filename), alias);
-    assert.equal(await read("stdlib/" + filename), await load(filename));
+    assert.equal(await read(canonical["مكتبة"][filename]), await load(filename));
   }
   assert.equal(registryReads, 1);
 });

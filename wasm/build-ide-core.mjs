@@ -8,6 +8,12 @@ const local = path => new URL(path, import.meta.url);
 const pieces = await Promise.all(["تمييز", "تقرير-الاختبارات", "أسماء-الملفات", "تشخيص", "تبويبات", "فهرس-المكتبات", "معاينة-واسم", "بحث-المشروع", "تنقل-الأسطر", "نواة"].map(name =>
   readFile(local("../مصادر/" + name + ".برهان"), "utf8")));
 const seed = await readFile(local("./sovereign/seed1.wasm"));
+const canonical = JSON.parse(await readFile(local("../مصادر/خريطة-الأصول.json"),"utf8"));
+function libraryPath(name) {
+  const path = canonical["مكتبة"][name];
+  if (!Object.hasOwn(canonical["مكتبة"],name) || !/^مكتبة\/[\p{Script=Arabic}\p{M}0-9-]+\.برهان$/u.test(path)) throw new Error("Invalid canonical library path");
+  return "../" + path;
+}
 
 async function compileApplication(source, name, dependencies = []) {
   const compiled = await runBrowser(seed, {
@@ -32,8 +38,8 @@ async function emit({payload,name}) {
 }
 
 const core = await compileApplication(pieces.join("\n"), "ide-core.wasm");
-const dialogue = await readFile(local("../examples/na7w.burhan"), "utf8");
-const linked = await linkProgram(dialogue, name => readFile(local("../stdlib/" + name), "utf8"), new Map(), "",
+const dialogue = await readFile(local("../أمثلة/نحو.برهان"), "utf8");
+const linked = await linkProgram(dialogue, name => readFile(local(libraryPath(name)), "utf8"), new Map(), "",
   request => runEditorCore(core.module, request));
 const notebook = await compileApplication(linked.source, "ide-notebook.wasm");
 await emit(core);

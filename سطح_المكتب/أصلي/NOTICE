@@ -1,0 +1,8 @@
+Burhan IDE / Native Linux editor preview
+
+Project-owned software: Apache License 2.0 (see ../../LICENSE and ../../NOTICE).
+
+Native Linux editor preview: includes the independent Burhan-GUI rendering and
+X11 wire modules (Apache-2.0), pinned in UPSTREAM. Its fixed glyph atlas is
+derived from DejaVu Sans Mono; preserve the Bitstream Vera/DejaVu copyright
+and license in سطح_المكتب/أصلي/مورّدات/واجهة/رخصة-الخط.txt.
