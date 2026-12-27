@@ -5,12 +5,12 @@ import { runBrowser, runEditorCore } from "./sovereign/browser.mjs";
 let modulePromise;
 async function buildCore() {
   const [design, styles, document, install, libraries, renderer, seed] = await Promise.all([
-    readFile(new URL("../src/ui-design.burhan", import.meta.url), "utf8"),
-    readFile(new URL("../src/ui-styles.burhan", import.meta.url), "utf8"),
-    readFile(new URL("../src/ui-document.burhan", import.meta.url), "utf8"),
-    readFile(new URL("../src/ui-install.burhan", import.meta.url), "utf8"),
-    readFile(new URL("../src/library-catalog.burhan", import.meta.url), "utf8"),
-    readFile(new URL("../src/bundle.burhan", import.meta.url), "utf8"),
+    readFile(new URL("../مصادر/تصميم-الواجهة.برهان", import.meta.url), "utf8"),
+    readFile(new URL("../مصادر/أنماط-الواجهة.برهان", import.meta.url), "utf8"),
+    readFile(new URL("../مصادر/وثيقة-الواجهة.برهان", import.meta.url), "utf8"),
+    readFile(new URL("../مصادر/تثبيت-الواجهة.برهان", import.meta.url), "utf8"),
+    readFile(new URL("../مصادر/فهرس-المكتبات.برهان", import.meta.url), "utf8"),
+    readFile(new URL("../مصادر/حزمة.برهان", import.meta.url), "utf8"),
     readFile(new URL("./sovereign/seed1.wasm", import.meta.url)),
   ]);
   const compiled = await runBrowser(seed, {

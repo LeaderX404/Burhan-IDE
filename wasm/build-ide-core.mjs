@@ -5,8 +5,8 @@ import {linkProgram} from "./linker.mjs";
 
 const checking = process.argv.includes("--check");
 const local = path => new URL(path, import.meta.url);
-const pieces = await Promise.all(["highlight", "suite-report", "file-names", "diagnostics", "tabs", "library-catalog", "wasm-preview", "project-search", "line-navigation", "ide-core"].map(name =>
-  readFile(local("../src/" + name + ".burhan"), "utf8")));
+const pieces = await Promise.all(["تمييز", "تقرير-الاختبارات", "أسماء-الملفات", "تشخيص", "تبويبات", "فهرس-المكتبات", "معاينة-واسم", "بحث-المشروع", "تنقل-الأسطر", "نواة"].map(name =>
+  readFile(local("../مصادر/" + name + ".برهان"), "utf8")));
 const seed = await readFile(local("./sovereign/seed1.wasm"));
 
 async function compileApplication(source, name, dependencies = []) {
@@ -40,11 +40,11 @@ await emit(core);
 await emit(notebook);
 
 // Use the same pinned sovereign seed for the pure Nasaq core, not the Linux CLI.
-const nasaqSource = await readFile(local("../src/vendor/nasaq/نسق.برهان"), "utf8");
-const nasaqFlow = await readFile(local("../src/vendor/nasaq/تدفق.برهان"), "utf8");
+const nasaqSource = await readFile(local("../مصادر/مورّدات/نسق/نسق.برهان"), "utf8");
+const nasaqFlow = await readFile(local("../مصادر/مورّدات/نسق/تدفق.برهان"), "utf8");
 await emit(await compileApplication(nasaqSource, "ide-nasaq.wasm", [["تدفق.برهان", nasaqFlow]]));
 
 // Build the read-only lock reader separately from Hazm's Linux CLI.
-const hazmCore = await readFile(local("../src/vendor/hazm/lock-review.burhan"), "utf8");
-const hazmEntry = await readFile(local("../src/hazm-review.burhan"), "utf8");
+const hazmCore = await readFile(local("../مصادر/مورّدات/حزم/مراجعة-القفل.برهان"), "utf8");
+const hazmEntry = await readFile(local("../مصادر/مراجعة-حزم.برهان"), "utf8");
 await emit(await compileApplication(hazmCore + "\n" + hazmEntry, "ide-hazm.wasm"));
