@@ -12,7 +12,8 @@
     "isolated-wasm-run-linux-preview",
     "isolated-application-view-linux-preview",
     "editor-native-x11-wire-preview",
-    "native-source-check-linux-preview"
+    "native-source-check-linux-preview",
+    "native-literal-search-linux-preview"
   ],
   "requires": [
     {
