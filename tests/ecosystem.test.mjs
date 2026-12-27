@@ -176,7 +176,7 @@ test("project data is versioned, bounded, and excludes inputs", async () => {
   for (const invalid of [
     { ...p, version: 2 }, { ...p, current: "absent.burhan" }, { ...p, files: [f, f] },
     { ...p, files: [{ ...f, name: "../main.burhan" }] },
-    { ...p, files: [{ ...f, source: "س".repeat(16385) }] },
+    { ...p, files: [{ ...f, source: "س".repeat(32769) }] },
   ]) await assert.rejects(readProject(JSON.stringify(invalid), planWorkspace));
 });
 
@@ -366,7 +366,7 @@ test("folder importer and project backup preserve nested source paths", async ()
   const linked = await linkProgram(sources.get(restored.current), load, sources, restored.current);
   assert.equal((await runModule(await compile(linked), "")).trim(), "7");
   for (const entries of [[module,module], [main,make("other/وحدة.burhan","")],
-    [make("تجربة/../وحدة.burhan","")], [make("تجربة/كبير.burhan","",32769)]]) {
+    [make("تجربة/../وحدة.burhan","")], [make("تجربة/كبير.burhan","",65537)]]) {
     await assert.rejects(readFolder(entries, planWorkspace));
   }
 });
@@ -462,7 +462,7 @@ test("native project matching preserves literal Unicode, CRLF, and UTF-16 offset
   assert.equal(limited.matches.length,100);
   assert.equal(limited.truncated,true);
   assert.deepEqual(await searchDocuments("مفقود",["سطر"],planWorkspace),{matches:[],truncated:false});
-  await assert.rejects(searchDocuments("أ",["أ".repeat(16385)],async()=>assert.fail("must not inspect oversized source")));
+  await assert.rejects(searchDocuments("أ",["أ".repeat(32769)],async()=>assert.fail("must not inspect oversized source")));
   await assert.rejects(searchDocuments("أ",["أ"],async()=> "1 0 99\n"));
 });
 
@@ -478,7 +478,7 @@ test("native line navigation preserves empty lines, CRLF, trailing newline and d
   assert.deepEqual(await resolveLineInput(source,"2:1",planWorkspace),{line:2,column:1,offset:4});
   assert.deepEqual(await resolveLineInput(source,"4:1",planWorkspace),{line:4,column:1,offset:source.length});
   assert.equal(await resolveLineInput(source,"1:3",planWorkspace),null);
-  assert.equal(await resolveLineInput("س".repeat(16385),"1",()=>assert.fail("oversized input reached native core")),null);
+  assert.equal(await resolveLineInput("س".repeat(32769),"1",()=>assert.fail("oversized input reached native core")),null);
   await assert.rejects(resolveLineInput("أ","1",()=> "1 1 99\n"));
 });
 test("native symbol outline exposes precise DOM spans only on request",async()=>{

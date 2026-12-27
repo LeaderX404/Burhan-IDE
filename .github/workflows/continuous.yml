@@ -1,0 +1,92 @@
+name: Continuous qualification
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      gui_smoke:
+        description: Require actual Windows desktop window smoke
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  source:
+    name: Source and WASM
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          sha256sum -c SHA256SUMS
+          node wasm/build-ide-core.mjs --check
+          node wasm/bundle.mjs --check
+          node --test web/core.test.mjs tests/*.test.mjs
+      - run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+          node tests/browser-smoke.mjs
+  linux:
+    name: Linux host
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: desktop/linux
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: desktop/linux/go.mod
+          cache: false
+      - name: Test real pinned native providers and application fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$GITHUB_WORKSPACE/release-preview/linux-x64-0.2.0-app-preview"
+          (cd "$archive" && sha256sum -c SHA256SUMS)
+          staging="$(mktemp -d)"
+          trap 'rm -rf "$staging"' EXIT
+          tar -xzf "$archive/Studio-Linux-x86_64-0.2.0-App-preview.tar.gz" -C "$staging"
+          root="$staging/Studio-Linux-x86_64-0.2.0-App-preview"
+          (cd "$root" && sha256sum -c SHA256SUMS)
+          BURHAN_LSP="$root/burhan-lsp" BURHAN_COMPILER="$root/بذرة1" BURHAN_MAZAL="$root/Mazal" BURHAN_APP_FIXTURES="$root/تطبيقات" go test -count=1 -race -v ./...
+      - run: CGO_ENABLED=0 go build -trimpath -o /tmp/studio-lsp .
+  windows:
+    name: Windows host and r4 lifecycle
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: desktop/windows/go.mod
+          cache-dependency-path: desktop/windows/go.sum
+      - name: Verify exact installer lifecycle and HTTPS policy
+        shell: powershell
+        env:
+          BURHAN_TEST_WINDOWS_LIFECYCLE: '1'
+          BURHAN_TEST_WINDOWS_GUI: ${{ inputs.gui_smoke && '1' || '0' }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $env:BURHAN_TEST_LEGACY_SETUP = Join-Path $env:GITHUB_WORKSPACE "release-preview/windows-x64-0.1.2-preview-setup/BurhanIDE-Setup-Windows-x64-0.1.2-preview.exe"
+          $env:BURHAN_TEST_CURRENT_SETUP = Join-Path $env:GITHUB_WORKSPACE "release-preview/windows-x64-0.2.0-preview-setup-r4/BurhanIDE-Setup-Windows-x64-0.2.0-preview.exe"
+          New-Item -ItemType Directory -Force desktop/windows/assets | Out-Null
+          Copy-Item -LiteralPath index.html -Destination desktop/windows/assets/editor.html
+          Push-Location desktop/windows
+          try {
+            go test -mod=readonly -count=1 -timeout 10m -v ./...
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } finally { Pop-Location }

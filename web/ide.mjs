@@ -822,7 +822,7 @@ importFile.addEventListener("change", async () => {
   importFile.value = "";
   if (!selected) return;
   if (selected.size > maxSourceBytes) {
-    status.textContent = "حجم الملف يتجاوز 32 كيلوبايت.";
+    status.textContent = "حجم الملف يتجاوز 64 كيلوبايت.";
     return;
   }
   try {
@@ -958,7 +958,7 @@ get("project-export").addEventListener("click", async () => {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     status.textContent = "نُزّلت مساحة العمل دون المدخلات.";
   } catch {
-    status.textContent = "تعذّر التصدير: راجع أسماء الملفات وحدّ 32 كيلوبايت للملف.";
+    status.textContent = "تعذّر التصدير: راجع أسماء الملفات وحدّ 64 كيلوبايت للملف و2 ميغابايت للمشروع.";
   }
 });
 get("project-import").addEventListener("click", () => projectInput.click());
@@ -967,7 +967,7 @@ projectInput.addEventListener("change", async () => {
   projectInput.value = "";
   if (!selected) return;
   try {
-    if (selected.size > 5 * 1024 * 1024) throw new Error("مساحة العمل أكبر من الحد.");
+    if (selected.size > 16 * 1024 * 1024) throw new Error("مساحة العمل أكبر من الحد.");
     const project = await readProject(new TextDecoder("utf-8", { fatal: true }).decode(await selected.arrayBuffer()), planWorkspace);
     restoreProject(project);
   } catch {
@@ -1063,7 +1063,7 @@ function sameNasaqDraft(snapshot) {
 function runNasaq(action) {
   invalidateNasaq();
   const snapshot = { source: program.value, name: current, version: highlightVersion };
-  if (new TextEncoder().encode(snapshot.source).length > maxSourceBytes) {
+  if (new TextEncoder().encode(snapshot.source).length > 32768) {
     nasaqStatus.textContent = "يدعم نَسَق ملف برهان حتى ٣٢ كيلوبايت.";
     return;
   }
@@ -1248,7 +1248,7 @@ function updateProblems(result, request, workspace) {
     const message = result.compileMessage || result.text || "تعذّرت الترجمة.";
     problems.set(inputs[0].file, { inputs, target: diagnosticTarget(result.location, request, workspace),
       text: message.slice(0, 4096), entry: request.name, backend: request.backend });
-    if (problems.size > 24) problems.delete(problems.keys().next().value);
+    if (problems.size > 128) problems.delete(problems.keys().next().value);
   }
   refreshProblems();
 }
@@ -1487,9 +1487,9 @@ async function recordTest(result) {
 async function runPolicy(action, request, dependencies = request.files) {
   const encoder = new TextEncoder();
   const size = text => encoder.encode(text).length;
-  const total = action === "test" ? 0 : dependencies.reduce((sum, [, text]) => sum + size(text), 0);
-  const codes = { source: "حجم الشيفرة يتجاوز 32 كيلوبايت.",
-    input: "حجم المدخلات يتجاوز 128 كيلوبايت.", workspace: "حجم ملفات مساحة العمل يتجاوز 768 كيلوبايت." };
+  const total = dependencies.reduce((sum, [, text]) => sum + size(text), size(request.source ?? ""));
+  const codes = { source: "حجم الشيفرة يتجاوز 64 كيلوبايت.",
+    input: "حجم المدخلات يتجاوز 128 كيلوبايت.", workspace: "حجم ملفات مساحة العمل يتجاوز 2 ميغابايت." };
   const fallback = "تعذّر التحقّق من حدود التشغيل.";
   try {
     const result = await planWorkspace(["run-policy-v1", action, request.mode ?? "app",
@@ -2064,7 +2064,7 @@ outlineButton.addEventListener("click", () => {
   const file = files.find(file => file.name === current);
   if (!file) return;
   const target = { workspace: files, file, name: current, source: program.value };
-  if (new TextEncoder().encode(target.source).length > maxSourceBytes) {
+  if (new TextEncoder().encode(target.source).length > 32768) {
     outlineStatus.textContent = "الفهرس متاح لملف حتى 32 كيلوبايت.";
     return;
   }

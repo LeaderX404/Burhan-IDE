@@ -89,16 +89,16 @@ function functions(source) {
 }
 test("embedded Nasaq and Marsum are byte-exact upstream sources", async () => {
   for (const [path, want] of [
-    ["src/vendor/nasaq/نسق.برهان", "004d7eaef64d372b03740c5a6fb8b55f7922bebf"],
-    ["src/vendor/nasaq/تدفق.برهان", "5629e03accb368ca380ba619215394be57c9a245"],
+    ["مصادر/مورّدات/نسق/نسق.برهان", "004d7eaef64d372b03740c5a6fb8b55f7922bebf"],
+    ["مصادر/مورّدات/نسق/تدفق.برهان", "5629e03accb368ca380ba619215394be57c9a245"],
     ["stdlib/marsum.burhan", "da0608e676828a37204fcc6f43aea27a9e180e27"],
     ["web/marsum.burhan", "da0608e676828a37204fcc6f43aea27a9e180e27"],
     ...["Nasaq", "Hazm", "Marsum"].map(n => ["licenses/" + n + "-MIT.txt", "00ff38ecf59ce32256621c71506d4dd3a4f2977e"]),
   ]) assert.equal(blob(await read(path)), want, path);
-  assert.match((await read("src/vendor/nasaq/نسق.برهان")).toString("utf8"), /^استورد "تدفق\.برهان"/u);
+  assert.match((await read("مصادر/مورّدات/نسق/نسق.برهان")).toString("utf8"), /^استورد "تدفق\.برهان"/u);
 });
 test("Hazm reader contains only the thirteen proven upstream function bodies", async () => {
-  const actual = functions((await read("src/vendor/hazm/lock-review.burhan")).toString("utf8"));
+  const actual = functions((await read("مصادر/مورّدات/حزم/مراجعة-القفل.برهان")).toString("utf8"));
   assert.deepEqual([...actual.keys()].sort(), Object.keys(hazm).sort());
   for (const [name, receipt] of Object.entries(hazm)) assert.equal(sha256(actual.get(name)), receipt.sha256, receipt.source + ":" + name);
 });
@@ -124,4 +124,13 @@ test("Optional Linux LSP is verified, not embedded in standalone browser or Wind
   const edges = declaration.requires.filter(r => r.provider === "lsp");
   assert.deepEqual(edges.map(e => e.capability).sort(), ["lsp-native-stdio", "lsp-structured-diagnostics"]);
   assert.ok(edges.every(e => e.relation === "verify" && e.revision === "7e71a350e8910e881199d0c6dcbb0e0a37882f0b"));
+});
+
+test("Mazal is an external verified SHA-256 Git dependency, not an embedded or Windows provider", async () => {
+  const declaration = JSON.parse((await read("nasij.component.json")).toString("utf8"));
+  const edges = declaration.requires.filter(r=>r.provider==="mazal");
+  assert.deepEqual(edges.map(e=>e.capability).sort(),["isolated-wasm-run","passive-verified-result"]);
+  assert(edges.every(e=>e.relation==="verify" && e.revision==="8d5df2ee83fbd231955e1d94e7277366d0b0743d52283bc8175362b7b49edc54"));
+  assert(declaration.provides.includes("isolated-wasm-run-linux-preview"));
+  assert((await read("UPSTREAM")).toString("utf8").includes(edges[0].revision));
 });

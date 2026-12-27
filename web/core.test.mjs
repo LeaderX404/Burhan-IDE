@@ -111,12 +111,12 @@ test("batch highlighting preserves order and limits host calls on a many-line do
 
 test("native run policy preserves limits for execution, check-only and test suites", async () => {
   const ask = (...fields) => plan(["run-policy-v1", ...fields].join("\n"));
-  assert.equal(await ask("run", "app", 32768, 131072, 786432), "ok\n");
-  assert.equal(await ask("run", "asm", 32769, 0, 0), "source\n");
+  assert.equal(await ask("run", "app", 65536, 131072, 2097152), "ok\n");
+  assert.equal(await ask("run", "asm", 65537, 0, 0), "source\n");
   assert.equal(await ask("test", "app", 3, 131073, 0), "input\n");
   assert.equal(await ask("check", "check", 32768, 131073, 0), "ok\n");
   assert.equal(await ask("run", "other", 0, 0, 0), "invalid\n");
-  assert.equal(await ask("suite", "app", 0, 0, 786433), "workspace\n");
+  assert.equal(await ask("suite", "app", 0, 0, 2097153), "workspace\n");
 });
 
 test("Arabic source names are exact, safe and unique, while old naming still works", async () => {
@@ -128,4 +128,20 @@ test("Arabic source names are exact, safe and unique, while old naming still wor
   assert.equal(await validWorkspacePath("مجلد/دَرس.برهان", plan),true);
   for (const name of ["مجلد/.برهان","مجلد/../درس.برهان","مجلد/\u202eدرس.برهان"])
     assert.equal(await validWorkspacePath(name,plan),false,name);
+});
+
+test("expanded workspace validates 128 files, rejects overflow and restores exact Arabic filenames", async () => {
+  const { readProject, planStoredNavigation, maxFiles, maxSourceBytes } = await import("./core.mjs");
+  assert.equal(maxFiles, 128);
+  assert.equal(maxSourceBytes, 65536);
+  const names = Array.from({length:128}, (_, i) => i ? "وحدة"+i+".برهان" : "رئيسي.برهان");
+  const files = names.map(name => ({name, source:"اطبع_سطر 1\n", mode:"app"}));
+  const project = {format:"burhan-ide-project", version:1, files, current:names[0]};
+  assert.equal((await readProject(JSON.stringify(project),plan)).files.length,128);
+  assert.equal((await planStoredNavigation(names,[names[0],names.at(-1)],names.at(-1),plan)).current,names.at(-1));
+  await assert.rejects(readProject(JSON.stringify({...project,files:[...files,{name:"زائد.برهان",source:"",mode:"app"}]}),plan));
+  const tooLarge = files.slice(0,33).map(f=>({...f,source:"x".repeat(65536)}));
+  await assert.rejects(readProject(JSON.stringify({...project,files:tooLarge}),plan));
+  await assert.rejects(readProject(JSON.stringify({...project,files:[{...files[0],source:"x".repeat(65537)}]}),plan));
+  await assert.rejects(shareEncode("x".repeat(32769),"app",plan));
 });

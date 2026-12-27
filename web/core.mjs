@@ -1,5 +1,5 @@
-export const maxSourceBytes = 32 * 1024;
-export const maxFiles = 24;
+export const maxSourceBytes = 64 * 1024;
+export const maxFiles = 128;
 
 // The browser owns File/JSON/UTF-8; Burhan decides which workspace is valid.
 const wireLine = value => typeof value === "string" && !/[\r\n\uD800-\uDFFF]/u.test(value);
@@ -10,7 +10,7 @@ async function inspectWorkspace(plan, rows, purpose, current = "") {
     ...rows.flatMap(({ name, mode, bytes }) => [name, mode, bytes])].join("\n"));
   const ok = /^OK (\d+)\n$/u.exec(reply);
   if (ok && Number(ok[1]) < rows.length) return { index: Number(ok[1]) };
-  const bad = /^E (count|path|mode|size|current)(?: (\d+))?\n$/u.exec(reply);
+  const bad = /^E (count|path|mode|size|total|current)(?: (\d+))?\n$/u.exec(reply);
   if (bad) return { code: bad[1], index: bad[2] === undefined ? undefined : Number(bad[2]) };
   throw new Error("رد غير صالح من نواة برهان.");
 }
@@ -23,7 +23,7 @@ export async function validWorkspacePath(name, plan) {
 export async function readFolder(entries, plan) {
   const selected = [...entries].filter(item => /\.(?:burhan|برهان)$/u.test(item.name));
   // Bound the File API work before reading anything.
-  if (!selected.length || selected.length > maxFiles) throw new Error("اختر مجلدًا يحتوي على 1 إلى 24 ملف برهان.");
+  if (!selected.length || selected.length > maxFiles) throw new Error("اختر مجلدًا يحتوي على 1 إلى 128 ملف برهان.");
   let root;
   const records = [];
   for (const item of selected) {
@@ -39,7 +39,8 @@ export async function readFolder(entries, plan) {
   }
   records.sort((a,b) => a.name.localeCompare(b.name));
   const result = await inspectWorkspace(plan, records, "folder");
-  if (result.code === "size") throw new Error(`تجاوز «${records[result.index].name}» حد 32 كيلوبايت.`);
+  if (result.code === "size") throw new Error(`تجاوز «${records[result.index].name}» حد 64 كيلوبايت.`);
+  if (result.code === "total") throw new Error("مجموع ملفات المشروع يتجاوز 2 ميغابايت.");
   if (result.code) throw new Error("يتضمّن المجلد مسارًا غير صالح أو مكررًا.");
   const files = [];
   for (const { name, mode, item } of records) {
@@ -113,7 +114,7 @@ export async function shareDecode(fragment, plan) {
   if (!fragment.startsWith("#code=")) return null;
   const code = fragment.slice(6);
   // Bound encoded input before Base64 decoding and JSON parsing.
-  if (code.length > maxSourceBytes * 9 || !/^[A-Za-z0-9_-]+$/u.test(code)) {
+  if (code.length > 32 * 1024 * 9 || !/^[A-Za-z0-9_-]+$/u.test(code)) {
     throw new Error("رابط المشاركة غير صالح أو طويل جدًا.");
   }
   const raw = atob(code.replace(/-/g, "+").replace(/_/g, "/"));
@@ -145,7 +146,7 @@ export async function readProject(raw, plan) {
 // The DOM uses UTF-16 code units, so the browser translates that offset only.
 export async function resolveLineInput(source, value, plan) {
   if (typeof value !== "string" || value.length > 1024 ||
-      typeof source !== "string" || new TextEncoder().encode(source).length > maxSourceBytes) return null;
+      typeof source !== "string" || new TextEncoder().encode(source).length > 32 * 1024) return null;
   let marker = "@burhan-line-field@";
   while (source.includes(marker) || value.includes(marker)) marker += "@";
   const reply = await plan("line-navigation-v1\n" + marker + "\n" + value + "\n" + marker + "\n" + source);

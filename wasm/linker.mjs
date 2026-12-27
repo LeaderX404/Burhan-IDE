@@ -22,7 +22,7 @@ const bytes = new TextEncoder();
 export async function linkProgram(source, load, workspace = new Map(), entry = "", plan) {
   const files = [[entry, source], ...[...workspace].filter(([name]) => name !== entry)].map(
     ([name, text]) => ({ name, lines: text.split(/\r?\n/u) }));
-  if (files.length > 24 || files.some(f => typeof f.name !== "string" || /[\r\n]/u.test(f.name))) {
+  if (files.length > 128 || files.some(f => typeof f.name !== "string" || /[\r\n]/u.test(f.name))) {
     throw new Error("أسماء ملفات المشروع غير صالحة.");
   }
   const packet = ["link-v1", files.length];
