@@ -11,7 +11,8 @@
     "lsp-project-diagnostics-linux-preview",
     "isolated-wasm-run-linux-preview",
     "isolated-application-view-linux-preview",
-    "editor-native-x11-wire-preview"
+    "editor-native-x11-wire-preview",
+    "native-source-check-linux-preview"
   ],
   "requires": [
     {
@@ -79,6 +80,12 @@
       "capability": "software-raster-rgb-preview",
       "relation": "embed",
       "revision": "bab1cafbcc38f0323a345919d82015aad5a16f0f"
+    },
+    {
+      "provider": "burhan",
+      "capability": "compiler-check",
+      "relation": "verify",
+      "revision": "8bec00e032e0de300a84bf8d23a7870c2d0b2a1f"
     }
   ],
   "proof_path": "UPSTREAM"
