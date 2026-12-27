@@ -54,7 +54,7 @@ jobs:
           done
           cmp "$D/محرر" "$P/معاينة/محرر"
           cmp "$D/نواة-المحرر" "$P/معاينة/نواة-المحرر"
-          env -i PATH=/not-present "$D/اختبارات" "$D/محرر" "$P/مورّدات/واجهة/خط.بت" "$D/نواة-المحرر"
+          env -i PATH=/not-present "$D/اختبارات" "$D/محرر" "$P/مورّدات/واجهة/خط.بت" "$D/نواة-المحرر" "$S"
           for f in محرر نواة-المحرر; do
             if readelf -l "$D/$f" | grep -E 'INTERP|DYNAMIC'; then exit 1; fi
           done

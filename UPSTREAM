@@ -68,3 +68,7 @@ https://github.com/LeaderX404/Burhan-GUI/tree/bab1cafbcc38f0323a345919d82015aad5
 # Exact core source inputs at main 5a51c7f412c9c47f7084abb424323cbfd34ced20.
 # Host seed from existing Linux App preview, SHA-256 pinned above.
 # The native IDE core is rebuilt from the ten local Arabic sources, not from a browser adapter.
+# Native optional compiler-check uses the exact Linux App preview seed (8bec00e0)
+# already pinned above, copied privately and SHA-256 checked before --check.
+# The native checksum implementation is built without modification from
+# أدوات/أصلي/بصمة.برهان at the same current word-core source pin 5a51c7f4.
