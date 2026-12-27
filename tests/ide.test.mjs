@@ -83,3 +83,16 @@ test("native compiler accepts mixed Arabic and legacy extensions without aliasin
     assert(!missing.files.has("program.wasm"));
   }
 });
+
+test("a 128-file workspace links exact imports and compiles a source above the historical 32 KiB limit", {timeout:180000}, async () => {
+  const dependencies = new Map(Array.from({length:127},(_,i)=>["وحدة"+(i+1)+".برهان","دالة قيمة()\n    أرجع 7\nنهاية\n"]));
+  const entry = 'استورد "وحدة127.برهان"\n' + Array.from({length:550},()=>"#"+"x".repeat(100)).join("\n") + "\nاطبع_سطر قيمة()\n";
+  assert(Buffer.byteLength(entry)>32768 && Buffer.byteLength(entry)<65536);
+  const linked = await linkProgram(entry,source,dependencies,"رئيسي.برهان",request=>runEditorCore(core,request));
+  assert.deepEqual(linked.sourceSpans.map(s=>s.file),["وحدة127.برهان","رئيسي.برهان"]);
+  const compiled = await runBrowser(compiler,{args:["رئيسي.برهان","-o","large.wasm"],files:new Map([["رئيسي.برهان",linked.source]])});
+  assert.equal(compiled.status,0,compiled.stderr);
+  const result=await runBrowser(compiled.files.get("large.wasm"));
+  assert.equal(result.status,0,result.stderr);
+  assert.equal(result.stdout,"7\n");
+});

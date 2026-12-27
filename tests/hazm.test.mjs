@@ -77,7 +77,7 @@ test("actual CLI locks v1 and transitive v2 restore byte-exact upstream output",
   }
 });
 
-test("CLI lock larger than workspace limit retains all restored bytes", async () => {
+test("CLI lock above the historical 32 KiB limit retains all restored bytes", async () => {
   const {createHash} = await import("node:crypto");
   const lock = await readFile(new URL("./fixtures/hazm-0.2.1/كبير.قفل", import.meta.url), "utf8");
   const lines = (await runEditorCore(core, lock)).split("\n");

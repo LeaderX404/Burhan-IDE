@@ -125,3 +125,12 @@ test("Optional Linux LSP is verified, not embedded in standalone browser or Wind
   assert.deepEqual(edges.map(e => e.capability).sort(), ["lsp-native-stdio", "lsp-structured-diagnostics"]);
   assert.ok(edges.every(e => e.relation === "verify" && e.revision === "7e71a350e8910e881199d0c6dcbb0e0a37882f0b"));
 });
+
+test("Mazal is an external verified SHA-256 Git dependency, not an embedded or Windows provider", async () => {
+  const declaration = JSON.parse((await read("nasij.component.json")).toString("utf8"));
+  const edges = declaration.requires.filter(r=>r.provider==="mazal");
+  assert.deepEqual(edges.map(e=>e.capability).sort(),["isolated-wasm-run","passive-verified-result"]);
+  assert(edges.every(e=>e.relation==="verify" && e.revision==="8d5df2ee83fbd231955e1d94e7277366d0b0743d52283bc8175362b7b49edc54"));
+  assert(declaration.provides.includes("isolated-wasm-run-linux-preview"));
+  assert((await read("UPSTREAM")).toString("utf8").includes(edges[0].revision));
+});

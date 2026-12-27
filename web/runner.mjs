@@ -140,7 +140,7 @@ self.onmessage = async ({ data }) => {
       await getIdeCore(data.core);
       self.postMessage({ kind: "ready" });
     } else if (data.type === "plan-tests") {
-      if (!Array.isArray(data.names) || data.names.length > 24 ||
+      if (!Array.isArray(data.names) || data.names.length > 128 ||
           data.names.some(name => typeof name !== "string" || name.length > 240 || /[\r\n]/u.test(name))) {
         throw new Error("أسماء ملفات المشروع غير صالحة.");
       }

@@ -8,7 +8,9 @@
     "bundle-wasm",
     "hazm-lock-review",
     "workspace-disk-adapter",
-    "lsp-project-diagnostics-linux-preview"
+    "lsp-project-diagnostics-linux-preview",
+    "isolated-wasm-run-linux-preview",
+    "isolated-application-view-linux-preview"
   ],
   "requires": [
     {
@@ -52,6 +54,18 @@
       "provider": "lsp",
       "relation": "verify",
       "revision": "7e71a350e8910e881199d0c6dcbb0e0a37882f0b"
+    },
+    {
+      "provider": "mazal",
+      "capability": "isolated-wasm-run",
+      "relation": "verify",
+      "revision": "8d5df2ee83fbd231955e1d94e7277366d0b0743d52283bc8175362b7b49edc54"
+    },
+    {
+      "provider": "mazal",
+      "capability": "passive-verified-result",
+      "relation": "verify",
+      "revision": "8d5df2ee83fbd231955e1d94e7277366d0b0743d52283bc8175362b7b49edc54"
     }
   ],
   "proof_path": "UPSTREAM"
