@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { runModule } from "./demo.mjs";
 import { emitPrint } from "./emit.mjs";
 
-const source = await readFile(new URL("./hello.burhan", import.meta.url), "utf8");
+const source = await readFile(new URL("./مرحبا.برهان", import.meta.url), "utf8");
 const checked = await readFile(new URL("./hello.wasm", import.meta.url));
 assert.deepEqual(emitPrint(source), Uint8Array.from(checked));
 for (const [code, expected] of [[source, "سيادة"], ['اطبع "لغة 🌙"', "لغة 🌙"]]) {

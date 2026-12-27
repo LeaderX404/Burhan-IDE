@@ -1,0 +1,29 @@
+{
+  "أمثلة": {
+    "arud.burhan": "أمثلة/عروض.برهان",
+    "bfs.burhan": "أمثلة/بحث-بالعرض.برهان",
+    "daftar.burhan": "أمثلة/دفتر.برهان",
+    "first_release.burhan": "أمثلة/الإصدار-الأول.برهان",
+    "hello.burhan": "أمثلة/مرحبا.برهان",
+    "loops.burhan": "أمثلة/حلقات.برهان",
+    "marsum-demo.burhan": "أمثلة/مثال-مرسوم.برهان",
+    "masfufa-demo.burhan": "أمثلة/مثال-مصفوفة.برهان",
+    "math.burhan": "أمثلة/حساب.برهان",
+    "muadalat.burhan": "أمثلة/معادلات.برهان",
+    "na7w.burhan": "أمثلة/نحو.برهان",
+    "qiyas.burhan": "أمثلة/قياس.برهان",
+    "shell.burhan": "أمثلة/صدفة.برهان",
+    "sovereign.burhan": "أمثلة/سيادي.برهان",
+    "stage1_control_flow.burhan": "أمثلة/مرحلة1-تدفق.برهان",
+    "stage1_guest_reader.burhan": "أمثلة/مرحلة1-قارئ-ضيف.برهان",
+    "stage1_subset.burhan": "أمثلة/مرحلة1-مجموعة-جزئية.برهان",
+    "stage1_variable.burhan": "أمثلة/مرحلة1-متغير.برهان"
+  },
+  "مكتبة": {
+    "csv.burhan": "مكتبة/جداول.برهان",
+    "istidlal.burhan": "مكتبة/استدلال.برهان",
+    "marsum.burhan": "مكتبة/مرسوم.برهان",
+    "money.burhan": "مكتبة/مال.برهان",
+    "text.burhan": "مكتبة/نصوص.برهان"
+  }
+}

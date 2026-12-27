@@ -8,7 +8,7 @@ const url = name => new URL("../web/" + name, import.meta.url);
 const text = name => readFile(url(name), "utf8");
 const catalogAnchor = "@@EXAMPLE_FILES@@";
 const examples = (await spliceBundle("ui", catalogAnchor, "example-files", catalogAnchor)).split("\n");
-// The catalog is build-time data, but it must not resolve outside examples/.
+// The catalog is build-time data, but it must not resolve outside the Arabic canonical source directory.
 if (!examples.length || new Set(examples).size !== examples.length ||
     examples.some(name => !/^[a-z][a-z0-9-]*$/u.test(name))) throw new Error("Invalid Burhan example IDs.");
 const libraryAnchor = "@@BUILTIN_LIBRARIES@@";
@@ -21,6 +21,21 @@ const libraries = catalog.map(row => {
 if (new Set(libraries).size !== libraries.length) throw new Error("Duplicate built-in library files.");
 const fromRoot = name => new URL("../" + name, import.meta.url);
 const checking = process.argv.includes("--check");
+const canonical = JSON.parse(await readFile(fromRoot("مصادر/خريطة-الأصول.json"),"utf8"));
+function sourcePath(group, name) {
+  const map = canonical[group];
+  const path = map?.[name];
+  if (!map || !Object.hasOwn(map,name) || typeof path !== "string" ||
+      !path.startsWith(group + "/") ||
+      !/^[\p{Script=Arabic}\p{M}0-9-]+\.برهان$/u.test(path.slice(group.length + 1)))
+    throw new Error("Invalid canonical source path: " + group + "/" + name);
+  return path;
+}
+for (const group of ["أمثلة","مكتبة"]) {
+  const entries = Object.entries(canonical[group]);
+  if (new Set(entries.map(([,path])=>path)).size !== entries.length) throw new Error("Duplicate canonical source path");
+  for (const [name] of entries) sourcePath(group,name);
+}
 // Keep the HTTP root flat for static hosting and caching, while the root
 // compiler, examples, standard libraries and wasm/ modules are canonical.
 const mirrors = [
@@ -31,8 +46,8 @@ const mirrors = [
   ["sovereign-seed.wasm", "wasm/sovereign/seed1.wasm"],
   ["sovereign-browser.mjs", "wasm/sovereign/browser.mjs"],
   ...["linker.mjs"].map(name => [name, "wasm/" + name]),
-  ...examples.map(name => [name + ".burhan", "examples/" + name + ".burhan"]),
-  ...libraries.map(name => [name + ".burhan", "stdlib/" + name + ".burhan"]),
+  ...examples.map(name => [name + ".burhan", sourcePath("أمثلة",name + ".burhan")]),
+  ...libraries.map(name => [name + ".burhan", sourcePath("مكتبة",name + ".burhan")]),
 ];
 for (const [name, path] of mirrors) {
   const canonical = await readFile(fromRoot(path));
