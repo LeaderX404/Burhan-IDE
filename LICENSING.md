@@ -22,3 +22,6 @@
 - سياسة النشر: لا يُعد وجود الرخصة إثباتًا للاستقلال أو الجاهزية، ولا يغيّر خصوصية المستودع.
 
 English: Project-owned materials are covered by the repository license unless otherwise marked. Preserve applicable third-party terms and notices, and include them in source and binary distributions. Existing grants remain valid. Compiling a user's program does not itself impose a license on the user's original code. Names and logos are not automatically licensed for misleading official branding.
+
+### معاينة المحرر الأصلي
+وحدتا واجهة برهان في `سطح_المكتب/أصلي/مورّدات/واجهة` من Burhan-GUI تحت Apache-2.0، كما هو مثبت في UPSTREAM. أطلس DejaVu المشتق له شروط Bitstream Vera/DejaVu الخاصة به وحُفظ إشعارها الأصلي في `رخصة-الخط.txt`. أرفق الرخصة وإشعارات برهان وواجهة برهان والأطلس عند توزيع المعاينة.

@@ -10,7 +10,8 @@
     "workspace-disk-adapter",
     "lsp-project-diagnostics-linux-preview",
     "isolated-wasm-run-linux-preview",
-    "isolated-application-view-linux-preview"
+    "isolated-application-view-linux-preview",
+    "editor-native-x11-wire-preview"
   ],
   "requires": [
     {
@@ -66,6 +67,18 @@
       "capability": "passive-verified-result",
       "relation": "verify",
       "revision": "8d5df2ee83fbd231955e1d94e7277366d0b0743d52283bc8175362b7b49edc54"
+    },
+    {
+      "provider": "gui",
+      "capability": "native-x11-wire-preview",
+      "relation": "embed",
+      "revision": "bab1cafbcc38f0323a345919d82015aad5a16f0f"
+    },
+    {
+      "provider": "gui",
+      "capability": "software-raster-rgb-preview",
+      "relation": "embed",
+      "revision": "bab1cafbcc38f0323a345919d82015aad5a16f0f"
     }
   ],
   "proof_path": "UPSTREAM"
