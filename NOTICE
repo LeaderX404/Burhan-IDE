@@ -14,3 +14,8 @@ See the original NOTICE at the pinned Burhan repository.
 Marsum, Nasaq and Hazm: retain their MIT license texts in licenses/.
 Windows host dependencies: see desktop/windows/licenses/ and the included
 notices in the Windows installer. No trademark endorsement is implied.
+
+Native Linux editor preview: includes the independent Burhan-GUI rendering and
+X11 wire modules (Apache-2.0), pinned in UPSTREAM. Its fixed glyph atlas is
+derived from DejaVu Sans Mono; preserve the Bitstream Vera/DejaVu copyright
+and license in سطح_المكتب/أصلي/مورّدات/واجهة/رخصة-الخط.txt.

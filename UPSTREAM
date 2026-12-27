@@ -57,3 +57,14 @@ Mazal-GUI-fixture-wasm-sha256 9c8aa086ca46ecb3d4a1c9cb7ccce208cc48905ee74ddd241d
 Mazal-HTTP-fixture-wasm-sha256 ce0d4fe802a2e57e6150fe0fa1705f1138791fea91b4e10c05556dbabc84f01f
 # Contract and example-only Mazal revision, original engine remains pinned to #1:
 # https://github.com/LeaderX404/Mazal/tree/238c90476c2c93d68b0beaea12a4a2b46a4ae095cabbca80328c7eb28dfaf2ae
+
+# Native editor preview — Burhan-GUI independent repository, Apache-2.0,
+# font atlas under its preserved Bitstream Vera/DejaVu license.
+https://github.com/LeaderX404/Burhan-GUI/tree/bab1cafbcc38f0323a345919d82015aad5a16f0f
+مصادر/لينكس/رسم.برهان fab0b30be82e6ea6c79900107601035668a79161
+مصادر/لينكس/نافذة.برهان 8766c6567345643f789973256114dcb89231a77d
+مصادر/لينكس/خط.بت 4c022d19541631b1d8d3504c71dc27086bdc3453
+مصادر/لينكس/رخصة-الخط.txt b3d93a1235a82213fbc451853317c40e62ed9272
+# Exact core source inputs at main 5a51c7f412c9c47f7084abb424323cbfd34ced20.
+# Host seed from existing Linux App preview, SHA-256 pinned above.
+# The native IDE core is rebuilt from the ten local Arabic sources, not from a browser adapter.

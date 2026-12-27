@@ -15,3 +15,14 @@
 
 ## موصل LSP المحلي الاختياري (24 ديسمبر)
 مرجع خادم [Burhan-LSP 0.1.0-preview](https://github.com/LeaderX404/Burhan-LSP/tree/7e71a350e8910e881199d0c6dcbb0e0a37882f0b) مع [برهان #109](https://github.com/LeaderX404/Burhan/pull/109). لا يُضمّن خادم Linux في المتصفح أو مثبت Windows. الموصل المحلي الجديد يختبر ELF الحقيقي ويعيد نتائج المشروع المربوط إلى لوحة المشكلات. انظر [دليل التشغيل](desktop/linux/README.md). بقيت بذرة Wasm نفسها، بما في ذلك المسار المستقل دون اتصال. 
+
+## Native Linux editor (preview)
+The native ELF editor and its ELF IDE core do not use the browser, WebView2,
+Node, Go, Xlib, dynamically linked libraries or an HTTP server. The window
+backend is the byte-exact Burhan-GUI X11 wire/raster provider at the revision
+recorded in UPSTREAM, and uses the local OS X11/Xwayland server and Linux
+syscalls. The fixed licensed font atlas is part of this preview. The native
+compiler build uses the existing Burhan ELF seed and pinned word-core
+sources. Xvfb/xdotool are CI-only display tests, not runtime dependencies.
+The legacy desktop/browser implementations are retained pending feature and
+platform parity; this preview does not replace their packaging or sandbox.
