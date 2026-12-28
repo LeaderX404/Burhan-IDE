@@ -1,0 +1,15 @@
+# Adapt only the native word backend. All syntax/type analysis is upstream.
+# Replace Linux syscall opcode with the Win64 import gateway; include symbol
+# offsets required for the PE entry point and the window callback.
+اجعل مصدر = لينكس_اقرأ_ملف(لينكس_وسيط(1))
+اجعل س = "\"نداء\":[105،4،\"5a5e5f580f0550\"]"
+اجعل جديد = "\"نداء\":[105،4،\"5a5e5f5841bb0011001041ffd350\"]"
+إن طول(قسم(مصدر،س))!=2
+    ارفض("word syscall backend changed")
+نهاية
+اجعل ع = "    أرجع صل(قطع، \"\")\nنهاية"
+اجعل ع2 = "    أرجع صل(قطع، \"\") + \"\\n\" + نص(عناوين[أسماء[\"مدخل\"]]) + \"\\n\" + نص(عناوين[أسماء[\"نافذة_حدث\"]])\nنهاية"
+إن طول(قسم(مصدر،ع))!=2
+    ارفض("word backend symbol contract changed")
+نهاية
+اطبع بدل(بدل(مصدر،س،جديد)،ع،ع2)

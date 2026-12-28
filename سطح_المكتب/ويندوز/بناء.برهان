@@ -1,0 +1,9 @@
+# Compose the Windows desktop sources; no shell/JS source generator.
+اجعل جذر = لينكس_وسيط(1)
+لكل اسم في ["نداء"،"ملفات"،"محرر"]
+    اجعل س = لينكس_اقرأ_ملف(جذر+"/"+اسم+".برهان")
+    إن نوع(س)!="نص" أو طول(س)==0
+        ارفض("missing Windows editor source: "+اسم)
+    نهاية
+    اطبع س+"\n"
+نهاية
