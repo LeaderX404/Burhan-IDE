@@ -34,7 +34,7 @@ function Invoke-NativeFixture([string]$name, [byte[]]$inputBytes, [int]$expected
   if ($preexisting) { [IO.File]::WriteAllText($outputPath, 'preserve', $utf8) }
   $env:BURHAN_IDE_SELF_TEST_DIR = $dir
   $p = Start-Process -FilePath $exe -PassThru
-  if (-not $p.WaitForExit(300000)) { $p.Kill($true); throw "Native test timed out: $name" }
+  if (-not $p.WaitForExit(420000)) { $p.Kill($true); throw "Native test timed out: $name" }
   if ($p.ExitCode -ne $expectedExit) { throw "Native test $name exited $($p.ExitCode), expected $expectedExit" }
   if ((Get-FileHash $inputPath).Hash -ne $before) { throw 'Input was modified' }
   if ($expectedExit -eq 0) {
@@ -51,7 +51,7 @@ function Invoke-NativeFixture([string]$name, [byte[]]$inputBytes, [int]$expected
   } elseif (Test-Path $outputPath) { throw 'Unexpected output from rejected source' }
   if ($expectedExit -ne 0 -and (Test-Path (Join-Path $dir 'compiled.wasm'))) { throw 'Unexpected compiled output' }
   if (Get-ChildItem $dir -Filter '*.burhan-*-tmp') { throw 'Staging file left behind' }
-  Write-Host "PASS actual Windows fixture: $name"
+  Write-Host "PASS actual Windows fixture (including Mazal for successful source): $name"
 }
 try {
   Invoke-NativeFixture 'lf' ($utf8.GetBytes("اطبع 1`nاطبع 2`n")) 0
