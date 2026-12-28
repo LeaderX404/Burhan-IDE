@@ -44,3 +44,5 @@ r4 و[حزم الافتتاح r1](../../release-preview/launch-20261228/README.m
 ## التحقق من نشر تجربة الويب
 
 من جذر المستودع نفّذ `(cd docs/demo && sha256sum -c SHA256SUMS)` ثم `node --test tests/update-publication.test.mjs tests/public-demo.test.mjs`. لا تضع رابط Website في About قبل استجابة HTTPS ونجاح تجربة برنامج. اختبر عامل الخدمة والعمل دون اتصال في Chromium؛ لا تُغلق دين التأهيل باختبارات الملفات وحدها.
+
+يحتفظ `NOTICE` في الجذر بالإشعارات الكاملة، ومنها مَعْزَل الخاص بـWindows. يضم HTML المستقل `web/NOTICE` والإشعارات المعمول بها في الويب؛ يرفض البناء أي اختلاف غير ملحق Windows المحدد. لم تتغير ملفات HTML أو أرشيفات r2.

@@ -58,10 +58,22 @@ test("native picker preserves Arabic extensions without invalid ASCII-only suffi
 
 test("the standalone distribution contains Apache-2.0 and the applicable notices",async()=>{
   const license=await readFile(new URL("../LICENSE",import.meta.url),"utf8");
-  const notice=await readFile(new URL("../NOTICE",import.meta.url),"utf8");
+  const notice=await readFile(new URL("../web/NOTICE",import.meta.url),"utf8");
+  const repositoryNotice=await readFile(new URL("../NOTICE",import.meta.url),"utf8");
+  // Only the Windows-only appendix may be omitted from the browser HTML.
+  // A change to any other root notice must be mirrored in web/NOTICE.
+  assert.equal(repositoryNotice, notice + "\nIncludes the pinned native Windows Mazal executables. Retain their\n" +
+      "upstream license and notice in licenses/Mazal-LICENSE.txt and\n" +
+      "licenses/Mazal-NOTICE.txt. See UPSTREAM for provenance.\n");
+  for (const name of ["Mazal-LICENSE.txt","Mazal-NOTICE.txt"])
+    assert.ok((await readFile(new URL("../licenses/"+name,import.meta.url))).length>0, name);
   for(const path of ["index.html","Burhan-Editor.html","web/Burhan-Editor.html"]){
     const html=await readFile(new URL("../"+path,import.meta.url),"utf8");
     assert.ok(html.includes(license),path+" Apache license");
     assert.ok(html.includes(notice),path+" Notice");
+    for (const name of ["Marsum-MIT.txt","Nasaq-MIT.txt","Hazm-MIT.txt"]) {
+      const licenseText=await readFile(new URL("../licenses/"+name,import.meta.url),"utf8");
+      assert.ok(html.includes(licenseText),path+" "+name);
+    }
   }
 });
