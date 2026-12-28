@@ -39,11 +39,11 @@ jobs:
   native-win32:
     if: github.ref == 'refs/heads/main' && vars.BURHAN_SELF_HOSTED_CI == 'enabled'
     runs-on: [self-hosted, windows, x64, burhan-ide-trusted]
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Run native Windows message and source lifecycle smoke test
+      - name: Run native Windows source, project and Mazal smoke test
         shell: pwsh
         run: ./تأهيل/ويندوز.ps1
