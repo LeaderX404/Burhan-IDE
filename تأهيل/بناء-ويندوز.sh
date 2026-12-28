@@ -9,6 +9,10 @@ W="$I/سطح_المكتب/ويندوز"
 printf '9717e99cbc4d4c7ddec4c516ace066d7c6d986dd9ffc900d442b0b64d7fd09d2  %s\n' "$S" | sha256sum -c -
 printf 'be0c00ef6e7c18f79e7e521d7ae8986cbf7b2ae2cf8074a0878e05126310d877  %s\n' "$W/معاينة/بذرة1.wasm" | sha256sum -c -
 cmp "$C/واسم/سيادي/بذرة1.wasm" "$W/معاينة/بذرة1.wasm"
+cmp "$I/wasm/ide-core.wasm" "$W/معاينة/نواة-ربط.wasm"
+for lib in "$I/مكتبة/"*.برهان; do
+  cmp "$lib" "$W/معاينة/مكتبة/${lib##*/}"
+done
 (cd "$W" && sha256sum -c SHA256SUMS)
 D="$(mktemp -d)"
 trap 'rm -rf "$D"' EXIT
@@ -32,6 +36,10 @@ cmp "$D/محرر.exe" "$W/معاينة/محرر.exe"
 "$D/مترجم-عامل" < "$D/عامل.برهان" > "$D/عامل.hex"
 "$D/رابط" "$D/عامل.hex" "$D/مترجم.exe" عامل
 cmp "$D/مترجم.exe" "$W/معاينة/مترجم.exe"
+"$D/بناء-عامل" "$C" "$W" رابط > "$D/عامل-ربط.برهان"
+"$D/مترجم-عامل" < "$D/عامل-ربط.برهان" > "$D/عامل-ربط.hex"
+"$D/رابط" "$D/عامل-ربط.hex" "$D/رابط.exe" عامل
+cmp "$D/رابط.exe" "$W/معاينة/رابط.exe"
 objdump -p "$D/محرر.exe" > "$D/pe.txt"
 grep -q 'Windows GUI' "$D/pe.txt"
 grep -q 'NX_COMPAT' "$D/pe.txt"
@@ -48,4 +56,11 @@ cmp "$D/worker-imports" "$D/expected-worker"
 awk '/^[[:space:]]*000510[0-9a-f][0-9a-f][[:space:]]+<none>/{print $NF}' "$D/worker.txt" > "$D/functions"
 printf 'ExitProcess\nGetStdHandle\nReadFile\nWriteFile\n' > "$D/expected-functions"
 cmp "$D/functions" "$D/expected-functions"
-echo 'PASS exact Windows editor and compiler-worker PE rebuild (not Windows runtime qualification)'
+objdump -p "$D/رابط.exe" > "$D/planner.txt"
+grep -q 'Windows CUI' "$D/planner.txt"
+grep -q 'NX_COMPAT' "$D/planner.txt"
+awk '/DLL Name:/{print $3}' "$D/planner.txt" > "$D/planner-imports"
+cmp "$D/planner-imports" "$D/expected-worker"
+awk '/^[[:space:]]*000510[0-9a-f][0-9a-f][[:space:]]+<none>/{print $NF}' "$D/planner.txt" > "$D/planner-functions"
+cmp "$D/planner-functions" "$D/expected-functions"
+echo 'PASS exact Windows editor, planner and compiler PE rebuild (not Windows runtime qualification)' 
