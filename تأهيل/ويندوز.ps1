@@ -51,7 +51,7 @@ function Invoke-NativeFixture([string]$name, [byte[]]$inputBytes, [int]$expected
   } elseif (Test-Path $outputPath) { throw 'Unexpected output from rejected source' }
   if ($expectedExit -ne 0 -and (Test-Path (Join-Path $dir 'compiled.wasm'))) { throw 'Unexpected compiled output' }
   if (Get-ChildItem $dir -Filter '*.burhan-*-tmp') { throw 'Staging file left behind' }
-  Write-Host "PASS actual Windows fixture (including Mazal for successful source): $name"
+  Write-Host "PASS actual Windows fixture (including Mazal and mapped project diagnostics for successful source): $name"
 }
 try {
   Invoke-NativeFixture 'lf' ($utf8.GetBytes("اطبع 1`nاطبع 2`n")) 0
