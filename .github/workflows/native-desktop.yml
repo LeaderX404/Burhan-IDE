@@ -38,6 +38,7 @@ jobs:
           D="$RUNNER_TEMP/native-ide"
           mkdir "$D"
           (cd "$P" && sha256sum -c SHA256SUMS)
+          (cd "$I/مكتبة" && sha256sum -c SHA256SUMS)
           "$S" "$C/لينكس/إكس86_64/ربط_نواة.برهان" -o "$D/رابط-نواة"
           "$D/رابط-نواة" "$C" > "$D/نواة-مترجم.برهان"
           "$S" "$D/نواة-مترجم.برهان" -o "$D/مترجم-خام"
@@ -60,7 +61,7 @@ jobs:
           mkdir "$M"
           cp -a "$stage/Studio-Linux-x86_64-0.2.0-App-preview/Mazal/مزود" "$M/مزود"
           install -m755 "$P/مورّدات/معزل/معزل-0.1.1" "$M/معزل"
-          env -i PATH=/not-present "$D/اختبارات" "$D/محرر" "$P/مورّدات/واجهة/خط.بت" "$D/نواة-المحرر" "$S" "$M" "$I/wasm/sovereign/seed1.wasm"
+          env -i PATH=/not-present "$D/اختبارات" "$D/محرر" "$P/مورّدات/واجهة/خط.بت" "$D/نواة-المحرر" "$S" "$M" "$I/wasm/sovereign/seed1.wasm" "$I/مكتبة"
           for f in محرر نواة-المحرر; do
             if readelf -l "$D/$f" | grep -E 'INTERP|DYNAMIC'; then exit 1; fi
           done

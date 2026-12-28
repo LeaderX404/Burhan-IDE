@@ -17,7 +17,9 @@
     "native-isolated-source-run-linux-preview",
     "native-isolated-cancellation-linux-preview",
     "native-editor-selection-history-linux-preview",
-    "native-x11-clipboard-wire-preview"
+    "native-x11-clipboard-wire-preview",
+    "native-project-link-and-check-linux-preview",
+    "native-isolated-multifile-run-linux-preview"
   ],
   "requires": [
     {
