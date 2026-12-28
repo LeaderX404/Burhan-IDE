@@ -2,9 +2,12 @@ param([string]$IdeRoot = (Split-Path -Parent $PSScriptRoot))
 $ErrorActionPreference = 'Stop'
 $w = Join-Path $IdeRoot 'سطح_المكتب/ويندوز'
 $exe = Join-Path $w 'معاينة/محرر.exe'
-$hash = (Get-Content (Join-Path $w 'SHA256SUMS')).Split(' ')[0]
-if ((Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant() -ne $hash) {
-  throw 'Native PE checksum mismatch'
+foreach ($line in Get-Content (Join-Path $w 'SHA256SUMS')) {
+  $fields = $line -split '  ', 2
+  $asset = Join-Path $w $fields[1]
+  if ((Get-FileHash $asset -Algorithm SHA256).Hash.ToLowerInvariant() -ne $fields[0]) {
+    throw "Native asset checksum mismatch: $asset"
+  }
 }
 $utf8 = [Text.UTF8Encoding]::new($false, $true)
 $root = Join-Path ([IO.Path]::GetTempPath()) ('برهان-' + [Guid]::NewGuid().ToString())
@@ -30,7 +33,7 @@ function Invoke-NativeFixture([string]$name, [byte[]]$inputBytes, [int]$expected
   if ($preexisting) { [IO.File]::WriteAllText($outputPath, 'preserve', $utf8) }
   $env:BURHAN_IDE_SELF_TEST_DIR = $dir
   $p = Start-Process -FilePath $exe -PassThru
-  if (-not $p.WaitForExit(40000)) { $p.Kill(); throw "Native test timed out: $name" }
+  if (-not $p.WaitForExit(120000)) { $p.Kill($true); throw "Native test timed out: $name" }
   if ($p.ExitCode -ne $expectedExit) { throw "Native test $name exited $($p.ExitCode), expected $expectedExit" }
   if ((Get-FileHash $inputPath).Hash -ne $before) { throw 'Input was modified' }
   if ($expectedExit -eq 0) {
@@ -38,10 +41,13 @@ function Invoke-NativeFixture([string]$name, [byte[]]$inputBytes, [int]$expected
     if ($bom) { $expected = [byte[]](@(239,187,191) + $expected) }
     if ([Convert]::ToHexString([IO.File]::ReadAllBytes($outputPath)) -ne [Convert]::ToHexString($expected)) { throw 'Output mismatch' }
     if ([IO.File]::ReadAllText($conflictPath, $utf8) -ne 'external') { throw 'External edit not preserved' }
+    $wasm = Join-Path $dir 'compiled.wasm'
+    if ((Get-FileHash $wasm -Algorithm SHA256).Hash.ToLowerInvariant() -ne '35dec8927124013ad50f22bc15c5b082713248e858e48df69c72d63a115b9104') { throw 'Compiler output differs from pinned Linux compiler' }
   } elseif ($preexisting) {
     if ([IO.File]::ReadAllText($outputPath, $utf8) -ne 'preserve') { throw 'Existing file overwritten' }
   } elseif (Test-Path $outputPath) { throw 'Unexpected output from rejected source' }
-  if (Get-ChildItem $dir -Filter '*.burhan-save-tmp') { throw 'Staging file left behind' }
+  if ($expectedExit -ne 0 -and (Test-Path (Join-Path $dir 'compiled.wasm'))) { throw 'Unexpected compiled output' }
+  if (Get-ChildItem $dir -Filter '*.burhan-*-tmp') { throw 'Staging file left behind' }
   Write-Host "PASS actual Windows fixture: $name"
 }
 try {

@@ -37,19 +37,5 @@ env -i PATH=/not-present "$D/اختبارات" "$D/محرر" "$P/مورّدات/
 for f in محرر نواة-المحرر; do
   if readelf -l "$D/$f" | grep -E 'INTERP|DYNAMIC'; then exit 1; fi
 done
-"$S" "$W/تهيئة-المترجم.برهان" -o "$D/تهيئة"
-"$D/تهيئة" "$D/نواة.برهان" > "$D/نواة-ويندوز.برهان"
-"$S" "$D/نواة-ويندوز.برهان" -o "$D/مترجم-ويندوز"
-"$S" "$W/ربط-تنفيذي.برهان" -o "$D/رابط-ويندوز"
-"$S" "$W/بناء.برهان" -o "$D/بناء-ويندوز"
-"$D/بناء-ويندوز" "$W" > "$D/ويندوز.برهان"
-"$D/مترجم-ويندوز" < "$D/ويندوز.برهان" > "$D/ويندوز.hex"
-"$D/رابط-ويندوز" "$D/ويندوز.hex" "$D/محرر.exe"
-cmp "$D/محرر.exe" "$W/معاينة/محرر.exe"
-objdump -p "$D/محرر.exe" > "$D/pe.txt"
-grep -q 'Windows GUI' "$D/pe.txt"
-grep -q 'NX_COMPAT' "$D/pe.txt"
-awk '/DLL Name:/{print $3}' "$D/pe.txt" > "$D/imports"
-printf 'KERNEL32.dll\nUSER32.dll\nCOMDLG32.dll\nGDI32.dll\n' > "$D/expected"
-cmp "$D/imports" "$D/expected"
+bash "$I/تأهيل/بناء-ويندوز.sh" "$I" "$C" "$S"
 echo 'PASS native Linux suite and exact Windows PE rebuild (NOT actual Windows runtime qualification)'
