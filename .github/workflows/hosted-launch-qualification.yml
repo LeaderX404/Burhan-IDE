@@ -1,0 +1,324 @@
+# Owner-approved hosted qualification, restricted to the single launch branch.
+# All seven original jobs are retained; no self-hosted runner or variable is
+# substituted for actual Windows or Chromium execution on this candidate.
+name: Hosted public launch qualification
+on:
+  push:
+    branches:
+      - release/public-launch-20261228
+permissions:
+  contents: read
+concurrency:
+  group: hosted-public-launch-20261228
+  cancel-in-progress: false
+jobs:
+  source:
+    name: Source and WASM
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          sha256sum -c SHA256SUMS
+          node wasm/build-ide-core.mjs --check
+          node wasm/bundle.mjs --check
+          node --test web/core.test.mjs tests/*.test.mjs
+      - name: Check historical launch archive hashes and candidate reproducibility
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd release-preview/launch-20261228 && sha256sum -c SHA256SUMS)
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          bash تأهيل/حزم-الافتتاح.sh "$work/out"
+          for file in "$work/out/"*; do
+            cmp "$file" "release-preview/launch-20261228/${file##*/}"
+          done
+      - run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+          node tests/browser-smoke.mjs
+  linux:
+    name: Linux host
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: desktop/linux
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: desktop/linux/go.mod
+          cache: false
+      - name: Test real pinned native providers and application fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$GITHUB_WORKSPACE/release-preview/linux-x64-0.2.0-app-preview"
+          (cd "$archive" && sha256sum -c SHA256SUMS)
+          staging="$(mktemp -d)"
+          trap 'rm -rf "$staging"' EXIT
+          tar -xzf "$archive/Studio-Linux-x86_64-0.2.0-App-preview.tar.gz" -C "$staging"
+          root="$staging/Studio-Linux-x86_64-0.2.0-App-preview"
+          (cd "$root" && sha256sum -c SHA256SUMS)
+          BURHAN_LSP="$root/burhan-lsp" BURHAN_COMPILER="$root/بذرة1" BURHAN_MAZAL="$root/Mazal" BURHAN_APP_FIXTURES="$root/تطبيقات" go test -count=1 -race -v ./... | tee "$staging/go-test.log"
+          if grep -E '^[[:space:]]*--- SKIP:' "$staging/go-test.log"; then exit 1; fi
+      - run: CGO_ENABLED=0 go build -trimpath -o /tmp/studio-lsp .
+  windows-lifecycle:
+    name: Windows host and r4 lifecycle
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: desktop/windows/go.mod
+          cache-dependency-path: desktop/windows/go.sum
+      - name: Verify exact installer lifecycle and HTTPS policy
+        shell: powershell
+        env:
+          BURHAN_TEST_WINDOWS_LIFECYCLE: '1'
+          BURHAN_TEST_WINDOWS_GUI: '1'
+        run: |
+          $ErrorActionPreference = "Stop"
+          $env:BURHAN_TEST_LEGACY_SETUP = Join-Path $env:GITHUB_WORKSPACE "release-preview/windows-x64-0.1.2-preview-setup/BurhanIDE-Setup-Windows-x64-0.1.2-preview.exe"
+          $env:BURHAN_TEST_CURRENT_SETUP = Join-Path $env:GITHUB_WORKSPACE "release-preview/windows-x64-0.2.0-preview-setup-r4/BurhanIDE-Setup-Windows-x64-0.2.0-preview.exe"
+          New-Item -ItemType Directory -Force desktop/windows/assets | Out-Null
+          Copy-Item -LiteralPath index.html -Destination desktop/windows/assets/editor.html
+          Push-Location desktop/windows
+          try {
+            go test -mod=readonly -count=1 -timeout 10m -v ./... | Tee-Object -FilePath "$env:RUNNER_TEMP/windows-go-test.log"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if (Select-String -Path "$env:RUNNER_TEMP/windows-go-test.log" -Pattern "^\s*--- SKIP:") { throw "Required Windows test skipped" }
+          } finally { Pop-Location }
+  native-linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Install real X11 server and client test dependencies
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth x11-utils xdotool xclip
+      - uses: actions/checkout@v4
+        with:
+          path: ide
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: LeaderX404/Burhan
+          ref: 5a51c7f412c9c47f7084abb424323cbfd34ced20
+          path: language
+          persist-credentials: false
+      - name: Rebuild native ELF editor, shared IDE core and independent Burhan tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          I="$GITHUB_WORKSPACE/ide"
+          C="$GITHUB_WORKSPACE/language"
+          P="$I/سطح_المكتب/أصلي"
+          archive="$I/release-preview/linux-x64-0.2.0-app-preview"
+          (cd "$archive" && sha256sum -c SHA256SUMS)
+          stage="$(mktemp -d)"
+          tar -xzf "$archive/Studio-Linux-x86_64-0.2.0-App-preview.tar.gz" -C "$stage"
+          S="$stage/Studio-Linux-x86_64-0.2.0-App-preview/بذرة1"
+          printf '9717e99cbc4d4c7ddec4c516ace066d7c6d986dd9ffc900d442b0b64d7fd09d2  %s\n' "$S" | sha256sum -c -
+          D="$RUNNER_TEMP/native-ide"
+          mkdir "$D"
+          (cd "$P" && sha256sum -c SHA256SUMS)
+          (cd "$I/مكتبة" && sha256sum -c SHA256SUMS)
+          "$S" "$C/لينكس/إكس86_64/ربط_نواة.برهان" -o "$D/رابط-نواة"
+          "$D/رابط-نواة" "$C" > "$D/نواة-مترجم.برهان"
+          "$S" "$D/نواة-مترجم.برهان" -o "$D/مترجم-خام"
+          "$S" "$C/إكس86/ربط.برهان" -o "$D/رابط-إلف"
+          "$D/رابط-إلف" "$C" > "$D/إلف.برهان"
+          "$S" "$D/إلف.برهان" -o "$D/رابط"
+          "$S" "$P/بناء.برهان" -o "$D/بناء"
+          "$D/بناء" "$C" "$I" نواة > "$D/نواة-المحرر.برهان"
+          "$S" "$D/نواة-المحرر.برهان" -o "$D/نواة-المحرر"
+          for mode in محرر اختبارات; do
+            "$D/بناء" "$C" "$I" "$mode" > "$D/$mode.برهان"
+            "$D/مترجم-خام" < "$D/$mode.برهان" > "$D/$mode.hex"
+            "$D/رابط" "$D/$mode.hex" "$D/$mode"
+          done
+          cmp "$D/محرر" "$P/معاينة/محرر"
+          cmp "$D/نواة-المحرر" "$P/معاينة/نواة-المحرر"
+          # Use the same provider pinned in the historical app archive, but
+          # the exact independently released 0.1.1 executable for native tests.
+          M="$D/mazal-0.1.1"
+          mkdir "$M"
+          cp -a "$stage/Studio-Linux-x86_64-0.2.0-App-preview/Mazal/مزود" "$M/مزود"
+          install -m755 "$P/مورّدات/معزل/معزل-0.1.1" "$M/معزل"
+          env -i PATH=/not-present "$D/اختبارات" "$D/محرر" "$P/مورّدات/واجهة/خط.بت" "$D/نواة-المحرر" "$S" "$M" "$I/wasm/sovereign/seed1.wasm" "$I/مكتبة"
+          for f in محرر نواة-المحرر; do
+            if readelf -l "$D/$f" | grep -E 'INTERP|DYNAMIC'; then exit 1; fi
+          done
+      - name: Test on a real X11 server (Xvfb, test-only dependency)
+        shell: bash
+        run: |
+          set -euo pipefail
+          for tool in xvfb-run Xvfb xauth xprop xdotool xclip; do command -v "$tool"; done
+          export D="$RUNNER_TEMP/native-ide" P="$GITHUB_WORKSPACE/ide/سطح_المكتب/أصلي"
+          xvfb-run -a --server-args='-screen 0 1024x768x24 -nolisten tcp' bash -euc '
+            work="$(mktemp -d)"
+            printf "اطبع 1\n" > "$work/رئيسي.برهان"
+            display="${DISPLAY#:}"; display="${display%%.*}"
+            "$D/محرر" --نافذة "$P/مورّدات/واجهة/خط.بت" "$D/نواة-المحرر" "$display" "$XAUTHORITY" "$work/رئيسي.برهان" &
+            pid=$!
+            trap "kill $pid 2>/dev/null || true" EXIT
+            id=""
+            for i in {1..50}; do
+              id="$(xdotool search --onlyvisible --name "برهان Studio" 2>/dev/null | head -1 || true)"
+              if [[ -n "$id" ]]; then break; fi
+              kill -0 "$pid"
+              sleep .1
+            done
+            test -n "$id"
+            xprop -id "$id" _NET_WM_NAME
+            xdotool windowfocus --sync "$id"
+            xdotool key --clearmodifiers a ctrl+s
+            for i in {1..30}; do
+              if grep -q "^aاطبع 1$" "$work/رئيسي.برهان"; then break; fi
+              sleep .1
+            done
+            grep -q "^aاطبع 1$" "$work/رئيسي.برهان"
+            # Test actual X11 clipboard exchange, not a browser or test stub.
+            xdotool key --clearmodifiers ctrl+a ctrl+c
+            for i in {1..20}; do
+              if timeout 2 xclip -selection clipboard -target UTF8_STRING -o > "$work/copied" 2>/dev/null && cmp -s "$work/copied" "$work/رئيسي.برهان"; then break; fi
+              sleep .1
+            done
+            cmp "$work/copied" "$work/رئيسي.برهان"
+            printf "native-paste\n" > "$work/paste"
+            xclip -quiet -selection clipboard -target UTF8_STRING -i -loops 1 < "$work/paste" &
+            cp_pid=$!
+            sleep .3
+            xdotool key --clearmodifiers ctrl+v
+            for i in {1..50}; do
+              if ! kill -0 "$cp_pid" 2>/dev/null; then break; fi
+              sleep .1
+            done
+            ! kill -0 "$cp_pid" 2>/dev/null
+            wait "$cp_pid"
+            sleep .3
+            xdotool key --clearmodifiers ctrl+s
+            for i in {1..30}; do
+              if cmp -s "$work/paste" "$work/رئيسي.برهان"; then break; fi
+              sleep .1
+            done
+            cmp "$work/paste" "$work/رئيسي.برهان"
+            xdotool key --clearmodifiers ctrl+z ctrl+s
+            for i in {1..30}; do
+              if cmp -s "$work/copied" "$work/رئيسي.برهان"; then break; fi
+              sleep .1
+            done
+            cmp "$work/copied" "$work/رئيسي.برهان"
+            xdotool key --clearmodifiers ctrl+q
+            for i in {1..30}; do
+              if ! kill -0 "$pid" 2>/dev/null; then break; fi
+              sleep .1
+            done
+            ! kill -0 "$pid" 2>/dev/null
+            wait "$pid"
+          '
+  build-pe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ide
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: LeaderX404/Burhan
+          ref: 5a51c7f412c9c47f7084abb424323cbfd34ced20
+          path: language
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: LeaderX404/Burhan
+          ref: 30b420a1461072dc58238db7a3257766a8d86ee0
+          path: language-wasm
+          persist-credentials: false
+          sparse-checkout: واسم/سيادي/بذرة1.wasm
+          sparse-checkout-cone-mode: false
+      - name: Rebuild native PE32+ with pinned Burhan toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          C="$GITHUB_WORKSPACE/language"
+          I="$GITHUB_WORKSPACE/ide"
+          W="$I/سطح_المكتب/ويندوز"
+          archive="$I/release-preview/linux-x64-0.2.0-app-preview"
+          (cd "$archive" && sha256sum -c SHA256SUMS)
+          stage="$(mktemp -d)"
+          tar -xzf "$archive/Studio-Linux-x86_64-0.2.0-App-preview.tar.gz" -C "$stage"
+          S="$stage/Studio-Linux-x86_64-0.2.0-App-preview/بذرة1"
+          printf '9717e99cbc4d4c7ddec4c516ace066d7c6d986dd9ffc900d442b0b64d7fd09d2  %s\n' "$S" | sha256sum -c -
+          trap 'rm -rf "$stage"' EXIT
+          bash "$I/تأهيل/بناء-ويندوز.sh" "$I" "$C" "$S" "$GITHUB_WORKSPACE/language-wasm/واسم/سيادي/بذرة1.wasm"
+  native-win32:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - name: Preserve exact source and fixture bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run native Windows message and source lifecycle smoke test
+        shell: pwsh
+        run: ./تأهيل/ويندوز.ps1
+  windows-release:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - name: Preserve exact release bytes on Windows
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: desktop/windows/go.mod
+          cache-dependency-path: desktop/windows/go.sum
+      - name: Verify generated sources and regression tests
+        shell: bash
+        run: |
+          sha256sum -c SHA256SUMS
+          node wasm/build-ide-core.mjs --check
+          node --test web/core.test.mjs tests/*.test.mjs
+      - name: Install Chromium for qualification (development only)
+        shell: bash
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install chromium
+          node tests/browser-smoke.mjs
+      - name: Build per-user installer
+        shell: powershell
+        run: |
+          choco install nsis --yes --no-progress
+          $env:BURHAN_MAKENSIS = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          node desktop/windows/build-installer.mjs --current desktop/windows/dist
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Burhan-Studio-Windows-x64-candidate
+          path: desktop/windows/dist/
+          if-no-files-found: error
+          retention-days: 14
