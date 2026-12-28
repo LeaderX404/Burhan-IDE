@@ -4,9 +4,11 @@
 
 Arabic-first development environment for [Burhan](https://github.com/LeaderX404/Burhan): an offline-capable editor, sovereign WebAssembly compiler and evolving native desktop runtimes.
 
-> **0.2.0 — معاينة تطويرية.** هذه ليست نسخة مستقرة. تشغيل المتصفح الفعلي، تأهيل Windows ودورة المثبّت، واختبار X11 على خادم عرض حقيقي بوابات مستقلة لا تُستبدل بفحص البصمة أو البناء المتقاطع. راجع [سجل التأهيل](LAUNCH-READINESS.md).
+> **0.2.0 — معاينة تطويرية.** هذه ليست نسخة مستقرة. تشغيل المتصفح الفعلي، تأهيل Windows ودورة المثبّت، واختبار X11 على خادم عرض حقيقي بوابات مستقلة لا تُستبدل بفحص البصمة أو البناء المتقاطع. راجع [سجل التأهيل](docs/reference/LAUNCH-READINESS.md).
 
 ## ابدأ في دقيقة
+
+[صفحة تجربة الويب وملفاتها](docs/demo/README.md) — معاينة تطويرية.
 
 نزّل [**Burhan-Editor.html**](Burhan-Editor.html) وافتحه في Chromium حديث. اكتب:
 
@@ -40,11 +42,11 @@ Arabic-first development environment for [Burhan](https://github.com/LeaderX404/
 
 | الدليل | الرابط |
 | --- | --- |
-| دليل Studio الكامل (الاستخدام والميزات والحدود) | [GUIDE.md](GUIDE.md) |
-| التأهيل وإعادة البناء | [تأهيل/README.md](تأهيل/README.md) · [سجل الافتتاح](LAUNCH-READINESS.md) · [الدين التقني](TECHNICAL-DEBT.md) |
+| دليل Studio الكامل (الاستخدام والميزات والحدود) | [GUIDE.md](docs/reference/GUIDE.md) |
+| التأهيل وإعادة البناء | [تأهيل/README.md](تأهيل/README.md) · [سجل الافتتاح](docs/reference/LAUNCH-READINESS.md) · [الدين التقني](docs/reference/TECHNICAL-DEBT.md) |
 | تثبيت المصدر والبصمات | [UPSTREAM](UPSTREAM) · [SHA256SUMS](SHA256SUMS) |
-| الاعتماديات والرخص | [DEPENDENCIES.md](DEPENDENCIES.md) · [LICENSING.md](LICENSING.md) · [NOTICE](NOTICE) |
-| المساهمة والأمان والنشر | [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [PUBLICATION.md](PUBLICATION.md) |
+| الاعتماديات والرخص | [DEPENDENCIES.md](docs/reference/DEPENDENCIES.md) · [LICENSING.md](LICENSING.md) · [NOTICE](NOTICE) |
+| المساهمة والأمان والنشر | [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [PUBLICATION.md](docs/reference/PUBLICATION.md) |
 
 ```sh
 sha256sum -c SHA256SUMS

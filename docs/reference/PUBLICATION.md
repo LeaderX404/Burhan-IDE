@@ -2,11 +2,11 @@
 
 ## هوية المستودع
 
-الوصف المقترح: **محرر وبيئة تطوير عربية لبرهان | Arabic-first Burhan IDE and developer tools.**
+وصف About: **Arabic-first development environment for Burhan, featuring an offline-capable WebAssembly editor, LSP integration, and native Linux and Windows desktop previews.**
 
 Topics: `burhan`, `arabic`, `ide`, `code-editor`, `programming-language`, `webassembly`, `wasm`, `windows`, `developer-tools`, `rtl`.
 
-الرخصة: Apache-2.0 للمكونات الأصلية؛ انظر [نطاق الرخصة](LICENSING.md) و[NOTICE](NOTICE). تبقى رخص الاعتماديات كما هي.
+الرخصة: Apache-2.0 للمكونات الأصلية؛ انظر [نطاق الرخصة](../../LICENSING.md) و[NOTICE](../../NOTICE). تبقى رخص الاعتماديات كما هي.
 
 ## قنوات التوزيع
 
@@ -16,13 +16,13 @@ Topics: `burhan`, `arabic`, `ide`, `code-editor`, `programming-language`, `webas
 - وضّح متطلبات WebView2، حالة التوقيع، حدود التشغيل المعزول، وميزة التحديث الاختياري. لا يوجد تنزيل أو تثبيت تلقائي.
 - لا تنشر سجلًا أو بيانات اعتماد أو ملفات مشروع خاصة. راجع الفروع والتاريخ والأرشيفات وسجل GitHub Actions قبل تغيير الرؤية.
 
-## قناة معاينة Windows الاختيارية (غير منشورة حاليًا)
+## موقع Pages والتجربة الحية
 
-المجلد [docs/](docs/) يحتوي صفحة التنزيل العربية [index.md](docs/index.md) وموجز [windows-x64.json](docs/windows-x64.json). ليس موقعًا مفعّلًا بعد. لا تُفعّل GitHub Pages قبل موافقة صريحة على النشر العام، فقد تكون الصفحة مرئية للعامة حتى مع مستودع خاص.
+المجلد [docs/](../../docs/) يحتوي صفحة التنزيل العربية [index.md](../../docs/index.md) وموجز [windows-x64.json](../../docs/windows-x64.json). تظل صفحة Windows وموجز التحديث في المسار نفسه. التجربة الحية منفصلة في [demo/](../demo/)، مأخوذة حرفيًا من حزمة Web r2. إذن النشر لا يعني تأهيل Chromium أو Windows تلقائيًا.
 
-عند الإذن بالنشر واختيار الاستضافة الافتراضية للمشروع:
+طريقة النشر والتحقق:
 
-1. اضبط Pages على `main` والمجلد `/docs` فقط، لتكون مواد النشر محددة لا كامل شجرة المستودع. راجع [توثيق GitHub](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
+1. اضبط Pages على `main` والمجلد `/docs` فقط. ملف `.nojekyll` يضمن تقديم HTML والأصول الثابتة دون إعادة تحويلها. صفحة `docs/index.html` تبقي موجز Windows والصفحة السابقة؛ افتح `/Burhan-IDE/demo/Burhan-Editor.html` للتجربة والتثبيت الاختياري. راجع [توثيق GitHub](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
 2. تحقق دون تسجيل دخول من صفحة `https://leaderx404.github.io/Burhan-IDE/` ومن الموجز `https://leaderx404.github.io/Burhan-IDE/windows-x64.json`؛ يجب أن يعيد الموجز HTTP 200 مباشرة عبر HTTPS بالقيم المحددة، دون تحويل، وأن تكون صفحة التنزيل على المضيف نفسه.
 3. تحقق من تنزيل المثبت r4 المربوط بالتزام ثابت وبصمته وحجمه من جلسة عامة. إذا لم يكن عنوان Pages الافتراضي هو الفعلي، حدّث عنوان الموجز والصفحة قبل الإعلان؛ لا تعتمد عنوانًا مفترضًا.
 4. لا تُفعّل الإشعار تلقائيًا؛ يختار المستخدم حفظ عنوان الموجز الموثوق وتفعيل إشعاراته. لا تضف موجزًا افتراضيًا إلى تطبيق Windows قبل تأهيل القناة علنًا. رقم المعاينة `0.2.0` لا يعلن إعادة التغليف r4 إلى نسخ الرقم نفسه. لا تستخدم نسخة افتراضية أعلى لتحفيز التنبيه.
@@ -34,8 +34,13 @@ Topics: `burhan`, `arabic`, `ide`, `code-editor`, `programming-language`, `webas
 
 [سجل التأهيل](LAUNCH-READINESS.md) هو مرجع الحالة الحالية؛ لا تعتمد
 نجاح فحوص المصدر بديلًا عن Chromium وX11 وWindows الفعلي. تتوفر
-[حزم مستقلة جديدة r2](release-preview/launch-20261228-r2/README.md) للويب
+[حزم مستقلة جديدة r2](../../release-preview/launch-20261228-r2/README.md) للويب
 وLinux الأصلي وWindows الأصلي مع بصمات داخلية وخارجية. تبقى مثبتات
-r4 و[حزم الافتتاح r1](release-preview/launch-20261228/README.md) وأصول التوزيع التاريخية على حالها، ولا تتغير قناة Windows الاختيارية.
-أغلق التأهيل الفعلي باتباع [دليل التأهيل](تأهيل/README.md) قبل اعتماد إصدار مستقر. بموجب قرار المالك بإنهاء #33، يُدمج مرشح المعاينة مع [الدين التقني](TECHNICAL-DEBT.md) المفتوح؛ لا تُدّعى جاهزية تشغيلية كاملة.
+r4 و[حزم الافتتاح r1](../../release-preview/launch-20261228/README.md) وأصول التوزيع التاريخية على حالها، ولا تتغير قناة Windows الاختيارية.
+أغلق التأهيل الفعلي باتباع [دليل التأهيل](../../تأهيل/README.md) قبل اعتماد إصدار مستقر. بموجب قرار المالك بإنهاء #33، يُدمج مرشح المعاينة مع [الدين التقني](TECHNICAL-DEBT.md) المفتوح؛ لا تُدّعى جاهزية تشغيلية كاملة.
 بعد الإذن بالفتح، اختبر روابط التحميل والبصمات من جلسة عامة دون مصادقة.
+
+
+## التحقق من نشر تجربة الويب
+
+من جذر المستودع نفّذ `(cd docs/demo && sha256sum -c SHA256SUMS)` ثم `node --test tests/update-publication.test.mjs tests/public-demo.test.mjs`. لا تضع رابط Website في About قبل استجابة HTTPS ونجاح تجربة برنامج. اختبر عامل الخدمة والعمل دون اتصال في Chromium؛ لا تُغلق دين التأهيل باختبارات الملفات وحدها.
