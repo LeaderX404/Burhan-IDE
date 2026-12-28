@@ -5,7 +5,8 @@ permissions:
   contents: read
 jobs:
   windows:
-    runs-on: windows-latest
+    if: github.ref == 'refs/heads/main' && vars.BURHAN_SELF_HOSTED_CI == 'enabled'
+    runs-on: [self-hosted, windows, x64, burhan-ide-trusted]
     timeout-minutes: 25
     steps:
       - name: Preserve exact release bytes on Windows

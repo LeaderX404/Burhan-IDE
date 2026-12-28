@@ -2,14 +2,13 @@ name: Sovereign native desktop preview
 on:
   push:
     branches: [main]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   native-linux:
-    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && vars.BURHAN_SELF_HOSTED_CI == 'enabled'
+    runs-on: [self-hosted, linux, x64, burhan-ide-trusted]
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -69,8 +68,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          sudo apt-get update -q
-          sudo apt-get install -y --no-install-recommends xvfb xauth x11-utils xdotool xclip
+          for tool in xvfb-run Xvfb xauth xprop xdotool xclip; do command -v "$tool"; done
           export D="$RUNNER_TEMP/native-ide" P="$GITHUB_WORKSPACE/ide/سطح_المكتب/أصلي"
           xvfb-run -a --server-args='-screen 0 1024x768x24 -nolisten tcp' bash -euc '
             work="$(mktemp -d)"
