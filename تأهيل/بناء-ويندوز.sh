@@ -1,14 +1,34 @@
 #!/usr/bin/env bash
 set -euo pipefail
-if [[ $# != 3 && $# != 4 ]]; then
-  echo 'usage: بناء-ويندوز.sh IDE Burhan seed1 [Mazal pinned checkout]' >&2
+usage() {
+  echo 'usage: بناء-ويندوز.sh IDE Burhan seed1 [Mazal pinned checkout] [--wasm-seed seed1.wasm]' >&2
   exit 2
-fi
+}
+[[ $# -ge 3 ]] || usage
 I="$(realpath "$1")"; C="$(realpath "$2")"; S="$(realpath "$3")"
+shift 3
+# The word-core and the Wasm compiler seed are independent upstream pins.
+# Preserve the historical fourth positional Mazal argument.
+M=""; WASM="$C/واسم/سيادي/بذرة1.wasm"; explicit_wasm=0
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --wasm-seed)
+      [[ $# -ge 2 && $explicit_wasm == 0 ]] || usage
+      WASM="$(realpath "$2")"; explicit_wasm=1; shift 2 ;;
+    --*)
+      usage ;;
+    *)
+      [[ -z "$M" ]] || usage
+      M="$(realpath "$1")/ويندوز"; shift ;;
+  esac
+done
 W="$I/سطح_المكتب/ويندوز"
 printf '9717e99cbc4d4c7ddec4c516ace066d7c6d986dd9ffc900d442b0b64d7fd09d2  %s\n' "$S" | sha256sum -c -
 printf 'be0c00ef6e7c18f79e7e521d7ae8986cbf7b2ae2cf8074a0878e05126310d877  %s\n' "$W/معاينة/بذرة1.wasm" | sha256sum -c -
-cmp "$C/واسم/سيادي/بذرة1.wasm" "$W/معاينة/بذرة1.wasm"
+if ! cmp "$WASM" "$W/معاينة/بذرة1.wasm"; then
+  echo 'Supply the exact Wasm seed from Burhan 30b420a1461072dc58238db7a3257766a8d86ee0 via --wasm-seed.' >&2
+  exit 1
+fi
 cmp "$I/wasm/ide-core.wasm" "$W/معاينة/نواة-ربط.wasm"
 for lib in "$I/مكتبة/"*.برهان; do
   cmp "$lib" "$W/معاينة/مكتبة/${lib##*/}"
@@ -16,8 +36,7 @@ done
 (cd "$W" && sha256sum -c SHA256SUMS)
 printf '24430b0ea7ffa4caf6ee04bb8f66a6eec3b241cfb29a40290efc5db2b47a5831  %s\n' "$W/معاينة/معزل.exe" | sha256sum -c -
 printf 'adf59a00aac6c088839199b50c27ccb7ccd6d067fb4dc18fa4c1801438694ae3  %s\n' "$W/معاينة/ضيف.exe" | sha256sum -c -
-if [[ $# == 4 ]]; then
-  M="$(realpath "$4")/ويندوز"
+if [[ -n "$M" ]]; then
   for exe in معزل.exe ضيف.exe; do
     cmp "$M/معاينة/$exe" "$W/معاينة/$exe"
   done
