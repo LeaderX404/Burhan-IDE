@@ -54,7 +54,13 @@ jobs:
           done
           cmp "$D/محرر" "$P/معاينة/محرر"
           cmp "$D/نواة-المحرر" "$P/معاينة/نواة-المحرر"
-          env -i PATH=/not-present "$D/اختبارات" "$D/محرر" "$P/مورّدات/واجهة/خط.بت" "$D/نواة-المحرر" "$S"
+          # Use the same provider pinned in the historical app archive, but
+          # the exact independently released 0.1.1 executable for native tests.
+          M="$D/mazal-0.1.1"
+          mkdir "$M"
+          cp -a "$stage/Studio-Linux-x86_64-0.2.0-App-preview/Mazal/مزود" "$M/مزود"
+          install -m755 "$P/مورّدات/معزل/معزل-0.1.1" "$M/معزل"
+          env -i PATH=/not-present "$D/اختبارات" "$D/محرر" "$P/مورّدات/واجهة/خط.بت" "$D/نواة-المحرر" "$S" "$M" "$I/wasm/sovereign/seed1.wasm"
           for f in محرر نواة-المحرر; do
             if readelf -l "$D/$f" | grep -E 'INTERP|DYNAMIC'; then exit 1; fi
           done

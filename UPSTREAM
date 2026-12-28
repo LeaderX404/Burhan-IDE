@@ -72,3 +72,12 @@ https://github.com/LeaderX404/Burhan-GUI/tree/bab1cafbcc38f0323a345919d82015aad5
 # already pinned above, copied privately and SHA-256 checked before --check.
 # The native checksum implementation is built without modification from
 # أدوات/أصلي/بصمة.برهان at the same current word-core source pin 5a51c7f4.
+
+# Native cancellable editor only: independently released Mazal 0.1.1.
+# https://github.com/LeaderX404/Mazal/tree/2bf38a8c731ba25e4cf1e1662f9429fa1ba7f21da229feaf16f2bf57ebd86cfe
+Mazal-0.1.1-preview-archive-sha256 5c238502503d34e9903145ab77744928a8a156d92264c71a4ef881336d6d7ba9
+Mazal-0.1.1-preview-elf-sha256 f5b39f39f4563ee72231b07d3c131ac23554a314257d62b593143671736317e9
+# Native test fixture is byte-exact ELF under سطح_المكتب/أصلي/مورّدات/معزل.
+# Runtime takes an explicitly chosen standalone package, copies and checks all
+# five files. Its provider files remain pinned at Burhan 8bec00e0, as in 0.1.0;
+# compile-only wasm seed SHA-256 be0c00ef6e7c18f79e7e521d7ae8986cbf7b2ae2cf8074a0878e05126310d877.

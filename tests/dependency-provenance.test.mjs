@@ -129,8 +129,16 @@ test("Optional Linux LSP is verified, not embedded in standalone browser or Wind
 test("Mazal is an external verified SHA-256 Git dependency, not an embedded or Windows provider", async () => {
   const declaration = JSON.parse((await read("nasij.component.json")).toString("utf8"));
   const edges = declaration.requires.filter(r=>r.provider==="mazal");
-  assert.deepEqual(edges.map(e=>e.capability).sort(),["isolated-wasm-run","passive-verified-result"]);
-  assert(edges.every(e=>e.relation==="verify" && e.revision==="8d5df2ee83fbd231955e1d94e7277366d0b0743d52283bc8175362b7b49edc54"));
+  assert.deepEqual(edges.map(e=>e.capability).sort(),["isolated-wasm-cancellation-linux-preview","isolated-wasm-run","passive-verified-result"]);
+  const legacy = edges.filter(e=>e.capability!=="isolated-wasm-cancellation-linux-preview");
+  assert(legacy.every(e=>e.relation==="verify" && e.revision==="8d5df2ee83fbd231955e1d94e7277366d0b0743d52283bc8175362b7b49edc54"));
+  const cancel = edges.find(e=>e.capability==="isolated-wasm-cancellation-linux-preview");
+  assert.equal(cancel.revision,"2bf38a8c731ba25e4cf1e1662f9429fa1ba7f21da229feaf16f2bf57ebd86cfe");
+  assert.equal(cancel.relation,"verify");
+  assert(declaration.provides.includes("native-isolated-source-run-linux-preview"));
+  assert(declaration.provides.includes("native-isolated-cancellation-linux-preview"));
+  assert((await read("UPSTREAM")).toString("utf8").includes(cancel.revision));
+  assert.equal(createHash("sha256").update(await read("سطح_المكتب/أصلي/مورّدات/معزل/معزل-0.1.1")).digest("hex"),"f5b39f39f4563ee72231b07d3c131ac23554a314257d62b593143671736317e9");
   assert(declaration.provides.includes("isolated-wasm-run-linux-preview"));
   assert((await read("UPSTREAM")).toString("utf8").includes(edges[0].revision));
 });

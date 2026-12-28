@@ -1,0 +1,9 @@
+Burhan — project-owned software under Apache-2.0.
+
+Third-party font: Burhan BIOS Arabic Bitmap, derived from GNU Unifont 15.1.01.
+Font subset only: OFL-1.1. See src/compiler/UNIFONT-NOTICE.txt and
+src/compiler/UNIFONT-OFL-1.1.txt; retain both in distributions with font data.
+
+Mazal is an independent Burhan ecosystem adapter using the upstream native
+host, SHA-256 code and restricted Wasm runner. No Unifont or BIOS asset is
+included in this distribution. Upstream revision and byte hashes: UPSTREAM.

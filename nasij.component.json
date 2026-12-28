@@ -13,7 +13,9 @@
     "isolated-application-view-linux-preview",
     "editor-native-x11-wire-preview",
     "native-source-check-linux-preview",
-    "native-literal-search-linux-preview"
+    "native-literal-search-linux-preview",
+    "native-isolated-source-run-linux-preview",
+    "native-isolated-cancellation-linux-preview"
   ],
   "requires": [
     {
@@ -69,6 +71,12 @@
       "capability": "passive-verified-result",
       "relation": "verify",
       "revision": "8d5df2ee83fbd231955e1d94e7277366d0b0743d52283bc8175362b7b49edc54"
+    },
+    {
+      "provider": "mazal",
+      "capability": "isolated-wasm-cancellation-linux-preview",
+      "relation": "verify",
+      "revision": "2bf38a8c731ba25e4cf1e1662f9429fa1ba7f21da229feaf16f2bf57ebd86cfe"
     },
     {
       "provider": "gui",
