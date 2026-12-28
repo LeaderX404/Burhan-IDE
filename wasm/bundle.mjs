@@ -163,7 +163,16 @@ if (/\b(?:import\.meta|fetch\s*\(|serviceWorker)/u.test(ide) || /^\s*import /m.t
 }
 
 let html = await text("index.html");
-const notices = [["Burhan IDE / Apache-2.0", "LICENSE"], ["Burhan IDE / NOTICE", "NOTICE"], ["مَرسوم (Marsum)", "licenses/Marsum-MIT.txt"], ["نَسَق (Nasaq)", "licenses/Nasaq-MIT.txt"], ["حَزْم (Hazm)", "licenses/Hazm-MIT.txt"]];
+// The root NOTICE also covers native Windows Mazal executables, which are
+// not distributed inside browser HTML. Keep all other notices in sync.
+const repositoryNotice = await readFile(fromRoot("NOTICE"), "utf8");
+const webNotice = await readFile(fromRoot("web/NOTICE"), "utf8");
+const nativeWindowsNotice = "\nIncludes the pinned native Windows Mazal executables. Retain their\n" +
+  "upstream license and notice in licenses/Mazal-LICENSE.txt and\n" +
+  "licenses/Mazal-NOTICE.txt. See UPSTREAM for provenance.\n";
+if (repositoryNotice !== webNotice + nativeWindowsNotice)
+  throw new Error("Repository and web notices disagree; review applicable distribution notices.");
+const notices = [["Burhan IDE / Apache-2.0", "LICENSE"], ["Burhan IDE / NOTICE", "web/NOTICE"], ["مَرسوم (Marsum)", "licenses/Marsum-MIT.txt"], ["نَسَق (Nasaq)", "licenses/Nasaq-MIT.txt"], ["حَزْم (Hazm)", "licenses/Hazm-MIT.txt"]];
 const licenseComments = await Promise.all(notices.map(async ([name, path]) => {
   const notice = await readFile(fromRoot(path), "utf8");
   if (notice.includes("--")) throw new Error("Invalid HTML license comment: " + path);

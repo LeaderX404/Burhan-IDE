@@ -1,0 +1,102 @@
+https://github.com/LeaderX404/Burhan
+666c61bb12948a9f40f8bfb4b1bc7a6df85dc5a3
+
+# tests/reference/compiler.wasm: legacy differential-test fixture only; same Git blob on verified Burhan main (fb2b96e09f5182c64ab42541d88f6c6fda8242af).
+wasm/compiler.wasm 1b12b4a4471d2b0504c1dd528c33b0250f33d0e1
+
+# Dialog source from Burhan cdc3e3e50eaf7a8908980d5aa92ecaee3ebcc045 (PR #99).
+# This pin updates only the dialogue application, not either compiler.
+apps/na7w.burhan fc5f0fd6f7dd4c2d488c2bb391bf80c58d0c1b7e
+
+# Marsum: upstream at db5ea0d6bcca44b02c31d226399457a9349423ac (MIT, see licenses/).
+https://github.com/LeaderX404/Marsum
+مرسوم.burhan da0608e676828a37204fcc6f43aea27a9e180e27
+
+# Sovereign compiler: exact seed bytes from Burhan 30b420a1461072dc58238db7a3257766a8d86ee0.
+# Upstream path: واسم/سيادي/بذرة1.wasm (SHA256SUMS verified).
+# The browser host entry below is the independently pinned adapter base at fb2b96e0; it is not replaced by this seed upgrade.
+# The IDE copy adds precompiled WebAssembly.Module support and runEditorCore.
+# Local adapter blob at the ecosystem gateway: 0bd47fe1a52e0e18ba7326ad789652d482017a8c.
+# The browser adapter remains the local host; compiler-update qualification is separate.
+wasm/sovereign/seed1.wasm 829cb4ab1d0f206f17f33020e81369f2295e5c99
+wasm/sovereign/browser.mjs c2b668cecf2b334c46b3527b169fae5468672751
+
+# Nasaq: unmodified formatting and lint core from 68e37bdc05e303c69316fa8b79d48c20db718f53 (MIT, see licenses/Nasaq-MIT.txt).
+https://github.com/LeaderX404/nasaq
+مصادر/نسق.برهان 004d7eaef64d372b03740c5a6fb8b55f7922bebf
+مصادر/تدفق.برهان 5629e03accb368ca380ba619215394be57c9a245
+
+# Hazm: 13 exact lock-reader function bodies selected from 76ecfc556403e5b616c502f7568b0b5dc6407ab1.
+# The selected function bodies are identical to the previous pin; see tests/dependency-provenance.test.mjs.
+# No Linux CLI, repository reader, package installer or command execution is included in the browser reader.
+https://github.com/LeaderX404/Hazm
+مصادر/قفل.برهان 5f131f252ae341820f43b8a42f2ead4d7f94618d
+مصادر/مدير.برهان 73d6a7a0fa08f4970aa86a8b227dce32af1c1c9c
+مصادر/إصدارات.برهان 6c0eee8cb14d4fb1c34cf68fc619a7f8d7fac743
+LICENSE 00ff38ecf59ce32256621c71506d4dd3a4f2977e
+
+# Optional Linux Studio local LSP host: no executable embedded in the standalone browser/Windows artifact.
+# Verified standalone archive: Burhan-LSP 7e71a350e8910e881199d0c6dcbb0e0a37882f0b, 0.1.0-preview.
+# Native ELF SHA-256 fa26f8380f5e6ac1bf282e6353e7bb88409ed791f004e0e4c840bc28288473c1.
+# Compiler main 8bec00e032e0de300a84bf8d23a7870c2d0b2a1f, Linux x64 seed
+# SHA-256 9717e99cbc4d4c7ddec4c516ace066d7c6d986dd9ffc900d442b0b64d7fd09d2.
+# Same sovereign Wasm seed at 30b420a1 and 8bec00e0; no browser compiler update required.
+
+# مَعْزَل: independent native isolated runner (Linux x86-64 only)
+# https://github.com/LeaderX404/Mazal/tree/8d5df2ee83fbd231955e1d94e7277366d0b0743d52283bc8175362b7b49edc54
+# Git SHA-256 revision (64 hex; not an existing Nasij admission)
+Mazal-0.1.0-preview-archive-sha256 d17a1d3bc6f3c67286b2d4054f79e27befdb83171c97a1d9a26bd01ff0e24b88
+Mazal-0.1.0-preview-elf-sha256 30b528cf8b95420cfaf8c6896d4c5f1a7b4e6acd2a20a7248ef556c9ff8855ba
+
+# Isolated application fixtures using actual independent Burhan-Web
+# https://github.com/LeaderX404/Burhan-Web/tree/b9e9a92072052f59c9c2239dedf30c1ffffc6c72
+# Parent cross wasm seed from 8bec00e032e0de300a84bf8d23a7870c2d0b2a1f
+framework.burhan-sha256 f6f711cb22a780c5c3bd54ae492d038eaaed55fff491d4774304cb1081c95259
+http_app.burhan-sha256 ece1e3d41b90e6c157485d9db0ccd1acbb786930ad9fa221ec5fed2864708df0
+Mazal-GUI-fixture-wasm-sha256 9c8aa086ca46ecb3d4a1c9cb7ccce208cc48905ee74ddd241d9e3853b47fdd36
+Mazal-HTTP-fixture-wasm-sha256 ce0d4fe802a2e57e6150fe0fa1705f1138791fea91b4e10c05556dbabc84f01f
+# Contract and example-only Mazal revision, original engine remains pinned to #1:
+# https://github.com/LeaderX404/Mazal/tree/238c90476c2c93d68b0beaea12a4a2b46a4ae095cabbca80328c7eb28dfaf2ae
+
+# Native editor preview — Burhan-GUI independent repository, Apache-2.0,
+# font atlas under its preserved Bitstream Vera/DejaVu license.
+https://github.com/LeaderX404/Burhan-GUI/tree/bab1cafbcc38f0323a345919d82015aad5a16f0f
+مصادر/لينكس/رسم.برهان fab0b30be82e6ea6c79900107601035668a79161
+مصادر/لينكس/نافذة.برهان 8766c6567345643f789973256114dcb89231a77d
+مصادر/لينكس/خط.بت 4c022d19541631b1d8d3504c71dc27086bdc3453
+مصادر/لينكس/رخصة-الخط.txt b3d93a1235a82213fbc451853317c40e62ed9272
+# Exact core source inputs at main 5a51c7f412c9c47f7084abb424323cbfd34ced20.
+# Host seed from existing Linux App preview, SHA-256 pinned above.
+# The native IDE core is rebuilt from the ten local Arabic sources, not from a browser adapter.
+# Native optional compiler-check uses the exact Linux App preview seed (8bec00e0)
+# already pinned above, copied privately and SHA-256 checked before --check.
+# The native checksum implementation is built without modification from
+# أدوات/أصلي/بصمة.برهان at the same current word-core source pin 5a51c7f4.
+
+# Native cancellable editor only: independently released Mazal 0.1.1.
+# https://github.com/LeaderX404/Mazal/tree/2bf38a8c731ba25e4cf1e1662f9429fa1ba7f21da229feaf16f2bf57ebd86cfe
+Mazal-0.1.1-preview-archive-sha256 5c238502503d34e9903145ab77744928a8a156d92264c71a4ef881336d6d7ba9
+Mazal-0.1.1-preview-elf-sha256 f5b39f39f4563ee72231b07d3c131ac23554a314257d62b593143671736317e9
+# Native test fixture is byte-exact ELF under سطح_المكتب/أصلي/مورّدات/معزل.
+# Runtime takes an explicitly chosen standalone package, copies and checks all
+# five files. Its provider files remain pinned at Burhan 8bec00e0, as in 0.1.0;
+# compile-only wasm seed SHA-256 be0c00ef6e7c18f79e7e521d7ae8986cbf7b2ae2cf8074a0878e05126310d877.
+
+# Native Windows PE32+ source preview: the same pinned word-core analyser and
+# x64 machine-code generator at 5a51c7f412c9c47f7084abb424323cbfd34ced20.
+# The IDE-local Burhan adapter replaces only the native syscall opcode and
+# exposes entry/callback offsets for its deterministic PE linker. No browser
+# adapter or third-party runtime is included; OS DLL imports only.
+
+
+# Independent Mazal Windows x64 preview (no change to Linux packages):
+https://github.com/LeaderX404/Mazal/tree/5580bb30d54a71778b1e0ff7ca84c671fbfaa6a43398667d30eb223b94fdf875
+ويندوز/معاينة/معزل.exe sha256 24430b0ea7ffa4caf6ee04bb8f66a6eec3b241cfb29a40290efc5db2b47a5831
+ويندوز/معاينة/ضيف.exe sha256 adf59a00aac6c088839199b50c27ccb7ccd6d067fb4dc18fa4c1801438694ae3
+Native LPAC/Job candidate; real Windows qualification required.
+
+# Native qualification uses distinct upstream references:
+# 5a51c7f4 compiler-source checkout has its own Wasm seed SHA-256:
+# ea0d5f54a7f0107e255ac25c31dbfc5ee604741b974ce2e8b316e2cec55d1974.
+# The shipped IDE/Windows seed is still the byte-exact 30b420a1 artifact
+# with SHA-256 be0c00ef6e7c18f79e7e521d7ae8986cbf7b2ae2cf8074a0878e05126310d877.

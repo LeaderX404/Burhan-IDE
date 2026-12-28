@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>برهان Studio | جرّب برهان</title>
+  <meta name="description" content="معاينة تطويرية لبيئة تطوير برهان العربية، محرر WebAssembly وتنزيل Windows.">
+  <link rel="icon" href="demo/icons/icon-32.png">
+  <style>
+    :root{color-scheme:dark;background:#111f28;color:#edf4f5;font-family:system-ui,sans-serif;line-height:1.75}
+    body{margin:0}main{max-width:760px;margin:auto;padding:clamp(24px,6vw,64px) 24px 52px}
+    header{display:flex;align-items:center;gap:14px;margin-bottom:36px}
+    header img{width:48px;height:48px}header strong{font-size:1.2rem}
+    h1{font-size:clamp(2rem,6vw,3rem);line-height:1.25;margin:12px 0}
+    h2{font-size:1.25rem;margin:0 0 8px}
+    p{margin:0 0 18px;color:#c2d1d5}a{color:#a7e6db}
+    .preview{font-size:.9rem;color:#f6cf91}
+    .action{display:inline-block;padding:12px 20px;background:#9ae1d4;color:#0f2426;text-decoration:none;font-weight:700;border-radius:8px}
+    .action:hover{background:#c2f3e9}
+    section{border-top:1px solid #344850;padding-top:24px;margin-top:36px}
+    code{overflow-wrap:anywhere;unicode-bidi:isolate}footer{margin-top:32px;display:flex;gap:16px;flex-wrap:wrap}
+    a:focus-visible{outline:3px solid #f6cf91;outline-offset:4px}
+  </style>
+</head>
+<body>
+  <main>
+    <header><img src="demo/icons/icon-192.png" alt=""><strong>برهان Studio</strong></header>
+    <div class="preview">0.2.0 · معاينة تطويرية</div>
+    <h1>ابدأ البرمجة بلغة برهان.</h1>
+    <p>محرر عربي متعدد الملفات مع مترجم WebAssembly. افتح المحرر مباشرة في متصفح حديث، دون تثبيت أو إعداد مسبق. تأهيل المتصفح الفعلي والعمل دون اتصال ما زالا قيد الاستكمال.</p>
+    <a class="action" href="demo/Burhan-Editor.html">جرّب المحرر في المتصفح</a>
+    <p style="margin-top:12px"><a href="demo/SHA256SUMS">بصمات أصول تجربة الويب</a> · <a href="https://github.com/LeaderX404/Burhan-IDE">المصدر على GitHub</a></p>
+    <section aria-labelledby="windows">
+      <h2 id="windows">معاينة Windows x64 — r4</h2>
+      <p><strong>0.2.0 Preview</strong> — معاينة تجريبية وليست إصدارًا مستقرًا. تستخدم Microsoft Edge WebView2 Runtime داخل نافذة التطبيق.</p>
+      <p><a href="https://github.com/LeaderX404/Burhan-IDE/raw/a81f910c86a60dd74d63f23a94f74b6f56237d0f/release-preview/windows-x64-0.2.0-preview-setup-r4/BurhanIDE-Setup-Windows-x64-0.2.0-preview.exe">تحميل مثبت Windows x64 r4 (.exe)</a> · 2,533,908 بايت.</p>
+      <p>SHA-256: <code dir="ltr">c92276ad8f8773db415120a18e4a43f779863039cbed7daa188f0f1a96595361</code></p>
+      <p>يتطلب Windows 10 أو أحدث على x64 و<a href="https://developer.microsoft.com/microsoft-edge/webview2/">WebView2 Runtime</a>. المثبت غير موقّع، ولم تكتمل اختبارات التشغيل والترقية الفعلية. تحقّق من المصدر والبصمة واحتفظ بنسخة احتياطية.</p>
+    </section>
+    <section aria-labelledby="updates">
+      <h2 id="updates">التحديث الاختياري</h2>
+      <p>بعد التحقق من القناة على HTTPS، يمكن إدخال <code dir="ltr">https://leaderx404.github.io/Burhan-IDE/windows-x64.json</code> في إعدادات التحديث. لا يفتح التطبيق صفحة التنزيل دون موافقتك ولا يثبت التحديث تلقائيًا. لا يعلن الموجز عن r4 لمستخدم نسخة 0.2.0 السابقة لأن الرقم الداخلي واحد.</p>
+      <p><a href="https://github.com/LeaderX404/Burhan-IDE/blob/a81f910c86a60dd74d63f23a94f74b6f56237d0f/release-preview/windows-x64-0.2.0-preview-setup-r4/README.md">سجل المعاينة والبصمة</a></p>
+    </section>
+    <footer><a href="https://github.com/LeaderX404/Burhan">لغة برهان</a><a href="https://github.com/LeaderX404/Burhan-IDE/blob/main/docs/reference/LAUNCH-READINESS.md">حالة التأهيل</a><a href="https://github.com/LeaderX404/Burhan-IDE/blob/main/LICENSE">الرخصة</a></footer>
+  </main>
+</body>
+</html>

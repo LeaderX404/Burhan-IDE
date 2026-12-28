@@ -1,0 +1,20 @@
+Burhan IDE / Burhan Studio
+Project-owned software: Apache License 2.0 (see LICENSE).
+
+Includes source and WebAssembly compiler artifacts from Burhan
+(https://github.com/LeaderX404/Burhan), pinned in UPSTREAM.
+Burhan — project-owned software under Apache-2.0.
+
+Upstream's remaining NOTICE concerns the Burhan BIOS Arabic Bitmap font,
+which is not distributed as a BIOS image or standalone font in this editor.
+For distributions that contain its font data, retain the upstream
+UNIFONT-NOTICE.txt and UNIFONT-OFL-1.1.txt; the font remains OFL-1.1.
+See the original NOTICE at the pinned Burhan repository.
+
+Marsum, Nasaq and Hazm: retain their MIT license texts in licenses/.
+Windows host dependencies: see desktop/windows/licenses/ and the included
+notices in the Windows installer. No trademark endorsement is implied.
+
+Includes the pinned native Windows Mazal executables. Retain their
+upstream license and notice in licenses/Mazal-LICENSE.txt and
+licenses/Mazal-NOTICE.txt. See UPSTREAM for provenance.

@@ -24,4 +24,4 @@ bash تأهيل/حزم-الافتتاح.sh /path/to/new-output
 (cd /path/to/new-output && sha256sum -c SHA256SUMS)
 ```
 
-[تقرير البوابات والحدود](../../LAUNCH-READINESS.md). هذه ليست نسخة مستقرة ولا تصريحًا بالنشر.
+[تقرير البوابات والحدود](../../docs/reference/LAUNCH-READINESS.md). هذه ليست نسخة مستقرة ولا تصريحًا بالنشر.

@@ -13,7 +13,7 @@ const installer = "BurhanIDE-Setup-Windows-x64-0.2.0-preview.exe";
 const pin = "a81f910c86a60dd74d63f23a94f74b6f56237d0f";
 
 test("preview feed matches the native version and a same-origin landing page", async () => {
-  assert.deepEqual((await readdir(new URL("docs/", root))).sort(), ["index.md", "windows-x64.json"]);
+  assert.deepEqual((await readdir(new URL("docs/", root))).sort(), [".nojekyll", "demo", "index.html", "index.md", "reference", "windows-x64.json"]);
   const f = JSON.parse(await text("docs/windows-x64.json"));
   const v = /^const version = "([0-9]+\.[0-9]+\.[0-9]+)"$/mu.exec(await text("desktop/windows/policy.go"))?.[1];
   assert.equal(v, "0.2.0");
@@ -27,9 +27,14 @@ test("preview feed matches the native version and a same-origin landing page", a
   assert.equal(landing.href, new URL("./", endpoint).href);
   assert.equal(landing.username + landing.password + landing.search + landing.hash, "");
   const page = await text("docs/index.md");
+  const html = await text("docs/index.html");
   assert(page.includes(source));
   assert(page.includes(v + " Preview"));
   assert(page.includes("لا يثبت التحديث تلقائيًا"));
+  assert(html.includes(source));
+  assert(html.includes(v + " Preview"));
+  assert(html.includes("لا يثبت التحديث تلقائيًا"));
+  assert(html.includes('href="demo/Burhan-Editor.html"'));
 });
 
 test("landing page pins the exact preview installer and its real checksum", async () => {
@@ -40,8 +45,13 @@ test("landing page pins the exact preview installer and its real checksum", asyn
   assert.equal(hash, "c92276ad8f8773db415120a18e4a43f779863039cbed7daa188f0f1a96595361");
   assert.equal(bytes.length, 2533908);
   const page = await text("docs/index.md");
+  const html = await text("docs/index.html");
   assert(page.includes("https://github.com/LeaderX404/Burhan-IDE/raw/" + pin + "/" + release + "/" + installer));
   assert(page.includes(hash));
   assert(page.includes("2,533,908"));
   assert(page.includes("ليست إصدارًا مستقرًا"));
+  assert(html.includes("https://github.com/LeaderX404/Burhan-IDE/raw/" + pin + "/" + release + "/" + installer));
+  assert(html.includes(hash));
+  assert(html.includes("2,533,908"));
+  assert(html.includes("ليست إصدارًا مستقرًا"));
 });
