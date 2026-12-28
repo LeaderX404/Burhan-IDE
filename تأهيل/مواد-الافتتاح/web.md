@@ -11,4 +11,4 @@
 المعاينة غير مستقرة؛ إعادة بناء المصدر واختبارات Node/WASM لا تحل محل
 اختبار Chromium الفعلي. لا يدعم الملف المستقل تحديثًا تلقائيًا.
 الرخص والإشعارات والمراجعات المثبتة مرفقة. المصدر:
-https://github.com/LeaderX404/Burhan-IDE/tree/f876e6c835135d4a84d2c08bfa06db863e4f833e
+https://github.com/LeaderX404/Burhan-IDE/tree/ac7831b85eb1f19ca048c602cf7fbd21c777e17d

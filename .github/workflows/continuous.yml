@@ -33,6 +33,7 @@ jobs:
         run: |
           set -euo pipefail
           (cd release-preview/launch-20261228 && sha256sum -c SHA256SUMS)
+          (cd release-preview/launch-20261228-r2 && sha256sum -c SHA256SUMS)
           # Rebuild this dated archive on its reviewed candidate. Later main
           # changes must not regenerate or overwrite a historical release.
           if [[ "$GITHUB_REF" == refs/heads/release/public-launch-20261228 ]]; then
@@ -40,7 +41,7 @@ jobs:
             trap 'rm -rf "$work"' EXIT
             bash تأهيل/حزم-الافتتاح.sh "$work/out"
             for file in "$work/out/"*; do
-              cmp "$file" "release-preview/launch-20261228/${file##*/}"
+              cmp "$file" "release-preview/launch-20261228-r2/${file##*/}"
             done
           fi
       - run: |

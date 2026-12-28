@@ -23,7 +23,7 @@ for kind in web linux windows; do
     P="$D/$kind"
     mkdir -p "$P/licenses"
     cp "$I"/{LICENSE,NOTICE,LICENSING.md,UPSTREAM} "$P/"
-    cp "$I"/licenses/*.txt "$P/licenses/"
+    for l in "$I"/licenses/*.txt; do case "${l##*/}" in Mazal-*) ;; *) cp "$l" "$P/licenses/";; esac; done
     cp "$A"/licenses/Burhan-Apache-2.0.txt "$A"/licenses/Burhan-LICENSING.md "$A"/licenses/Burhan-NOTICE.txt "$P/licenses/"
     cp "$I/تأهيل/مواد-الافتتاح/$kind.md" "$P/README.md"
     case "$kind" in
@@ -45,6 +45,7 @@ for kind in web linux windows; do
             ;;
         windows)
             cp -r "$I/سطح_المكتب/ويندوز/معاينة" "$P/"
+            cp "$I/licenses/Mazal-LICENSE.txt" "$I/licenses/Mazal-NOTICE.txt" "$P/licenses/"
             ;;
     esac
     # Pack only the known payloads above, preserve executable bits on Linux.
@@ -57,9 +58,9 @@ for kind in web linux windows; do
 done
 # No output until every input is checked and all payloads are staged.
 mkdir -p "$D/out"
-(cd "$D/web" && find . -type f -print | sort | zip -q -X -9 "$D/out/Burhan-Studio-Web-0.2.0-launch-preview.zip" -@)
-(cd "$D/windows" && find . -type f -print | sort | zip -q -X -9 "$D/out/Studio-Native-Windows-x64-0.2.0-launch-preview.zip" -@)
-tar --sort=name --format=gnu --owner=0 --group=0 --numeric-owner --mtime='2000-01-01 00:00:00Z' -C "$D/linux" -cf - . | gzip -n -9 > "$D/out/Studio-Native-Linux-x86_64-0.2.0-launch-preview.tar.gz"
+(cd "$D/web" && find . -type f -print | sort | zip -q -X -9 "$D/out/Burhan-Studio-Web-0.2.0-launch-preview-r2.zip" -@)
+(cd "$D/windows" && find . -type f -print | sort | zip -q -X -9 "$D/out/Studio-Native-Windows-x64-0.2.0-launch-preview-r2.zip" -@)
+tar --sort=name --format=gnu --owner=0 --group=0 --numeric-owner --mtime='2000-01-01 00:00:00Z' -C "$D/linux" -cf - . | gzip -n -9 > "$D/out/Studio-Native-Linux-x86_64-0.2.0-launch-preview-r2.tar.gz"
 (cd "$D/out" && sha256sum *.zip *.tar.gz > SHA256SUMS)
 mkdir "$O"
 cp "$D/out/"* "$O/"

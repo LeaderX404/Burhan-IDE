@@ -20,13 +20,13 @@ Arabic-first development environment for [Burhan](https://github.com/LeaderX404/
 
 | المسار | ما يحتويه | مستوى التأهيل |
 | --- | --- | --- |
-| [حزمة Web / PWA](release-preview/launch-20261228/README.md) | ملف مستقل وملفات الاستضافة والتثبيت الاختياري | إعادة بناء واختبارات المصدر؛ المتصفح الفعلي مطلوب |
+| [حزمة Web / PWA](release-preview/launch-20261228-r2/README.md) | ملف مستقل وملفات الاستضافة والتثبيت الاختياري | إعادة بناء واختبارات المصدر؛ المتصفح الفعلي مطلوب |
 | [المحرر الأصلي Linux x86-64](سطح_المكتب/أصلي/README.md) | ELF بلغة برهان، رسم X11، نواة محرر أصلية، فحص وتشغيل عبر موفّرين اختياريين | معاينة؛ اختبار X11 حقيقي مطلوب |
-| [المحرر الأصلي Windows x64](سطح_المكتب/ويندوز/README.md) | PE32+ بلغة برهان، واجهة Win32، عامل ترجمة وربط منفصلان | معاينة غير موقعة؛ Windows فعلي مطلوب |
+| [المحرر الأصلي Windows x64](سطح_المكتب/ويندوز/README.md) | PE32+ بلغة برهان، واجهة Win32، ترجمة وربط وتشخيص مشروع، ومَعْزَل Windows مستقل | معاينة غير موقعة؛ Windows وLPAC/Job الفعليان مطلوبان |
 | [Studio Linux مع التطبيقات المعزولة](release-preview/linux-x64-0.2.0-app-preview/README.md) | حزمة سابقة مع LSP وMazal ومضيف محلي | معاينة مستقلة، وليست GUI أصلية |
 | [مثبت Studio Windows r4](release-preview/windows-x64-0.2.0-preview-setup-r4/README.md) | مثبت x64 لحساب المستخدم، يعتمد WebView2 | غير موقع؛ دورة التثبيت والترقية والإزالة مطلوبة |
 
-[الحزم الجديدة وبصماتها وتعليمات فكها](release-preview/launch-20261228/README.md). لا تستبدل هذه المعاينات أي أصل تاريخي أو بصمة منشورة.
+[الحزم الجديدة وبصماتها وتعليمات فكها](release-preview/launch-20261228-r2/README.md). لا تستبدل هذه المعاينات أي أصل تاريخي أو بصمة منشورة.
 
 ## قدرات البيئة والمنظومة
 
@@ -41,7 +41,7 @@ Arabic-first development environment for [Burhan](https://github.com/LeaderX404/
 | الدليل | الرابط |
 | --- | --- |
 | دليل Studio الكامل (الاستخدام والميزات والحدود) | [GUIDE.md](GUIDE.md) |
-| التأهيل وإعادة البناء | [تأهيل/README.md](تأهيل/README.md) · [سجل الافتتاح](LAUNCH-READINESS.md) |
+| التأهيل وإعادة البناء | [تأهيل/README.md](تأهيل/README.md) · [سجل الافتتاح](LAUNCH-READINESS.md) · [الدين التقني](TECHNICAL-DEBT.md) |
 | تثبيت المصدر والبصمات | [UPSTREAM](UPSTREAM) · [SHA256SUMS](SHA256SUMS) |
 | الاعتماديات والرخص | [DEPENDENCIES.md](DEPENDENCIES.md) · [LICENSING.md](LICENSING.md) · [NOTICE](NOTICE) |
 | المساهمة والأمان والنشر | [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [PUBLICATION.md](PUBLICATION.md) |

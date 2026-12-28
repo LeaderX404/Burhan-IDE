@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-if [[ $# != 4 ]]; then
-  echo 'usage: بناء-ويندوز.sh IDE Burhan seed1 upstream-wasm-seed' >&2
+if [[ $# != 4 && $# != 5 ]]; then
+  echo 'usage: بناء-ويندوز.sh IDE Burhan seed1 upstream-wasm-seed [Mazal pinned checkout]' >&2
   exit 2
 fi
 I="$(realpath "$1")"; C="$(realpath "$2")"; S="$(realpath "$3")"; U="$(realpath "$4")"
@@ -26,6 +26,14 @@ for lib in "${expected[@]}"; do
   cmp "$I/مكتبة/$lib" "$W/معاينة/مكتبة/$lib"
 done
 (cd "$W" && sha256sum -c SHA256SUMS)
+printf '24430b0ea7ffa4caf6ee04bb8f66a6eec3b241cfb29a40290efc5db2b47a5831  %s\n' "$W/معاينة/معزل.exe" | sha256sum -c -
+printf 'adf59a00aac6c088839199b50c27ccb7ccd6d067fb4dc18fa4c1801438694ae3  %s\n' "$W/معاينة/ضيف.exe" | sha256sum -c -
+if [[ $# == 5 ]]; then
+  M="$(realpath "$5")/ويندوز"
+  for exe in معزل.exe ضيف.exe; do
+    cmp "$M/معاينة/$exe" "$W/معاينة/$exe"
+  done
+fi
 D="$(mktemp -d)"
 trap 'rm -rf "$D"' EXIT
 "$S" "$C/لينكس/إكس86_64/ربط_نواة.برهان" -o "$D/رابط-نواة"

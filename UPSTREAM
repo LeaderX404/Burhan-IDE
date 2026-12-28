@@ -88,6 +88,13 @@ Mazal-0.1.1-preview-elf-sha256 f5b39f39f4563ee72231b07d3c131ac23554a314257d62b59
 # exposes entry/callback offsets for its deterministic PE linker. No browser
 # adapter or third-party runtime is included; OS DLL imports only.
 
+
+# Independent Mazal Windows x64 preview (no change to Linux packages):
+https://github.com/LeaderX404/Mazal/tree/5580bb30d54a71778b1e0ff7ca84c671fbfaa6a43398667d30eb223b94fdf875
+ويندوز/معاينة/معزل.exe sha256 24430b0ea7ffa4caf6ee04bb8f66a6eec3b241cfb29a40290efc5db2b47a5831
+ويندوز/معاينة/ضيف.exe sha256 adf59a00aac6c088839199b50c27ccb7ccd6d067fb4dc18fa4c1801438694ae3
+Native LPAC/Job candidate; real Windows qualification required.
+
 # Native qualification uses distinct upstream references:
 # 5a51c7f4 compiler-source checkout has its own Wasm seed SHA-256:
 # ea0d5f54a7f0107e255ac25c31dbfc5ee604741b974ce2e8b316e2cec55d1974.
