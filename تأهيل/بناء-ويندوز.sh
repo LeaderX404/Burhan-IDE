@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ $# != 3 ]]; then
+  echo 'usage: بناء-ويندوز.sh IDE Burhan seed1' >&2
+  exit 2
+fi
+I="$(realpath "$1")"; C="$(realpath "$2")"; S="$(realpath "$3")"
+W="$I/سطح_المكتب/ويندوز"
+printf '9717e99cbc4d4c7ddec4c516ace066d7c6d986dd9ffc900d442b0b64d7fd09d2  %s\n' "$S" | sha256sum -c -
+printf 'be0c00ef6e7c18f79e7e521d7ae8986cbf7b2ae2cf8074a0878e05126310d877  %s\n' "$W/معاينة/بذرة1.wasm" | sha256sum -c -
+cmp "$C/واسم/سيادي/بذرة1.wasm" "$W/معاينة/بذرة1.wasm"
+(cd "$W" && sha256sum -c SHA256SUMS)
+D="$(mktemp -d)"
+trap 'rm -rf "$D"' EXIT
+"$S" "$C/لينكس/إكس86_64/ربط_نواة.برهان" -o "$D/رابط-نواة"
+"$D/رابط-نواة" "$C" > "$D/نواة.برهان"
+"$S" "$W/تهيئة-المترجم.برهان" -o "$D/تهيئة"
+"$D/تهيئة" "$D/نواة.برهان" > "$D/نواة-ويندوز.برهان"
+"$S" "$D/نواة-ويندوز.برهان" -o "$D/مترجم"
+"$S" "$W/ربط-تنفيذي.برهان" -o "$D/رابط"
+"$S" "$W/بناء.برهان" -o "$D/بناء"
+"$D/بناء" "$W" "$C" > "$D/محرر.برهان"
+"$D/مترجم" < "$D/محرر.برهان" > "$D/محرر.hex"
+"$D/رابط" "$D/محرر.hex" "$D/محرر.exe"
+cmp "$D/محرر.exe" "$W/معاينة/محرر.exe"
+"$S" "$C/واسم/مشغل/تمديد.برهان" -o "$D/تمديد"
+"$D/تمديد" "$D/نواة.برهان" core "$C/واسم/مشغل/أساسيات.برهان" > "$D/نواة-عامل.برهان"
+"$D/تهيئة" "$D/نواة-عامل.برهان" > "$D/نواة-عامل-ويندوز.برهان"
+"$S" "$D/نواة-عامل-ويندوز.برهان" -o "$D/مترجم-عامل"
+"$S" "$W/عامل/بناء.برهان" -o "$D/بناء-عامل"
+"$D/بناء-عامل" "$C" "$W" > "$D/عامل.برهان"
+"$D/مترجم-عامل" < "$D/عامل.برهان" > "$D/عامل.hex"
+"$D/رابط" "$D/عامل.hex" "$D/مترجم.exe" عامل
+cmp "$D/مترجم.exe" "$W/معاينة/مترجم.exe"
+objdump -p "$D/محرر.exe" > "$D/pe.txt"
+grep -q 'Windows GUI' "$D/pe.txt"
+grep -q 'NX_COMPAT' "$D/pe.txt"
+awk '/DLL Name:/{print $3}' "$D/pe.txt" > "$D/imports"
+printf 'KERNEL32.dll\nUSER32.dll\nCOMDLG32.dll\nGDI32.dll\n' > "$D/expected"
+cmp "$D/imports" "$D/expected"
+objdump -p "$D/مترجم.exe" > "$D/worker.txt"
+grep -q 'Windows CUI' "$D/worker.txt"
+grep -q 'NX_COMPAT' "$D/worker.txt"
+awk '/DLL Name:/{print $3}' "$D/worker.txt" > "$D/worker-imports"
+printf 'KERNEL32.dll\n' > "$D/expected-worker"
+cmp "$D/worker-imports" "$D/expected-worker"
+# Import table has four functions, no filesystem/process/network APIs in worker.
+awk '/^[[:space:]]*000510[0-9a-f][0-9a-f][[:space:]]+<none>/{print $NF}' "$D/worker.txt" > "$D/functions"
+printf 'ExitProcess\nGetStdHandle\nReadFile\nWriteFile\n' > "$D/expected-functions"
+cmp "$D/functions" "$D/expected-functions"
+echo 'PASS exact Windows editor and compiler-worker PE rebuild (not Windows runtime qualification)'
