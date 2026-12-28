@@ -2,8 +2,6 @@ name: Continuous qualification
 on:
   push:
     branches: [main]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
     inputs:
       gui_smoke:
@@ -15,7 +13,8 @@ permissions:
 jobs:
   source:
     name: Source and WASM
-    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && vars.BURHAN_SELF_HOSTED_CI == 'enabled'
+    runs-on: [self-hosted, linux, x64, burhan-ide-trusted]
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -31,11 +30,12 @@ jobs:
           node --test web/core.test.mjs tests/*.test.mjs
       - run: |
           npm install --no-save --package-lock=false playwright
-          npx playwright install --with-deps chromium
+          npx playwright install chromium
           node tests/browser-smoke.mjs
   linux:
     name: Linux host
-    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && vars.BURHAN_SELF_HOSTED_CI == 'enabled'
+    runs-on: [self-hosted, linux, x64, burhan-ide-trusted]
     timeout-minutes: 15
     defaults:
       run:
@@ -63,7 +63,8 @@ jobs:
       - run: CGO_ENABLED=0 go build -trimpath -o /tmp/studio-lsp .
   windows:
     name: Windows host and r4 lifecycle
-    runs-on: windows-latest
+    if: github.ref == 'refs/heads/main' && vars.BURHAN_SELF_HOSTED_CI == 'enabled'
+    runs-on: [self-hosted, windows, x64, burhan-ide-trusted]
     timeout-minutes: 20
     steps:
       - run: git config --global core.autocrlf false
