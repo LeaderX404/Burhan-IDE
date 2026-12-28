@@ -37,5 +37,5 @@ env -i PATH=/not-present "$D/اختبارات" "$D/محرر" "$P/مورّدات/
 for f in محرر نواة-المحرر; do
   if readelf -l "$D/$f" | grep -E 'INTERP|DYNAMIC'; then exit 1; fi
 done
-bash "$I/تأهيل/بناء-ويندوز.sh" "$I" "$C" "$S"
+bash "$I/تأهيل/بناء-ويندوز.sh" "$I" "$C" "$S" --wasm-seed "$WASM"
 echo 'PASS native Linux suite and exact Windows PE rebuild (NOT actual Windows runtime qualification)'

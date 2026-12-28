@@ -114,8 +114,9 @@ Ctrl+Shift+S للحفظ باسم جديد، Ctrl+Tab للتنقل، Ctrl+W لل�
 لا C/Go/Python/Node/assembler أو linker خارجي مطلوب للبناء.
 
 ```bash
-bash تأهيل/بناء-ويندوز.sh "$PWD" /path/to/Burhan /path/to/بذرة1
+bash تأهيل/بناء-ويندوز.sh "$PWD" /path/to/Burhan /path/to/بذرة1 --wasm-seed /path/to/pinned/بذرة1.wasm
 ```
+بذرة Wasm من مرجع `30b420a1461072dc58238db7a3257766a8d86ee0` المستقل عن مرجع مولد الكلمات `5a51c7f4`.
 
 تُعاد ملفات PE للمحرر والعامل ومخطط الربط وتُطابق بايتاً ببايت؛
 تُفحص الصيغ والواردات وتُطابق البذرة ونواة الربط والمكتبات.
