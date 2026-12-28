@@ -1,0 +1,117 @@
+name: Sovereign native Windows preview
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-pe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ide
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: LeaderX404/Burhan
+          ref: 5a51c7f412c9c47f7084abb424323cbfd34ced20
+          path: language
+          persist-credentials: false
+      - name: Rebuild native PE32+ with pinned Burhan toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          C="$GITHUB_WORKSPACE/language"
+          I="$GITHUB_WORKSPACE/ide"
+          W="$I/سطح_المكتب/ويندوز"
+          archive="$I/release-preview/linux-x64-0.2.0-app-preview"
+          (cd "$archive" && sha256sum -c SHA256SUMS)
+          stage="$(mktemp -d)"
+          tar -xzf "$archive/Studio-Linux-x86_64-0.2.0-App-preview.tar.gz" -C "$stage"
+          S="$stage/Studio-Linux-x86_64-0.2.0-App-preview/بذرة1"
+          printf '9717e99cbc4d4c7ddec4c516ace066d7c6d986dd9ffc900d442b0b64d7fd09d2  %s\n' "$S" | sha256sum -c -
+          D="$RUNNER_TEMP/native-windows"
+          mkdir "$D"
+          "$S" "$C/لينكس/إكس86_64/ربط_نواة.برهان" -o "$D/رابط-نواة"
+          "$D/رابط-نواة" "$C" > "$D/نواة.برهان"
+          "$S" "$W/تهيئة-المترجم.برهان" -o "$D/تهيئة"
+          "$D/تهيئة" "$D/نواة.برهان" > "$D/نواة-ويندوز.برهان"
+          "$S" "$D/نواة-ويندوز.برهان" -o "$D/مترجم"
+          "$S" "$W/ربط-تنفيذي.برهان" -o "$D/رابط"
+          "$S" "$W/بناء.برهان" -o "$D/بناء"
+          "$D/بناء" "$W" > "$D/محرر.برهان"
+          "$D/مترجم" < "$D/محرر.برهان" > "$D/محرر.hex"
+          "$D/رابط" "$D/محرر.hex" "$D/محرر.exe"
+          cmp "$D/محرر.exe" "$W/معاينة/محرر.exe"
+          (cd "$W" && sha256sum -c SHA256SUMS)
+          objdump -p "$D/محرر.exe" > "$D/pe.txt"
+          grep -q 'Windows GUI' "$D/pe.txt"
+          grep -q 'NX_COMPAT' "$D/pe.txt"
+          awk '/DLL Name:/{print $3}' "$D/pe.txt" > "$D/imports"
+          printf 'KERNEL32.dll\nUSER32.dll\nCOMDLG32.dll\nGDI32.dll\n' > "$D/expected"
+          cmp "$D/imports" "$D/expected"
+          # No CRT, browser, WebView2, Go or .NET is in the import table.
+          file "$D/محرر.exe"
+  native-win32:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run native Windows message and source lifecycle smoke test
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $w = Join-Path $PWD 'سطح_المكتب/ويندوز'
+          $exe = Join-Path $w 'معاينة/محرر.exe'
+          $hash = (Get-Content (Join-Path $w 'SHA256SUMS')).Split(' ')[0]
+          if ((Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant() -ne $hash) {
+            throw 'Native PE checksum mismatch'
+          }
+          $utf8 = [Text.UTF8Encoding]::new($false, $true)
+          $root = Join-Path $env:RUNNER_TEMP ('برهان-' + [Guid]::NewGuid().ToString())
+          New-Item -ItemType Directory -Path $root | Out-Null
+          function Invoke-NativeFixture([string]$name, [byte[]]$inputBytes, [int]$expectedExit, [bool]$preexisting = $false, [bool]$bom = $false) {
+            $dir = Join-Path $root $name
+            New-Item -ItemType Directory -Path $dir | Out-Null
+            $inputPath = Join-Path $dir 'input.برهان'
+            $outputPath = Join-Path $dir 'output.برهان'
+            $conflictPath = Join-Path $dir 'conflict.برهان'
+            [IO.File]::WriteAllBytes($inputPath, $inputBytes)
+            $before = (Get-FileHash $inputPath).Hash
+            if ($preexisting) { [IO.File]::WriteAllText($outputPath, 'preserve', $utf8) }
+            $env:BURHAN_IDE_SELF_TEST_DIR = $dir
+            $p = Start-Process -FilePath $exe -PassThru
+            if (-not $p.WaitForExit(40000)) { $p.Kill(); throw "Native test timed out: $name" }
+            if ($p.ExitCode -ne $expectedExit) { throw "Native test $name exited $($p.ExitCode), expected $expectedExit" }
+            if ((Get-FileHash $inputPath).Hash -ne $before) { throw 'Input was modified' }
+            if ($expectedExit -eq 0) {
+              [byte[]]$expected = $utf8.GetBytes('اطبع 42')
+              if ($bom) { $expected = [byte[]](@(239,187,191) + $expected) }
+              if ([Convert]::ToHexString([IO.File]::ReadAllBytes($outputPath)) -ne [Convert]::ToHexString($expected)) { throw 'Output mismatch' }
+              if ([IO.File]::ReadAllText($conflictPath, $utf8) -ne 'external') { throw 'External edit not preserved' }
+            } elseif ($preexisting) {
+              if ([IO.File]::ReadAllText($outputPath, $utf8) -ne 'preserve') { throw 'Existing file overwritten' }
+            } elseif (Test-Path $outputPath) { throw 'Unexpected output from rejected source' }
+            if (Get-ChildItem $dir -Filter '*.burhan-save-tmp') { throw 'Staging file left behind' }
+            Write-Host "PASS actual Windows fixture: $name"
+          }
+          try {
+            Invoke-NativeFixture 'lf' ($utf8.GetBytes("اطبع 1`nاطبع 2`n")) 0
+            Invoke-NativeFixture 'crlf' ($utf8.GetBytes("اطبع 1`r`nاطبع 2`r`n")) 0
+            Invoke-NativeFixture 'bom' ([byte[]](@(239,187,191) + $utf8.GetBytes("اطبع 1`r`n"))) 0 $false $true
+            Invoke-NativeFixture 'invalid' ([byte[]]@(255,254)) 81
+            Invoke-NativeFixture 'nul' ([byte[]]@(97,0,98)) 81
+            Invoke-NativeFixture 'mixed' ($utf8.GetBytes("a`nb`r`n")) 81
+            Invoke-NativeFixture 'oversize' ([byte[]]::new(1048577)) 81
+            Invoke-NativeFixture 'existing' ($utf8.GetBytes("اطبع 1`n")) 84 $true
+          } finally {
+            Remove-Item Env:BURHAN_IDE_SELF_TEST_DIR -ErrorAction SilentlyContinue
+            Remove-Item $root -Recurse -Force
+          }

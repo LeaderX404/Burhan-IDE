@@ -81,3 +81,9 @@ Mazal-0.1.1-preview-elf-sha256 f5b39f39f4563ee72231b07d3c131ac23554a314257d62b59
 # Runtime takes an explicitly chosen standalone package, copies and checks all
 # five files. Its provider files remain pinned at Burhan 8bec00e0, as in 0.1.0;
 # compile-only wasm seed SHA-256 be0c00ef6e7c18f79e7e521d7ae8986cbf7b2ae2cf8074a0878e05126310d877.
+
+# Native Windows PE32+ source preview: the same pinned word-core analyser and
+# x64 machine-code generator at 5a51c7f412c9c47f7084abb424323cbfd34ced20.
+# The IDE-local Burhan adapter replaces only the native syscall opcode and
+# exposes entry/callback offsets for its deterministic PE linker. No browser
+# adapter or third-party runtime is included; OS DLL imports only.

@@ -20,7 +20,8 @@
     "native-x11-clipboard-wire-preview",
     "native-project-link-and-check-linux-preview",
     "native-isolated-multifile-run-linux-preview",
-    "native-project-catalogue-lazy-open-linux-preview"
+    "native-project-catalogue-lazy-open-linux-preview",
+    "editor-native-win32-pe32plus-source-preview"
   ],
   "requires": [
     {
