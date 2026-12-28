@@ -25,3 +25,6 @@ English: Project-owned materials are covered by the repository license unless ot
 
 ### معاينة المحرر الأصلي
 وحدتا واجهة برهان في `سطح_المكتب/أصلي/مورّدات/واجهة` من Burhan-GUI تحت Apache-2.0، كما هو مثبت في UPSTREAM. أطلس DejaVu المشتق له شروط Bitstream Vera/DejaVu الخاصة به وحُفظ إشعارها الأصلي في `رخصة-الخط.txt`. أرفق الرخصة وإشعارات برهان وواجهة برهان والأطلس عند توزيع المعاينة.
+
+### مَعْزَل Windows
+تضم معاينة Windows الملفين التنفيذيين لمشروع [مَعْزَل](https://github.com/LeaderX404/Mazal) المثبتين في [UPSTREAM](UPSTREAM). احتفظ بنص [الرخصة الأصلي](licenses/Mazal-LICENSE.txt) و[الإشعار الأصلي](licenses/Mazal-NOTICE.txt) مع توزيعهما.

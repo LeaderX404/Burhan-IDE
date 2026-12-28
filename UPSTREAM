@@ -94,3 +94,9 @@ https://github.com/LeaderX404/Mazal/tree/5580bb30d54a71778b1e0ff7ca84c671fbfaa6a
 ويندوز/معاينة/معزل.exe sha256 24430b0ea7ffa4caf6ee04bb8f66a6eec3b241cfb29a40290efc5db2b47a5831
 ويندوز/معاينة/ضيف.exe sha256 adf59a00aac6c088839199b50c27ccb7ccd6d067fb4dc18fa4c1801438694ae3
 Native LPAC/Job candidate; real Windows qualification required.
+
+# Native qualification uses distinct upstream references:
+# 5a51c7f4 compiler-source checkout has its own Wasm seed SHA-256:
+# ea0d5f54a7f0107e255ac25c31dbfc5ee604741b974ce2e8b316e2cec55d1974.
+# The shipped IDE/Windows seed is still the byte-exact 30b420a1 artifact
+# with SHA-256 be0c00ef6e7c18f79e7e521d7ae8986cbf7b2ae2cf8074a0878e05126310d877.

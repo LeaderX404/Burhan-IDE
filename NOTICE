@@ -14,3 +14,7 @@ See the original NOTICE at the pinned Burhan repository.
 Marsum, Nasaq and Hazm: retain their MIT license texts in licenses/.
 Windows host dependencies: see desktop/windows/licenses/ and the included
 notices in the Windows installer. No trademark endorsement is implied.
+
+Includes the pinned native Windows Mazal executables. Retain their
+upstream license and notice in licenses/Mazal-LICENSE.txt and
+licenses/Mazal-NOTICE.txt. See UPSTREAM for provenance.

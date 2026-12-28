@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 if [[ $# != 5 ]]; then
-  echo 'usage: بناء-سطح-المكتب.sh IDE Burhan seed1 Mazal seed1.wasm' >&2
+  echo 'usage: بناء-سطح-المكتب.sh IDE Burhan seed1 Mazal upstream-wasm-seed' >&2
   exit 2
 fi
 I="$(realpath "$1")"; C="$(realpath "$2")"; S="$(realpath "$3")"
@@ -11,6 +11,7 @@ P="$I/سطح_المكتب/أصلي"; W="$I/سطح_المكتب/ويندوز"
 # replacement compiler is performed here. The CI wrapper pins C's commit.
 printf '9717e99cbc4d4c7ddec4c516ace066d7c6d986dd9ffc900d442b0b64d7fd09d2  %s\n' "$S" | sha256sum -c -
 printf 'be0c00ef6e7c18f79e7e521d7ae8986cbf7b2ae2cf8074a0878e05126310d877  %s\n' "$WASM" | sha256sum -c -
+cmp "$WASM" "$I/wasm/sovereign/seed1.wasm"
 (cd "$P" && sha256sum -c SHA256SUMS)
 (cd "$W" && sha256sum -c SHA256SUMS)
 (cd "$I/مكتبة" && sha256sum -c SHA256SUMS)

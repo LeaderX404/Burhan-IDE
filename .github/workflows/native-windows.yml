@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   build-pe:
-    if: github.ref == 'refs/heads/main' && vars.BURHAN_SELF_HOSTED_CI == 'enabled'
+    if: (github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release/public-launch-20261228')) && vars.BURHAN_SELF_HOSTED_CI == 'enabled'
     runs-on: [self-hosted, linux, x64, burhan-ide-trusted]
     timeout-minutes: 10
     steps:
@@ -26,9 +26,9 @@ jobs:
           repository: LeaderX404/Burhan
           ref: 30b420a1461072dc58238db7a3257766a8d86ee0
           path: language-wasm
+          persist-credentials: false
           sparse-checkout: واسم/سيادي/بذرة1.wasm
           sparse-checkout-cone-mode: false
-          persist-credentials: false
       - name: Rebuild native PE32+ with pinned Burhan toolchain
         shell: bash
         run: |
@@ -45,7 +45,7 @@ jobs:
           trap 'rm -rf "$stage"' EXIT
           bash "$I/تأهيل/بناء-ويندوز.sh" "$I" "$C" "$S" --wasm-seed "$GITHUB_WORKSPACE/language-wasm/واسم/سيادي/بذرة1.wasm"
   native-win32:
-    if: github.ref == 'refs/heads/main' && vars.BURHAN_SELF_HOSTED_CI == 'enabled'
+    if: (github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release/public-launch-20261228')) && vars.BURHAN_SELF_HOSTED_CI == 'enabled'
     runs-on: [self-hosted, windows, x64, burhan-ide-trusted]
     timeout-minutes: 25
     steps:
