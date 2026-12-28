@@ -13,7 +13,7 @@ permissions:
 jobs:
   source:
     name: Source and WASM
-    if: github.ref == 'refs/heads/main' && vars.BURHAN_SELF_HOSTED_CI == 'enabled'
+    if: (github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release/public-launch-20261228')) && vars.BURHAN_SELF_HOSTED_CI == 'enabled'
     runs-on: [self-hosted, linux, x64, burhan-ide-trusted]
     timeout-minutes: 25
     steps:
@@ -28,13 +28,28 @@ jobs:
           node wasm/build-ide-core.mjs --check
           node wasm/bundle.mjs --check
           node --test web/core.test.mjs tests/*.test.mjs
+      - name: Check historical launch archive hashes and candidate reproducibility
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd release-preview/launch-20261228 && sha256sum -c SHA256SUMS)
+          # Rebuild this dated archive on its reviewed candidate. Later main
+          # changes must not regenerate or overwrite a historical release.
+          if [[ "$GITHUB_REF" == refs/heads/release/public-launch-20261228 ]]; then
+            work="$(mktemp -d)"
+            trap 'rm -rf "$work"' EXIT
+            bash تأهيل/حزم-الافتتاح.sh "$work/out"
+            for file in "$work/out/"*; do
+              cmp "$file" "release-preview/launch-20261228/${file##*/}"
+            done
+          fi
       - run: |
           npm install --no-save --package-lock=false playwright
           npx playwright install chromium
           node tests/browser-smoke.mjs
   linux:
     name: Linux host
-    if: github.ref == 'refs/heads/main' && vars.BURHAN_SELF_HOSTED_CI == 'enabled'
+    if: (github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release/public-launch-20261228')) && vars.BURHAN_SELF_HOSTED_CI == 'enabled'
     runs-on: [self-hosted, linux, x64, burhan-ide-trusted]
     timeout-minutes: 15
     defaults:
@@ -63,7 +78,7 @@ jobs:
       - run: CGO_ENABLED=0 go build -trimpath -o /tmp/studio-lsp .
   windows:
     name: Windows host and r4 lifecycle
-    if: github.ref == 'refs/heads/main' && vars.BURHAN_SELF_HOSTED_CI == 'enabled'
+    if: (github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release/public-launch-20261228')) && vars.BURHAN_SELF_HOSTED_CI == 'enabled'
     runs-on: [self-hosted, windows, x64, burhan-ide-trusted]
     timeout-minutes: 20
     steps:
@@ -79,7 +94,7 @@ jobs:
         shell: powershell
         env:
           BURHAN_TEST_WINDOWS_LIFECYCLE: '1'
-          BURHAN_TEST_WINDOWS_GUI: ${{ inputs.gui_smoke && '1' || '0' }}
+          BURHAN_TEST_WINDOWS_GUI: ${{ (github.ref == 'refs/heads/release/public-launch-20261228' || inputs.gui_smoke) && '1' || '0' }}
         run: |
           $ErrorActionPreference = "Stop"
           $env:BURHAN_TEST_LEGACY_SETUP = Join-Path $env:GITHUB_WORKSPACE "release-preview/windows-x64-0.1.2-preview-setup/BurhanIDE-Setup-Windows-x64-0.1.2-preview.exe"

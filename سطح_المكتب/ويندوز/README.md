@@ -98,7 +98,7 @@ Ctrl+Shift+S للحفظ باسم جديد، Ctrl+Tab للتنقل، Ctrl+W لل�
 لا C/Go/Python/Node/assembler أو linker خارجي مطلوب للبناء.
 
 ```bash
-bash تأهيل/بناء-ويندوز.sh "$PWD" /path/to/Burhan /path/to/بذرة1
+bash تأهيل/بناء-ويندوز.sh "$PWD" /path/to/Burhan /path/to/بذرة1 /path/to/upstream-30b420a1/واسم/سيادي/بذرة1.wasm
 ```
 
 تُعاد ملفات PE للمحرر والعامل ومخطط الربط وتُطابق بايتاً ببايت؛

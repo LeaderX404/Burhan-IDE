@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   build-pe:
-    if: github.ref == 'refs/heads/main' && vars.BURHAN_SELF_HOSTED_CI == 'enabled'
+    if: (github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release/public-launch-20261228')) && vars.BURHAN_SELF_HOSTED_CI == 'enabled'
     runs-on: [self-hosted, linux, x64, burhan-ide-trusted]
     timeout-minutes: 10
     steps:
@@ -21,6 +21,14 @@ jobs:
           ref: 5a51c7f412c9c47f7084abb424323cbfd34ced20
           path: language
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: LeaderX404/Burhan
+          ref: 30b420a1461072dc58238db7a3257766a8d86ee0
+          path: language-wasm
+          persist-credentials: false
+          sparse-checkout: واسم/سيادي/بذرة1.wasm
+          sparse-checkout-cone-mode: false
       - name: Rebuild native PE32+ with pinned Burhan toolchain
         shell: bash
         run: |
@@ -35,9 +43,9 @@ jobs:
           S="$stage/Studio-Linux-x86_64-0.2.0-App-preview/بذرة1"
           printf '9717e99cbc4d4c7ddec4c516ace066d7c6d986dd9ffc900d442b0b64d7fd09d2  %s\n' "$S" | sha256sum -c -
           trap 'rm -rf "$stage"' EXIT
-          bash "$I/تأهيل/بناء-ويندوز.sh" "$I" "$C" "$S"
+          bash "$I/تأهيل/بناء-ويندوز.sh" "$I" "$C" "$S" "$GITHUB_WORKSPACE/language-wasm/واسم/سيادي/بذرة1.wasm"
   native-win32:
-    if: github.ref == 'refs/heads/main' && vars.BURHAN_SELF_HOSTED_CI == 'enabled'
+    if: (github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release/public-launch-20261228')) && vars.BURHAN_SELF_HOSTED_CI == 'enabled'
     runs-on: [self-hosted, windows, x64, burhan-ide-trusted]
     timeout-minutes: 15
     steps:

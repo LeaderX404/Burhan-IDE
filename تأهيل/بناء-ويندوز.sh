@@ -1,17 +1,29 @@
 #!/usr/bin/env bash
 set -euo pipefail
-if [[ $# != 3 ]]; then
-  echo 'usage: بناء-ويندوز.sh IDE Burhan seed1' >&2
+if [[ $# != 4 ]]; then
+  echo 'usage: بناء-ويندوز.sh IDE Burhan seed1 upstream-wasm-seed' >&2
   exit 2
 fi
-I="$(realpath "$1")"; C="$(realpath "$2")"; S="$(realpath "$3")"
+I="$(realpath "$1")"; C="$(realpath "$2")"; S="$(realpath "$3")"; U="$(realpath "$4")"
 W="$I/سطح_المكتب/ويندوز"
 printf '9717e99cbc4d4c7ddec4c516ace066d7c6d986dd9ffc900d442b0b64d7fd09d2  %s\n' "$S" | sha256sum -c -
 printf 'be0c00ef6e7c18f79e7e521d7ae8986cbf7b2ae2cf8074a0878e05126310d877  %s\n' "$W/معاينة/بذرة1.wasm" | sha256sum -c -
-cmp "$C/واسم/سيادي/بذرة1.wasm" "$W/معاينة/بذرة1.wasm"
+# The native compiler source pin and the embedded compiler seed are distinct.
+printf 'ea0d5f54a7f0107e255ac25c31dbfc5ee604741b974ce2e8b316e2cec55d1974  %s\n' "$C/واسم/سيادي/بذرة1.wasm" | sha256sum -c -
+printf 'be0c00ef6e7c18f79e7e521d7ae8986cbf7b2ae2cf8074a0878e05126310d877  %s\n' "$U" | sha256sum -c -
+cmp "$U" "$I/wasm/sovereign/seed1.wasm"
+cmp "$U" "$W/معاينة/بذرة1.wasm"
 cmp "$I/wasm/ide-core.wasm" "$W/معاينة/نواة-ربط.wasm"
-for lib in "$I/مكتبة/"*.برهان; do
-  cmp "$lib" "$W/معاينة/مكتبة/${lib##*/}"
+# Windows supports exactly the five pinned native library names. The web
+# catalogue retains استدلال.برهان as a byte-identical alias of منطق.برهان.
+(cd "$I/مكتبة" && sha256sum -c SHA256SUMS)
+cmp "$I/مكتبة/استدلال.برهان" "$I/مكتبة/منطق.برهان"
+expected=(نصوص.برهان منطق.برهان جداول.برهان مال.برهان مرسوم.برهان)
+cmp <(printf '%s\n' "${expected[@]}" | LC_ALL=C sort) \
+    <(find "$W/معاينة/مكتبة" -mindepth 1 -maxdepth 1 -printf '%f\n' | LC_ALL=C sort)
+for lib in "${expected[@]}"; do
+  test -f "$W/معاينة/مكتبة/$lib" && test ! -L "$W/معاينة/مكتبة/$lib"
+  cmp "$I/مكتبة/$lib" "$W/معاينة/مكتبة/$lib"
 done
 (cd "$W" && sha256sum -c SHA256SUMS)
 D="$(mktemp -d)"
