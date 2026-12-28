@@ -15,7 +15,9 @@
     "native-source-check-linux-preview",
     "native-literal-search-linux-preview",
     "native-isolated-source-run-linux-preview",
-    "native-isolated-cancellation-linux-preview"
+    "native-isolated-cancellation-linux-preview",
+    "native-editor-selection-history-linux-preview",
+    "native-x11-clipboard-wire-preview"
   ],
   "requires": [
     {

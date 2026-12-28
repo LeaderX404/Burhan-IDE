@@ -69,7 +69,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update -q
-          sudo apt-get install -y --no-install-recommends xvfb xauth x11-utils xdotool
+          sudo apt-get install -y --no-install-recommends xvfb xauth x11-utils xdotool xclip
           export D="$RUNNER_TEMP/native-ide" P="$GITHUB_WORKSPACE/ide/سطح_المكتب/أصلي"
           xvfb-run -a --server-args='-screen 0 1024x768x24 -nolisten tcp' bash -euc '
             work="$(mktemp -d)"
@@ -94,6 +94,37 @@ jobs:
               sleep .1
             done
             grep -q "^aاطبع 1$" "$work/رئيسي.برهان"
+            # Test actual X11 clipboard exchange, not a browser or test stub.
+            xdotool key --clearmodifiers ctrl+a ctrl+c
+            for i in {1..20}; do
+              if timeout 2 xclip -selection clipboard -target UTF8_STRING -o > "$work/copied" 2>/dev/null && cmp -s "$work/copied" "$work/رئيسي.برهان"; then break; fi
+              sleep .1
+            done
+            cmp "$work/copied" "$work/رئيسي.برهان"
+            printf "native-paste\n" > "$work/paste"
+            xclip -quiet -selection clipboard -target UTF8_STRING -i -loops 1 < "$work/paste" &
+            cp_pid=$!
+            sleep .3
+            xdotool key --clearmodifiers ctrl+v
+            for i in {1..50}; do
+              if ! kill -0 "$cp_pid" 2>/dev/null; then break; fi
+              sleep .1
+            done
+            ! kill -0 "$cp_pid" 2>/dev/null
+            wait "$cp_pid"
+            sleep .3
+            xdotool key --clearmodifiers ctrl+s
+            for i in {1..30}; do
+              if cmp -s "$work/paste" "$work/رئيسي.برهان"; then break; fi
+              sleep .1
+            done
+            cmp "$work/paste" "$work/رئيسي.برهان"
+            xdotool key --clearmodifiers ctrl+z ctrl+s
+            for i in {1..30}; do
+              if cmp -s "$work/copied" "$work/رئيسي.برهان"; then break; fi
+              sleep .1
+            done
+            cmp "$work/copied" "$work/رئيسي.برهان"
             xdotool key --clearmodifiers ctrl+q
             for i in {1..30}; do
               if ! kill -0 "$pid" 2>/dev/null; then break; fi
