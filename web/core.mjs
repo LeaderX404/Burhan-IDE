@@ -126,6 +126,82 @@ export async function shareDecode(fragment, plan) {
   return state;
 }
 
+// Transport only: the sovereign workspace planner remains the authority for
+// paths, modes, duplicates, active file and source limits. The URL has its own
+// stricter budget and a capped decompression stream.
+export const shareCompiler = "be0c00ef6e7c18f79e7e521d7ae8986cbf7b2ae2cf8074a0878e05126310d877";
+const maxShareJSON = 128 * 1024;
+const maxShareToken = 24 * 1024;
+const maxShareInput = 8 * 1024;
+const maxShareExpected = 4096;
+const utf8 = new TextEncoder();
+const scalarText = value => typeof value === "string" && !/[\uD800-\uDFFF]/u.test(value);
+function shareError() { return new Error("رابط المشروع غير صالح أو يتجاوز حد المشاركة."); }
+function b64url(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/u, "");
+}
+async function collectShare(stream, limit) {
+  const reader = stream.getReader();
+  const parts = []; let size = 0;
+  try {
+    while (true) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      if (size + value.byteLength > limit) throw shareError();
+      parts.push(value); size += value.byteLength;
+    }
+    const bytes = new Uint8Array(size); let offset = 0;
+    for (const part of parts) { bytes.set(part, offset); offset += part.byteLength; }
+    return bytes;
+  } finally { await reader.cancel().catch(() => {}); reader.releaseLock(); }
+}
+async function validateShareProject(state, plan) {
+  if (state?.format !== "burhan-playground" || state.version !== 2 ||
+      !/^[a-f0-9]{64}$/u.test(state.compiler ?? "") ||
+      !Array.isArray(state.files) || !state.files.length || state.files.length > maxFiles ||
+      !scalarText(state.expected) || utf8.encode(state.expected).length > maxShareExpected ||
+      !state.files.every(f => f && scalarText(f.source) && scalarText(f.input) &&
+        utf8.encode(f.input).length <= maxShareInput)) throw shareError();
+  const project = await readProject(JSON.stringify({format:"burhan-ide-project",version:1,
+    current:state.current,files:state.files}), plan);
+  return {format:"burhan-playground",version:2,compiler:state.compiler,current:project.current,
+    files:project.files.map((file,i) => ({...file,input:state.files[i].input})),expected:state.expected};
+}
+export async function projectShareEncode(project, includeInputs, expected, plan) {
+  const candidate = {format:"burhan-playground",version:2,compiler:shareCompiler,
+    current:project.current,files:project.files.map(({name,source,mode,input}) =>
+      ({name,source,mode,input:includeInputs ? input : ""})),expected};
+  const state = await validateShareProject(candidate,plan);
+  const bytes = utf8.encode(JSON.stringify(state));
+  if (bytes.length > maxShareJSON) throw shareError();
+  let tag = "2r.", payload = bytes;
+  if (typeof CompressionStream === "function") {
+    const packed = await collectShare(new Blob([bytes]).stream().pipeThrough(new CompressionStream("gzip")), maxShareJSON + 1024);
+    if (packed.length < bytes.length) { tag = "2g."; payload = packed; }
+  }
+  const token = tag + b64url(payload);
+  if (token.length > maxShareToken) throw new Error("المشروع أكبر من حد الرابط (24 كيلوبايت). نزّل مساحة العمل بدلًا من ذلك.");
+  return token;
+}
+export async function projectShareDecode(fragment, plan) {
+  if (!fragment.startsWith("#project=")) return null;
+  const token = fragment.slice(9);
+  if (token.length > maxShareToken || !/^2[rg]\.[A-Za-z0-9_-]+$/u.test(token)) throw shareError();
+  try {
+    const encoded = token.slice(3);
+    let bytes = Uint8Array.from(atob(encoded.replace(/-/g,"+").replace(/_/g,"/")), c => c.charCodeAt(0));
+    if (b64url(bytes) !== encoded) throw shareError();
+    if (token.startsWith("2g.")) {
+      if (typeof DecompressionStream !== "function") throw shareError();
+      bytes = await collectShare(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip")), maxShareJSON);
+    }
+    const state = JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
+    return await validateShareProject(state,plan);
+  } catch { throw shareError(); }
+}
+
 export async function readProject(raw, plan) {
   const parsed = JSON.parse(raw);
   const invalid = () => new Error("ملف مساحة العمل غير صالح.");

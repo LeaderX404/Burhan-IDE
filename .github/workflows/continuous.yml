@@ -48,6 +48,7 @@ jobs:
           npm install --no-save --package-lock=false playwright
           npx playwright install chromium
           node tests/browser-smoke.mjs
+          node tests/playground-browser.mjs
   linux:
     name: Linux host
     if: (github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release/public-launch-20261228')) && vars.BURHAN_SELF_HOSTED_CI == 'enabled'

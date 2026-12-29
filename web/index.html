@@ -6,6 +6,13 @@
   <meta name="theme-color" content="#111f28">
   <title>Burhan IDE | برهان</title>
   <meta name="description" content="اكتب برهان وشغّله محليًا داخل متصفحك.">
+  <meta property="og:title" content="Burhan Studio | برهان">
+  <meta property="og:description" content="اكتب برهان بالعربية وشارك مشروعك دون خادم. معاينة تطويرية.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://leaderx404.github.io/Burhan-IDE/media/social-preview.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="./ide.css">
 </head>
 <body>
@@ -117,13 +124,14 @@
             </label>
             <section id="isolated-app-options" aria-label="معاينة التطبيقات في مَعْزَل"><h3>تطبيقات مَعْزَل: HTTP وواجهة تفاعلية</h3><p>اختبر المشروع الحالي أو اختر وحدة Wasm مبنية. التنفيذ طلب واحد أو حدث واحد مستقل؛ لا شبكة داخل الضيف.</p><label for="application-wasm">وحدة Wasm اختيارية</label><input id="application-wasm" type="file" accept=".wasm,application/wasm"></input><button id="application-clear" type="button">استخدم المشروع الحالي</button><label for="application-method">طريقة HTTP</label><select id="application-method"><option value="GET">GET</option><option value="POST">POST</option><option value="PUT">PUT</option><option value="PATCH">PATCH</option><option value="DELETE">DELETE</option><option value="HEAD">HEAD</option></select><label for="application-target">المسار المحلي داخل التطبيق</label><input id="application-target" type="text" value="/" dir="ltr" maxlength="2048"></input><label for="application-body">متن الطلب (ليس stdin)</label><textarea id="application-body" rows="3" maxlength="4096"></textarea><button id="run-http-app" type="button">أرسل طلب HTTP معزولًا</button><button id="run-gui-app" type="button">افتح واجهة GUI معزولة</button></section>
             <section aria-label="نَسَق"><button id="nasaq-preview" type="button">عاين تنسيق نَسَق</button><button id="nasaq-lint" type="button">دقّق بنَسَق</button><button id="nasaq-cancel" type="button" hidden>ألغِ طلب نَسَق</button><button id="nasaq-apply" type="button" hidden>طبّق التنسيق</button><p id="nasaq-status" role="status"></p><pre id="nasaq-result" class="output" dir="auto" tabindex="0" hidden></pre></section>
-            <button id="share" type="button">رابط مشاركة</button>
+            <button id="share" type="button">رابط الشيفرة فقط</button>
+            <section aria-label="مشاركة مشروع برهان"><h3>مشاركة المشروع</h3><p>يحمل الرابط جميع ملفات المشروع. يستطيع من يحصل عليه قراءة محتواه؛ لا تشارك أسرارًا. لا تشغيل تلقائي.</p><label><input id="share-inputs" type="checkbox"> أدرج مدخلات التشغيل (اختياري)</label><label for="share-expected">نتيجة متوقعة أو ملاحظات الاختبار (اختياري)</label><textarea id="share-expected" rows="2" maxlength="4096" dir="auto"></textarea><p id="share-compiler" dir="auto"></p><button id="share-project" type="button">مشاركة المشروع كرابط</button></section>
             <button id="save-source" type="button">نزّل ملف الشيفرة</button>
             <button id="project-export" type="button">نزّل مساحة العمل</button>
             <button id="project-import" type="button">استورد مساحة عمل</button>
             <input id="project-input" type="file" accept=".json,application/json" hidden>
             <form id="rename-file"><label for="file-name">اسم الملف أو مساره</label><input id="file-name" dir="auto" required maxlength="240"><button type="submit">أعد التسمية</button></form>
-            <div id="shared" hidden><label for="share-link">رابط الشيفرة فقط</label><input id="share-link" dir="ltr" type="url" readonly></div>
+            <div id="shared" hidden><label id="share-label" for="share-link">رابط الشيفرة فقط</label><input id="share-link" dir="ltr" type="url" readonly></div>
           </div>
         </section>
       </section>
