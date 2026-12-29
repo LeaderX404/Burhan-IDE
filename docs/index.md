@@ -6,6 +6,8 @@ title: برهان Studio — معاينة Windows
 
 [جرّب محرر الويب مباشرة](demo/Burhan-Editor.html) — معاينة تطويرية.
 
+[معاينة Playgrounds لمشاركة المشاريع](playground/index.html).
+
 **0.2.0 Preview — r4** · معاينة تجريبية وليست إصدارًا مستقرًا.
 
 بيئة تطوير عربية للغة برهان، تعمل في تطبيق مستقل لسطح مكتب Windows. لا تتطلب فتح متصفح خارجي لتشغيل المحرّر؛ تستخدم Microsoft Edge WebView2 Runtime داخل نافذة التطبيق.

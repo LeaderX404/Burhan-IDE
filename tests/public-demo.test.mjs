@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { readFile, readdir, stat } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { posix } from "node:path";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
 const root = new URL("../", import.meta.url);
 const read = p => readFile(new URL(p, root));
@@ -38,9 +40,17 @@ test("Pages demo publishes only exact r2 archive contents, including PWA and lic
   assert.deepEqual(rows.map(([path]) => path).sort(), [...expected].sort());
   assert.deepEqual(await files(demo), [...expected,"SHA256SUMS"].sort());
   for (const [path, hash] of rows) assert.equal(sha256(await read(demo + path)), hash, path);
-  for (const path of ["Burhan-Editor.html","index.html","web/Burhan-Editor.html","sw.js","manifest.json",
-                      "icons/icon-32.png","icons/icon-192.png","icons/icon-512.png"]) {
-    assert.deepEqual(await read(demo + path), await read(path), path);
+  // The live playground may evolve independently. Compare every historical
+  // demo file directly to the original, pinned r2 archive, not mutable main.
+  const archive = "release-preview/launch-20261228-r2/Burhan-Studio-Web-0.2.0-launch-preview-r2.zip";
+  const archivePath = fileURLToPath(new URL(archive, root));
+  const pinned = (await text("release-preview/launch-20261228-r2/SHA256SUMS")).split("\n")
+    .find(row => row.endsWith("  Burhan-Studio-Web-0.2.0-launch-preview-r2.zip"));
+  assert(pinned, "r2 archive hash not found");
+  assert.equal(sha256(await read(archive)), pinned.slice(0,64));
+  for (const path of [...expected,"SHA256SUMS"]) {
+    const extracted = execFileSync("unzip", ["-p", archivePath, path], {maxBuffer: 4*1024*1024});
+    assert.deepEqual(await read(demo + path), extracted, path);
   }
   const pwa = JSON.parse(await text(demo + "manifest.json"));
   assert.equal(pwa.scope,"./");

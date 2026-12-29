@@ -1,4 +1,4 @@
-import { maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, nextFilename, planTabClose, planStoredNavigation, maxFiles, resolveLineInput, rankQuickFiles } from "./core.mjs";
+import { maxSourceBytes, shareDecode, shareEncode, projectShareEncode, projectShareDecode, shareCompiler, readProject, readFolder, validWorkspacePath, nextFilename, planTabClose, planStoredNavigation, maxFiles, resolveLineInput, rankQuickFiles } from "./core.mjs";
 
 import { runEditorCore } from "./sovereign-browser.mjs";
 import { readDiskFile, saveDiskFile, diskPickerOptions } from "./disk.mjs";
@@ -714,6 +714,7 @@ async function startWorkspace() {
   }
   openFile(current, false, false);
   void openShareLink(location.hash);
+  window.addEventListener("hashchange", () => void openShareLink(location.hash));
 }
 
 async function addNamedFile(action, raw, source, kind, stillWanted = () => true) {
@@ -731,6 +732,31 @@ async function addNamedFile(action, raw, source, kind, stillWanted = () => true)
   }
 }
 async function openShareLink(fragment) {
+  if (fragment.startsWith("#project=")) {
+    const original = {files, current, snapshot:JSON.stringify(files)};
+    try {
+      const incoming = await projectShareDecode(fragment, planWorkspace);
+      if (!incoming || location.hash !== fragment || original.files !== files ||
+          original.current !== current || original.snapshot !== JSON.stringify(files)) return;
+      const mismatch = incoming.compiler !== shareCompiler;
+      const summary = "رابط مشروع يحتوي " + incoming.files.length + " ملفات. " +
+        (mismatch ? "تنبيه: بصمة المترجم تختلف عن هذه النسخة. " : "") +
+        "فتح المشروع يستبدل مساحة العمل الحالية. لا يُشغّل أي ملف تلقائيًا. هل تريد المتابعة؟";
+      if (!confirm(summary)) { status.textContent = "لم تتغيّر مساحة العمل."; return; }
+      navigationBack.length = navigationForward.length = 0;
+      resetPreview();
+      files = incoming.files.map(f => makeFile(f.name,f.source,f.input,f.mode));
+      tabs = [incoming.current];
+      openFile(incoming.current);
+      get("share-expected").value = incoming.expected;
+      get("share-compiler").textContent = "بصمة المترجم المشارك: " + incoming.compiler +
+        (mismatch ? " (مختلفة عن الحالية)" : " (مطابقة)");
+      status.textContent = mismatch ? "فُتح المشروع دون تشغيل؛ بصمة المترجم مختلفة." : "فُتح المشروع دون تشغيل؛ بصمة المترجم مطابقة.";
+    } catch {
+      if (location.hash === fragment) status.textContent = "لم يُفتح رابط المشروع لأنه غير صالح.";
+    }
+    return;
+  }
   if (!fragment.startsWith("#code=")) return;
   const original = { files, current, source: program.value, input: input.value, mode: mode.value };
   try {
@@ -1012,21 +1038,41 @@ examples.addEventListener("change", async () => {
   }
 });
 
+function publicShareURL() {
+  // Local files cannot be shared as file:// URLs. The Pages playground is the
+  // canonical public entry; keep localhost/other HTTP hosts usable offline.
+  const link = new URL(location.protocol === "file:" || location.hostname === "leaderx404.github.io"
+    ? "https://leaderx404.github.io/Burhan-IDE/playground/" : location.href);
+  link.search = ""; link.hash = "";
+  return link;
+}
+async function exposeShareLink(link, label, message) {
+  const field = get("share-link");
+  field.value = link.href;
+  get("share-label").textContent = label;
+  get("shared").hidden = false;
+  try { await navigator.clipboard.writeText(link.href); status.textContent = message; }
+  catch { field.focus(); field.select(); status.textContent = message + " انسخ الرابط من الحقل."; }
+}
+get("share-project").addEventListener("click", async () => {
+  const button = get("share-project");
+  button.disabled = true;
+  try {
+    save();
+    const project = {current,files:files.map(f => ({...f}))};
+    const include = get("share-inputs").checked;
+    const expected = get("share-expected").value;
+    const link = publicShareURL();
+    link.hash = "project=" + await projectShareEncode(project,include,expected,planWorkspace);
+    await exposeShareLink(link,"رابط المشروع","جُهّز رابط المشروع؛ " + (include ? "يتضمّن المدخلات التي اخترتها." : "لا يتضمّن المدخلات."));
+  } catch (error) { status.textContent = error.message; }
+  finally { button.disabled = false; }
+});
 get("share").addEventListener("click", async () => {
   try {
-    const link = new URL(location.href);
+    const link = publicShareURL();
     link.hash = "code=" + await shareEncode(program.value, mode.value, planWorkspace);
-    const field = get("share-link");
-    field.value = link.href;
-    get("shared").hidden = false;
-    try {
-      await navigator.clipboard.writeText(link.href);
-      status.textContent = "نُسخ رابط الشيفرة دون المدخلات.";
-    } catch {
-      field.focus();
-      field.select();
-      status.textContent = "انسخ الرابط من الحقل. لا يتضمّن المدخلات.";
-    }
+    await exposeShareLink(link,"رابط الشيفرة فقط","جُهّز رابط الشيفرة دون المدخلات.");
   } catch (error) {
     status.textContent = error.message;
   }

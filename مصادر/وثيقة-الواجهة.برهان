@@ -485,7 +485,20 @@
                                     ]]،
                                     ["text"، "\n            "]،
                                     ["element"، "button"، [["id"، "share"]، ["type"، "button"]]، [
-                                        ["text"، "رابط مشاركة"]
+                                        ["text"، "رابط الشيفرة فقط"]
+                                    ]]،
+                                    ["text"، "\n            "]،
+                                    ["element"، "section"، [["aria-label"، "مشاركة مشروع برهان"]]، [
+                                        ["element"، "h3"، []، [["text"، "مشاركة المشروع"]]]،
+                                        ["element"، "p"، []، [["text"، "يحمل الرابط جميع ملفات المشروع. يستطيع من يحصل عليه قراءة محتواه؛ لا تشارك أسرارًا. لا تشغيل تلقائي."]]]،
+                                        ["element"، "label"، []، [
+                                            ["void"، "input"، [["id"، "share-inputs"]، ["type"، "checkbox"]]]،
+                                            ["text"، " أدرج مدخلات التشغيل (اختياري)"]
+                                        ]]،
+                                        ["element"، "label"، [["for"، "share-expected"]]، [["text"، "نتيجة متوقعة أو ملاحظات الاختبار (اختياري)"]]]،
+                                        ["element"، "textarea"، [["id"، "share-expected"]، ["rows"، "2"]، ["maxlength"، "4096"]، ["dir"، "auto"]]، []]،
+                                        ["element"، "p"، [["id"، "share-compiler"]، ["dir"، "auto"]]، []]،
+                                        ["element"، "button"، [["id"، "share-project"]، ["type"، "button"]]، [["text"، "مشاركة المشروع كرابط"]]]
                                     ]]،
                                     ["text"، "\n            "]،
                                     ["element"، "button"، [["id"، "save-source"]، ["type"، "button"]]، [
@@ -513,7 +526,7 @@
                                     ]]،
                                     ["text"، "\n            "]،
                                     ["element"، "div"، [["id"، "shared"]، ["hidden"]]، [
-                                        ["element"، "label"، [["for"، "share-link"]]، [
+                                        ["element"، "label"، [["id"، "share-label"]، ["for"، "share-link"]]، [
                                             ["text"، "رابط الشيفرة فقط"]
                                         ]]،
                                         ["void"، "input"، [["id"، "share-link"]، ["dir"، "ltr"]، ["type"، "url"]، ["readonly"]]]

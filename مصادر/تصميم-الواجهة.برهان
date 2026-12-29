@@ -289,6 +289,13 @@
         افتح_وسما("meta"، [["name"، "theme-color"]، ["content"، ألوان_واجهة()[0][0][1]]])،
         "<title>" + ترميز_واجهة("Burhan IDE | برهان") + "</title>"،
         افتح_وسما("meta"، [["name"، "description"]، ["content"، "اكتب برهان وشغّله محليًا داخل متصفحك."]])،
+        افتح_وسما("meta"، [["property"، "og:title"]، ["content"، "Burhan Studio | برهان"]])،
+        افتح_وسما("meta"، [["property"، "og:description"]، ["content"، "اكتب برهان بالعربية وشارك مشروعك دون خادم. معاينة تطويرية."]])،
+        افتح_وسما("meta"، [["property"، "og:type"]، ["content"، "website"]])،
+        افتح_وسما("meta"، [["property"، "og:image"]، ["content"، "https://leaderx404.github.io/Burhan-IDE/media/social-preview.png"]])،
+        افتح_وسما("meta"، [["property"، "og:image:width"]، ["content"، "1280"]])،
+        افتح_وسما("meta"، [["property"، "og:image:height"]، ["content"، "640"]])،
+        افتح_وسما("meta"، [["name"، "twitter:card"]، ["content"، "summary_large_image"]])،
         افتح_وسما("link"، [["rel"، "stylesheet"]، ["href"، "./ide.css"]])
     ]
     أرجع "<head>\n  " + صل(عناصر، "\n  ") + "\n</head>"

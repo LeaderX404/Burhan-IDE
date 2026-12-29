@@ -1,0 +1,27 @@
+name: Release announcement draft
+on:
+  release:
+    types: [published]
+permissions:
+  contents: read
+jobs:
+  draft:
+    if: vars.BURHAN_SELF_HOSTED_CI == 'enabled'
+    runs-on: [self-hosted, linux, x64, burhan-ide-trusted]
+    timeout-minutes: 5
+    steps:
+      # Checkout trusted main workflow source, not arbitrary code from a release tag.
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node scripts/announcement.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: announcement-draft
+          path: announcement-draft/
+          if-no-files-found: error
+          retention-days: 7

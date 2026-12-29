@@ -13,7 +13,15 @@ const installer = "BurhanIDE-Setup-Windows-x64-0.2.0-preview.exe";
 const pin = "a81f910c86a60dd74d63f23a94f74b6f56237d0f";
 
 test("preview feed matches the native version and a same-origin landing page", async () => {
-  assert.deepEqual((await readdir(new URL("docs/", root))).sort(), [".nojekyll", "demo", "index.html", "index.md", "reference", "windows-x64.json"]);
+  assert.deepEqual((await readdir(new URL("docs/", root))).sort(), [".nojekyll", "community", "demo", "index.html", "index.md", "media", "playground", "reference", "windows-x64.json"]);
+  assert.deepEqual((await readdir(new URL("docs/community/",root))).sort(), ["README.md"]);
+  assert.deepEqual((await readdir(new URL("docs/media/",root))).sort(), ["built-with-burhan.svg","developed-with-studio.svg","social-preview.png"]);
+  assert.deepEqual((await readdir(new URL("docs/playground/",root))).sort(), ["index.html"]);
+  const card = await read("docs/media/social-preview.png");
+  assert.equal(card.subarray(0,8).toString("hex"),"89504e470d0a1a0a");
+  assert.equal(card.readUInt32BE(16),1280);
+  assert.equal(card.readUInt32BE(20),640);
+  assert.deepEqual(await read("docs/playground/index.html"),await read("index.html"));
   const f = JSON.parse(await text("docs/windows-x64.json"));
   const v = /^const version = "([0-9]+\.[0-9]+\.[0-9]+)"$/mu.exec(await text("desktop/windows/policy.go"))?.[1];
   assert.equal(v, "0.2.0");
@@ -35,6 +43,11 @@ test("preview feed matches the native version and a same-origin landing page", a
   assert(html.includes(v + " Preview"));
   assert(html.includes("لا يثبت التحديث تلقائيًا"));
   assert(html.includes('href="demo/Burhan-Editor.html"'));
+  assert(html.includes('href="playground/"'));
+  for (const markup of [html,await text("docs/playground/index.html")]) {
+    assert(markup.includes('property="og:image" content="https://leaderx404.github.io/Burhan-IDE/media/social-preview.png"'));
+    assert(markup.includes('name="twitter:card" content="summary_large_image"'));
+  }
 });
 
 test("landing page pins the exact preview installer and its real checksum", async () => {

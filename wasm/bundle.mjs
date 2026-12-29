@@ -144,9 +144,9 @@ ide = await replace(ide, 'import { readDiskFile, saveDiskFile, diskPickerOptions
   "const { readDiskFile, saveDiskFile, diskPickerOptions } = " + await inlineModule("disk.mjs", ["readDiskFile", "saveDiskFile", "diskPickerOptions"]) + ";");
 ide = await replace(ide, 'import { formatSuite } from "./suite.mjs";',
   "const { formatSuite } = " + await inlineModule("suite.mjs", ["formatSuite"]) + ";");
-ide = await replace(ide, 'import { maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, nextFilename, planTabClose, planStoredNavigation, maxFiles, resolveLineInput, rankQuickFiles } from "./core.mjs";',
-  "const { maxSourceBytes, shareDecode, shareEncode, readProject, readFolder, validWorkspacePath, nextFilename, planTabClose, planStoredNavigation, maxFiles, resolveLineInput, rankQuickFiles } = " +
-  await inlineModule("core.mjs", ["maxSourceBytes", "shareDecode", "shareEncode", "readProject", "readFolder", "validWorkspacePath", "nextFilename", "planTabClose", "planStoredNavigation", "maxFiles", "resolveLineInput", "rankQuickFiles"]) + ";\n" +
+ide = await replace(ide, 'import { maxSourceBytes, shareDecode, shareEncode, projectShareEncode, projectShareDecode, shareCompiler, readProject, readFolder, validWorkspacePath, nextFilename, planTabClose, planStoredNavigation, maxFiles, resolveLineInput, rankQuickFiles } from "./core.mjs";',
+  "const { maxSourceBytes, shareDecode, shareEncode, projectShareEncode, projectShareDecode, shareCompiler, readProject, readFolder, validWorkspacePath, nextFilename, planTabClose, planStoredNavigation, maxFiles, resolveLineInput, rankQuickFiles } = " +
+  await inlineModule("core.mjs", ["maxSourceBytes", "shareDecode", "shareEncode", "projectShareEncode", "projectShareDecode", "shareCompiler", "readProject", "readFolder", "validWorkspacePath", "nextFilename", "planTabClose", "planStoredNavigation", "maxFiles", "resolveLineInput", "rankQuickFiles"]) + ";\n" +
   "const embeddedExamples = " + json(embeddedExamples) + ";\n" +
   "const embeddedCoreWasm = " + json(ideCoreWasm) + ";\n" +
   "const workerCode = " + json(runner) + ";\n" +
@@ -247,6 +247,7 @@ async function withInstallation(html, prefix) {
 
 const outputs = [
   ["index.html", html],
+  ["docs/playground/index.html", html],
   ["Burhan-Editor.html", await withInstallation(html, "./")],
   ["web/Burhan-Editor.html", await withInstallation(html, "../")],
 ];
